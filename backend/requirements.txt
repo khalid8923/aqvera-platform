@@ -1,0 +1,22 @@
+# AQVERA backend runtime dependencies
+# Versions reflect the verified local development environment.
+fastapi==0.141.1
+uvicorn==0.46.0
+sqlalchemy==2.1.8
+alembic==1.20.1
+pydantic==2.13.4
+pydantic-settings==2.16.3
+python-jose==3.5.0
+bcrypt==5.0.0
+python-multipart==0.0.33
+pypdf==7.1.0
+python-docx==1.2.0
+python-pptx==1.0.2
+httpx==0.28.1
+
+# AI provider SDKs (optional at runtime; used by provider adapters)
+openai==3.51.0
+anthropic==2.8.0
+
+# Tests
+pytest==9.2.0

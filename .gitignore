@@ -1,0 +1,119 @@
+﻿# ---------------------------------------------------------------------------
+# AQVERA .gitignore
+# Never commit secrets, personal data, or local runtime state.
+# ---------------------------------------------------------------------------
+
+# --- Secrets & environment ---
+.env
+.env.*
+!.env.example
+*.env
+.env.local
+.env.development
+.env.production
+.env.test
+secrets/
+*.secret
+*.secrets
+
+# --- Keys, certificates, service accounts ---
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*service-account*.json
+*service_account*.json
+credentials.json
+client_secret*.json
+token.json
+
+# --- Databases & dumps ---
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sql
+*.dump
+*.backup
+*.bak
+*.sqlite.bak
+aqvera.db
+backend/aqvera.db
+
+# --- User data & uploads ---
+backend/data/
+backend/uploads/
+backend/storage/
+data/uploads/
+media/
+private/
+*_private.txt
+
+# --- Logs ---
+*.log
+logs/
+*.log.*
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# --- Node / frontend ---
+node_modules/
+**/node_modules/
+.next/
+out/
+.turbo/
+frontend/.next/
+frontend/out/
+npm-debug.log*
+yarn-error.log*
+
+# --- Test & audit artifacts ---
+frontend/playwright-report/
+frontend/test-results/
+frontend/blob-report/
+playwright/.cache/
+artifacts/runtime/
+*.trace.zip
+
+# --- Local AI tooling / vendored third-party assets ---
+.tooling/
+.temp/
+.agents/skills/ui-ux-pro-max/
+
+# --- Generated visual audit evidence (kept locally, not published) ---
+artifacts/**/*.png
+artifacts/**/*.jpg
+artifacts/**/*.jpeg
+
+# --- IDE / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
