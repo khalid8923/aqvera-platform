@@ -209,3 +209,15 @@ All architectural decisions are recorded here with a status:
 | P2-6 | Spaced repetition: SM-2 algorithm for flashcard reviews | DECIDED | Simple, explainable, deterministic. Tracks interval, ease factor, repeat count, lapses, next review date. Bayesian KT deferred (D4). |
 | P2-7 | Topic mastery: Evidence-based deterministic learning-rate update | DECIDED | Mastery estimated from actual assessment results (not predictions). Updates via `mastery += lr * (signal - mastery)` with evidence-count-based confidence. |
 
+
+---
+
+## Public Release Decisions
+
+| # | Decision | Status | Rationale |
+|---|----------|--------|-----------|
+| PR-1 | Publish the platform as a public GitHub repository under an explicit no-license notice | DECIDED | The source is published for transparency and review. No open-source license was authorized, so no license file was added. |
+| PR-2 | Exclude local databases, uploads, caches, test reports, generated screenshots, and vendored tooling from tracking and history | DECIDED | ackend/aqvera.db contained seeded user accounts with email addresses and password hashes, and user uploads were tracked. Release history was rewritten so these artifacts no longer appear in the published repository. |
+| PR-3 | Keep only \.env.example\ with placeholders; all real configuration stays in \ackend/.env\ | DECIDED | Prevents credential leakage. \.gitignore\ now covers environment files, keys, databases, dumps, logs, uploads, and local tooling. |
+| PR-4 | Maintain two repositories: a clean public \qvera-platform\ and a private legacy archive | DECIDED | Force-pushed commits remain retrievable by SHA on GitHub. The legacy repository was renamed to \qvera-legacy-archive\ and made private so the exposed database is not publicly reachable. |
+| PR-5 | Record feature status honestly as implemented, partial, or planned | DECIDED | \README.md\ distinguishes 8 working, 21 partial, and 107 not-implemented/UI-only capabilities, matching \rtifacts/full-transformation/FEATURE_REGISTRY.md\. |
