@@ -20,3 +20,7 @@ anthropic==2.8.0
 
 # Tests
 pytest==9.2.0
+
+# Database / Storage providers (Supabase PostgreSQL + Supabase Storage)
+psycopg2-binary==2.9.13
+supabase==2.34.1

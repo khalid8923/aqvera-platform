@@ -1,28 +1,110 @@
-"""AI tutor endpoints: source-grounded Q&A via the ai/ orchestration layer."""
+"""AI tutor endpoints: source-grounded Q&A via the ai/ orchestration layer.
+
+Builds the provider registry from credentials discovered by CredentialManager.
+When at least one live provider (OpenAI-compatible, Anthropic, etc.) is
+configured, it is used for generation. Otherwise MockProvider is used for
+offline/contract testing only, and the ai-status endpoint reports
+``configured: false`` so the frontend never presents mock responses as real AI.
+"""
 
 from __future__ import annotations
 
+import os
+from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 from typing import Optional, List
+
 from app.core.deps import get_db_session, get_current_user
 from app.models.course import User
 from app.models.chat import Conversation
+from app.models.message import Message as DBMessage
 from app.models.material import MaterialChunk, UploadedMaterial
+from ai import Message as AIMessage, TaskType
 from ai.orchestration import Orchestrator
-from ai.providers.base import ProviderRegistry
+from ai.providers.base import ProviderRegistry, ProviderConfig, ProviderType
 from ai.providers.mock import MockProvider
 from ai.routing import Router
 from ai.cost_control import CostTracker
+from ai.tutoring import Tutor, SourceReference as TutorSourceReference
+from ai.credentials.manager import CredentialManager
+
+# Load .env so os.getenv sees values defined there (local development).
+load_dotenv()
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
-# Build a shared orchestrator with the mock provider (no live credentials configured).
-_registry = ProviderRegistry()
-_registry.register(MockProvider())
-_router = Router(_registry, CostTracker())
-_orchestrator = Orchestrator(_router)
+# ---------------------------------------------------------------------------
+# Provider registry: built once from configured credentials.
+# ---------------------------------------------------------------------------
+
+_ai_configured = False
+_orchestrator: Optional[Orchestrator] = None
+
+
+def _build_orchestrator() -> tuple[Orchestrator, bool]:
+    """Build an orchestrator backed by configured providers.
+
+    Returns (orchestrator, ai_configured). When no live provider key is
+    present, MockProvider is registered so the architecture still works
+    offline, but ``ai_configured`` is False.
+    """
+    registry = ProviderRegistry()
+    credentials = CredentialManager()
+    configured_any = False
+
+    # OpenAI-compatible (OpenAI, OpenRouter, Groq, NVIDIA, etc.)
+    if credentials.is_configured("openai_compatible"):
+        from ai.providers.openai_compatible import OpenAICompatibleProvider
+
+        config = ProviderConfig(
+            id="openai_compatible",
+            name="OpenAI Compatible",
+            type=ProviderType.OPENAI_COMPATIBLE,
+            api_key=credentials.get_credential("openai_compatible"),
+            endpoint=os.getenv("AQVERA_OPENAI_COMPATIBLE_ENDPOINT", "https://api.openai.com/v1"),
+            is_active=True,
+            priority=100,
+        )
+        registry.register(OpenAICompatibleProvider(config))
+        configured_any = True
+
+    # Anthropic (Claude)
+    if credentials.is_configured("anthropic"):
+        from ai.providers.anthropic import AnthropicProvider
+
+        config = ProviderConfig(
+            id="anthropic",
+            name="Anthropic",
+            type=ProviderType.ANTHROPIC,
+            api_key=credentials.get_credential("anthropic"),
+            endpoint=os.getenv("AQVERA_ANTHROPIC_ENDPOINT", "https://api.anthropic.com"),
+            is_active=True,
+            priority=90,
+        )
+        registry.register(AnthropicProvider(config))
+        configured_any = True
+
+    if not configured_any:
+        registry.register(MockProvider())
+
+    router = Router(registry, CostTracker())
+    orchestrator = Orchestrator(router)
+    return orchestrator, configured_any
+
+
+_orchestrator, _ai_configured = _build_orchestrator()
+
+
+def ai_configured() -> bool:
+    """Return True when at least one live AI provider is configured."""
+    return _ai_configured
+
+
+# ---------------------------------------------------------------------------
+# Schemas
+# ---------------------------------------------------------------------------
 
 
 class SourceReference(BaseModel):
@@ -46,36 +128,51 @@ class TutorAnswer(BaseModel):
     evidence_type: str  # source | external | inference | uncertain
 
 
+# ---------------------------------------------------------------------------
+# Endpoint
+# ---------------------------------------------------------------------------
+
+
 @router.post("/tutor/ask", response_model=TutorAnswer)
 async def tutor_ask(
     ask: TutorAsk,
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Answer a student question using the ai/ tutoring module.
+    """Answer a student question via the AI tutor.
 
-    Backed by MockProvider (no live AI key configured). Returns an honest
-    "not configured" indication when no provider is available.
+    Uses a live provider when one is configured; otherwise degrades to
+    MockProvider (offline only). The frontend must check
+    ``GET /conversations/ai-status`` before presenting AI responses as real.
 
     When a course is specified, searches the user's uploaded materials for
     relevant chunks and grounds the answer in those sources (RAG).
     """
-    from ai.tutoring import Tutor, SourceReference as TutorSourceReference
-
-    # Determine course context.
-    course_id = ask.course_id
-    if course_id is None:
-        # Try to get course from conversation.
-        conversation = (
-            db.query(Conversation)
-            .filter(
-                Conversation.id == ask.conversation_id,
-                Conversation.owner_id == current_user.id,
-            )
-            .first()
+    # Load conversation history so the tutor remembers previous turns.
+    # Verify the conversation exists and belongs to the current user.
+    conversation = (
+        db.query(Conversation)
+        .filter(
+            Conversation.id == ask.conversation_id,
+            Conversation.owner_id == current_user.id,
         )
-        if conversation:
-            course_id = conversation.course_id
+        .first()
+    )
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    course_id = ask.course_id or conversation.course_id
+
+    previous_messages = (
+        db.query(DBMessage)
+        .filter(DBMessage.conversation_id == ask.conversation_id)
+        .order_by(DBMessage.id.asc())
+        .all()
+    )
+    conversation_history: list[AIMessage] = []
+    for m in previous_messages:
+        conversation_history.append(
+            AIMessage(role=m.role, content=m.content)
+        )
 
     # Gather source-grounded chunks via keyword search (RAG).
     sources: list[TutorSourceReference] = []
@@ -123,6 +220,7 @@ async def tutor_ask(
         lesson_id=str(ask.lesson_id) if ask.lesson_id else None,
         sources=sources,
         user_id=str(current_user.id),
+        conversation_history=conversation_history,
     )
 
     # If we found source chunks but evidence type isn't "source", upgrade it.

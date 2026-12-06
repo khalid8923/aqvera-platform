@@ -51,6 +51,7 @@ class Tutor:
         user_id: str | None = None,
         difficulty: str = "intermediate",
         language: str = "en",
+        conversation_history: list[Message] | None = None,
     ) -> tuple[str, list[SourceReference], str]:
         """Answer a student question.
 
@@ -73,7 +74,7 @@ class Tutor:
                 lines.append(f"- [{s.document_title} ({loc_str})]")
             source_block = "\n".join(lines)
 
-        messages = [
+        messages: list[Message] = [
             Message(
                 role="system",
                 content=(
@@ -87,6 +88,13 @@ class Tutor:
                     "knowledge with that caveat."
                 ),
             ),
+        ]
+
+        # Prepend prior conversation turns so the tutor remembers context.
+        if conversation_history:
+            messages.extend(conversation_history)
+
+        messages.append(
             Message(
                 role="user",
                 content=(
@@ -98,7 +106,7 @@ class Tutor:
                     f"Sources:\n{source_block or 'No sources provided.'}"
                 ),
             ),
-        ]
+        )
 
         response = await self.orchestrator.generate(
             task_type=TaskType.TUTOR_EXPLANATION,

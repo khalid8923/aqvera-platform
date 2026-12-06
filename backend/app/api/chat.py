@@ -15,6 +15,7 @@ from app.schemas.chat import (
 )
 from app.services import chat as chat_service
 from app.core.config import settings
+from app.api.tutor import ai_configured
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -23,18 +24,23 @@ router = APIRouter(prefix="/conversations", tags=["conversations"])
 def ai_status():
     """Return whether a real AI provider is configured.
 
-    AQVERA does not depend on a single commercial AI API. No provider has been
-    selected yet (see docs/architecture/AI_ARCHITECTURE.md — Initial Provider
-    Selection is OPEN), so assistant generation is unavailable until a provider
-    is configured. This endpoint never fabricates AI responses.
+    AQVERA does not depend on a single commercial AI API. When no provider key
+    is configured, assistant generation is unavailable and the frontend must
+    not present MockProvider responses as real AI. This endpoint never
+    fabricates AI responses.
     """
+    configured = ai_configured()
     return AIStatus(
-        configured=False,
-        provider=None,
+        configured=configured,
+        provider="openai_compatible" if configured else None,
         message=(
-            "No AI provider is configured. Select and configure a provider "
-            "(OpenAI, Anthropic, Ollama, Azure OpenAI, or custom) before "
-            "assistant responses can be generated."
+            "AI provider is configured. Assistant responses are available."
+            if configured
+            else (
+                "No AI provider is configured. Select and configure a provider "
+                "(OpenAI-compatible, Anthropic, etc.) before assistant "
+                "responses can be generated."
+            )
         ),
     )
 

@@ -1,31 +1,57 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Shell } from "@/components/Shell";
+import { Logo } from "@/components/Logo";
+import { Alert } from "@/components/Alert";
+import { Button } from "@/components/Button";
+import { Field, inputClasses } from "@/components/Field";
+import { Skeleton } from "@/components/Skeleton";
 import { useAuth } from "@/components/AuthContext";
 
+function safeCallbackUrl(value: string | null) {
+  if (!value) return "/dashboard";
+  if (!value.startsWith("/") || value.startsWith("//")) return "/dashboard";
+  return value;
+}
+
 export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <Shell>
+          <div className="mx-auto w-full max-w-md py-16">
+            <Skeleton className="h-96 rounded-xl" />
+          </div>
+        </Shell>
+      }
+    >
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
   const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
     setError("");
     setSubmitting(true);
     try {
       await login(email, password);
       router.push(callbackUrl);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Login failed";
-      setError(message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We could not sign you in.");
     } finally {
       setSubmitting(false);
     }
@@ -33,63 +59,80 @@ export default function LoginPage() {
 
   return (
     <Shell>
-      <div className="max-w-md mx-auto space-y-8 p-6">
-        <div className="flex items-center gap-2 mb-6">
-          <span className="text-ink font-editorial text-2xl font-semibold tracking-tight">
-            AQVERA
-          </span>
+      <div className="mx-auto w-full max-w-md py-10 sm:py-16">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <Link
+            href="/"
+            className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2"
+            aria-label="AQVERA home"
+          >
+            <Logo size={34} />
+          </Link>
+          <h1 className="mt-6 font-editorial text-3xl font-semibold text-ink">Welcome back</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Sign in to continue your courses, notes, and study activity.
+          </p>
         </div>
 
-        <h1 className="text-3xl font-editorial font-semibold text-center text-ink">
-          Welcome back
-        </h1>
+        <div className="rounded-xl border border-border bg-white p-6 sm:p-8">
+          {error ? (
+            <Alert tone="error" title="Sign in failed" className="mb-5">
+              {error}
+            </Alert>
+          ) : null}
 
-        {error && (
-          <div className="bg-terracotta/10 border border-terracotta/20 text-terracotta rounded-md p-4 text-sm">
-            {error}
-          </div>
-        )}
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+            <Field id="login-email" label="Email address" required>
+              {(props) => (
+                <input
+                  {...props}
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (error) setError("");
+                  }}
+                  className={inputClasses}
+                  placeholder="you@university.edu"
+                />
+              )}
+            </Field>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-sm font-medium mb-1 text-ink">Email address</label>
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none text-ink"
-              placeholder="you@university.edu"
-            />
-          </div>
+            <Field id="login-password" label="Password" required>
+              {(props) => (
+                <input
+                  {...props}
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (error) setError("");
+                  }}
+                  className={inputClasses}
+                />
+              )}
+            </Field>
 
-          <div>
-            <label className="block text-sm font-medium mb-1 text-ink">Password</label>
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none text-ink"
-            />
-          </div>
+            <Button type="submit" loading={submitting} className="w-full">
+              Sign in
+            </Button>
+          </form>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {submitting ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
+          <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted">
+            Don&apos;t have an account?{" "}
+            <Link
+              href="/register"
+              className="font-medium text-blue-deep underline-offset-4 hover:text-ink hover:underline"
+            >
+              Create an account
+            </Link>
+          </p>
+        </div>
 
-        <p className="text-center text-sm text-muted">
-          Don&apos;t have an account?{" "}
-          <Link href="/register" className="text-sage-dark hover:text-ink font-medium">
-            Create an account
-          </Link>
+        <p className="mt-6 text-center text-xs leading-relaxed text-muted">
+          Your courses and study records are private to your account.
         </p>
       </div>
     </Shell>

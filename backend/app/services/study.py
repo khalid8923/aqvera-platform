@@ -2,7 +2,7 @@
 
 from typing import Optional, List
 from datetime import datetime, timezone, timedelta
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_, func
 
 from app.models.study import (
@@ -410,7 +410,12 @@ def add_assessment_question(
 def get_assessment_with_questions(
     db: Session, assessment_id: int, user_id: int
 ) -> Optional[Assessment]:
-    return get_assessment(db, assessment_id, user_id)
+    return (
+        db.query(Assessment)
+        .options(joinedload(Assessment.questions))
+        .filter(Assessment.id == assessment_id, Assessment.user_id == user_id)
+        .first()
+    )
 
 
 # ============================================================

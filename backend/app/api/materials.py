@@ -24,94 +24,22 @@ from app.schemas.material import (
 )
 from app.services import material as material_service
 from app.services import material_processing
+from app.services.processing_worker import ProcessingWorker
 
 router = APIRouter(prefix="/materials", tags=["materials"])
 
-# Background processing thread registry: material_id -> Thread
-_processing_threads: dict[int, threading.Thread] = {}
+# Persistent background worker: starts with the app in main.py and polls the
+# processing_jobs table, so no in-memory thread registry is needed.
+processing_worker: Optional[ProcessingWorker] = None
 
 
-def _run_background_processing(
-    material_id: int,
-    user_id: int,
-    storage_path: str,
-    content_type: str,
-) -> None:
-    """Run material extraction and chunking in a background thread.
-
-    Creates its own database session since the request session is closed
-    after the API returns.
-    """
-    from app.db.session import SessionLocal
-
-    db = SessionLocal()
-    try:
-        material = material_service.get_material(db, material_id, user_id)
-        if not material:
-            return
-
-        job = material_service.create_processing_job(
-            db,
-            material_id,
-            "extraction",
-            idempotency_key=f"mat-{material_id}-extraction-run",
-        )
-        job.status = "in_progress"
-        job.started_at = datetime.now(timezone.utc)
-        db.add(job)
-        db.commit()
-
-        try:
-            text = material_processing.extract_text(storage_path, content_type)
-            if not text.strip():
-                material.status = "failed"
-                material.failure_reason = "No text could be extracted from this file."
-                db.add(material)
-                job.status = "failed"
-                job.failure_reason = "No text extracted"
-                job.completed_at = datetime.now(timezone.utc)
-                db.add(job)
-                db.commit()
-                return
-
-            chunks = material_processing.chunk_text(
-                text, material.id, user_id
-            )
-
-            # Delete any existing chunks for this material (re-processing).
-            db.query(MaterialChunk).filter(MaterialChunk.material_id == material.id).delete()
-
-            for chunk_data in chunks:
-                chunk = MaterialChunk(
-                    material_id=material.id,
-                    user_id=user_id,
-                    chunk_index=chunk_data["chunk_index"],
-                    text=chunk_data["text"],
-                    section=chunk_data.get("section"),
-                    page=chunk_data.get("page"),
-                    word_count=chunk_data["word_count"],
-                )
-                db.add(chunk)
-
-            material.status = "completed"
-            job.status = "completed"
-            job.progress = 100
-            job.completed_at = datetime.now(timezone.utc)
-            db.add(material)
-            db.add(job)
-            db.commit()
-        except Exception as exc:  # noqa: BLE001
-            material.status = "failed"
-            material.failure_reason = str(exc)
-            job.status = "failed"
-            job.failure_reason = str(exc)
-            job.completed_at = datetime.now(timezone.utc)
-            db.add(material)
-            db.add(job)
-            db.commit()
-    finally:
-        db.close()
-        _processing_threads.pop(material_id, None)
+def ensure_worker() -> ProcessingWorker:
+    """Return the singleton worker, starting it on first use."""
+    global processing_worker
+    if processing_worker is None:
+        processing_worker = ProcessingWorker()
+        processing_worker.start()
+    return processing_worker
 
 
 @router.post("/upload", response_model=MaterialUploadResponse, status_code=status.HTTP_201_CREATED)
@@ -133,12 +61,8 @@ async def upload_material(
     if error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
 
-    # Check for duplicate by sha256
-    temp_path = os.path.join(material_service.UPLOAD_DIR, f"tmp_{current_user.id}_{file.filename}")
-    os.makedirs(material_service.UPLOAD_DIR, exist_ok=True)
-    with open(temp_path, "wb") as f:
-        f.write(contents)
-    sha256 = material_service.compute_sha256(temp_path)
+    # Check for duplicate by sha256 (computed in memory from uploaded bytes)
+    sha256 = material_service.compute_sha256_from_bytes(contents)
 
     existing = (
         db.query(UploadedMaterial)
@@ -146,7 +70,6 @@ async def upload_material(
         .first()
     )
     if existing:
-        os.remove(temp_path)
         return MaterialUploadResponse(
             id=existing.id,
             original_filename=existing.original_filename,
@@ -156,9 +79,8 @@ async def upload_material(
             created_at=existing.created_at,
         )
 
-    # Store permanently
+    # Store permanently via storage service (Supabase or local fallback)
     stored_filename, storage_path = material_service.store_file(contents, file.filename or "unknown")
-    os.remove(temp_path)
 
     material = material_service.create_material(
         db,
@@ -166,6 +88,8 @@ async def upload_material(
         file.filename or "unknown",
         content_type,
         file_size,
+        sha256,
+        stored_filename,
         storage_path,
     )
 
@@ -247,35 +171,30 @@ def process_material(
 ):
     """Extract text from an uploaded material and create searchable chunks.
 
-    Processing runs in a background thread. The API returns immediately with
-    the current material status; clients poll /materials/{id}/status for
-    progress updates.
+    Processing runs in a persistent background worker (DB-backed). The API
+    returns immediately with the current material status; clients poll
+    /materials/{id}/status for progress updates.
     """
     material = material_service.get_material(db, material_id, current_user.id)
     if not material:
         raise HTTPException(status_code=404, detail="Material not found")
 
-    # Avoid starting duplicate processing for the same material.
-    if material_id in _processing_threads:
-        existing = _processing_threads[material_id]
-        if existing.is_alive():
-            return MaterialUploadResponse(
-                id=material.id,
-                original_filename=material.original_filename,
-                content_type=material.content_type,
-                file_size_bytes=material.file_size_bytes,
-                status=material.status,
-                created_at=material.created_at,
-            )
-
-    # Start background processing.
-    thread = threading.Thread(
-        target=_run_background_processing,
-        args=(material_id, current_user.id, material.storage_path, material.content_type),
-        daemon=True,
+    # Ensure a processing job exists (idempotent) and let the worker pick it up.
+    existing_job = (
+        db.query(ProcessingJob)
+        .filter(ProcessingJob.material_id == material_id)
+        .order_by(ProcessingJob.created_at.desc())
+        .first()
     )
-    _processing_threads[material_id] = thread
-    thread.start()
+    if existing_job is None or existing_job.status in ("failed", "cancelled"):
+        material_service.create_processing_job(
+            db,
+            material_id,
+            "extraction",
+            idempotency_key=f"mat-{material_id}-extraction",
+        )
+
+    ensure_worker()
 
     return MaterialUploadResponse(
         id=material.id,

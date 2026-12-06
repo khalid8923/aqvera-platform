@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { getAuditCourse, signIn } from "./support/auth";
 
 test.use({ baseURL: "http://localhost:3000" });
 
@@ -8,11 +9,15 @@ test.describe("Academic Sections", () => {
     await page.waitForLoadState("networkidle");
 
     const main = page.locator("main");
-    await expect(main.getByText("Mathematics & Statistics")).toBeVisible();
-    await expect(main.getByText("Programming & Computer Science")).toBeVisible();
-    await expect(main.getByText("Languages")).toBeVisible();
-    await expect(main.getByText("Natural Sciences")).toBeVisible();
-    await expect(main.getByText("Humanities & Social Sciences")).toBeVisible();
+    for (const section of [
+      "Mathematics & Statistics",
+      "Programming & Computer Science",
+      "Languages",
+      "Natural Sciences",
+      "Humanities & Social Sciences",
+    ]) {
+      await expect(main.getByRole("heading", { name: section, exact: true })).toBeVisible();
+    }
   });
 
   test("clicking a section opens the section page", async ({ page }) => {
@@ -25,42 +30,48 @@ test.describe("Academic Sections", () => {
       .click();
     await expect(page).toHaveURL(/.*\/sections\/mathematics/);
     await expect(
-      page.locator("main").getByText("Mathematics & Statistics")
+      page.locator("main").getByRole("heading", { name: "Mathematics & Statistics", exact: true })
     ).toBeVisible();
     await expect(
-      page.locator("main").getByRole("heading", { name: "Calculus" })
+      page.locator("main").getByRole("heading", { name: "Calculus", exact: true })
     ).toBeVisible();
   });
 });
 
 test.describe("Course Workspace", () => {
-  test("course workspace renders without crashing", async ({ page }) => {
-    await page.goto("/courses/1");
+  test("course workspace renders for an owned course", async ({ page }) => {
+    const course = await getAuditCourse();
+    await signIn(page);
+    await page.goto(`/courses/${course.id}`);
     await page.waitForLoadState("networkidle");
 
+    await expect(
+      page.locator("main").getByRole("heading", { name: course.title })
+    ).toBeVisible();
     await expect(page.getByText("This page couldn't load")).not.toBeVisible();
   });
 });
 
 test.describe("AI Chat", () => {
-  test("chat page loads with welcome message", async ({ page }) => {
+  test("chat draft loads with the learning companion welcome", async ({ page }) => {
+    await signIn(page);
     await page.goto("/chat/general-calculus");
     await page.waitForLoadState("networkidle");
 
     await expect(page.getByText(/AQVERA AI learning companion/)).toBeVisible();
   });
 
-  test("sending a message produces an AI response", async ({ page }) => {
+  test("sending a message saves it and reports provider status honestly", async ({ page }) => {
+    await signIn(page);
     await page.goto("/chat/general-calculus");
     await page.waitForLoadState("networkidle");
 
-    await page
-      .getByPlaceholder("Ask anything about your courses…")
-      .fill("hello");
-    await page.getByRole("button", { name: "Send" }).click();
+    await page.getByPlaceholder(/Ask anything about your courses/).fill("hello");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
 
-    await expect(
-      page.getByText(/Hello! I'm your AQVERA AI learning companion/)
-    ).toBeVisible();
+    await expect(page.getByText("hello", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Your message was saved to this conversation/)).toBeVisible();
+    await expect(page.getByText(/No live AI provider is configured/).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/chat\/\d+/);
   });
 });

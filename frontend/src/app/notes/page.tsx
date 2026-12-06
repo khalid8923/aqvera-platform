@@ -1,54 +1,215 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/Shell";
+import { PageContainer, PageHeader } from "@/components/PageHeader";
+import { AuthRequired } from "@/components/AuthRequired";
+import { Button } from "@/components/Button";
+import { Badge } from "@/components/Badge";
+import { Alert } from "@/components/Alert";
+import { EmptyState } from "@/components/EmptyState";
+import { ListSkeleton } from "@/components/Skeleton";
+import { Dialog } from "@/components/Dialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Field, inputClasses } from "@/components/Field";
 import { useAuth } from "@/components/AuthContext";
-
-interface Note {
-  id: number;
-  title: string;
-  content: string;
-  course_id: number | null;
-  topic_id: number | null;
-  notebook_id: number | null;
-  is_pinned: boolean;
-  is_archived: boolean;
-  created_at: string;
-  updated_at: string;
-}
+import { formatRelativeTime } from "@/lib/format";
+import type { Note } from "@/lib/types";
+import {
+  CheckCircleIcon,
+  NotebookIcon,
+  PinIcon,
+  PlusIcon,
+  SearchIcon,
+  TrashIcon,
+} from "@/components/Icons";
 
 export default function NotesPage() {
   const { apiFetch, isAuthenticated, isLoading } = useAuth();
   const [notes, setNotes] = useState<Note[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [openNote, setOpenNote] = useState<Note | null>(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editContent, setEditContent] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newContent, setNewContent] = useState("");
+  const [newTitleError, setNewTitleError] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<Note | null>(null);
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftContent, setDraftContent] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Note | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const fetchNotes = useCallback(async () => {
+  const loadNotes = useCallback(async () => {
     try {
-      const res = await apiFetch("/study/notes");
-      if (!res.ok) throw new Error("Failed to load notes");
-      setNotes(await res.json());
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Unknown error");
+      const res = await apiFetch("/api/study/notes");
+      if (!res.ok) throw new Error("We could not load your notes.");
+      setNotes((await res.json()) as Note[]);
+      setError("");
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "We could not load your notes.");
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchNotes();
-  }, [fetchNotes, isAuthenticated]);
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await apiFetch("/api/study/notes");
+        if (!res.ok) throw new Error("We could not load your notes.");
+        const data = (await res.json()) as Note[];
+        if (!cancelled) {
+          setNotes(data);
+          setError("");
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          setError(
+            loadError instanceof Error ? loadError.message : "We could not load your notes."
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [apiFetch, isAuthenticated]);
+
+  function retryLoad() {
+    setLoading(true);
+    void loadNotes();
+  }
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return notes;
+    return notes.filter(
+      (note) =>
+        note.title.toLowerCase().includes(query) || note.content.toLowerCase().includes(query)
+    );
+  }, [notes, search]);
+
+  const pinned = filtered.filter((note) => note.is_pinned);
+  const regular = filtered.filter((note) => !note.is_pinned);
+
+  function openEditor(note: Note) {
+    setEditing(note);
+    setDraftTitle(note.title);
+    setDraftContent(note.content);
+    setSaveError("");
+    setSaved(false);
+  }
+
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
+    const title = newTitle.trim();
+    if (!title) {
+      setNewTitleError("Enter a title for the note.");
+      return;
+    }
+    setCreating(true);
+    setNewTitleError("");
+    try {
+      const res = await apiFetch("/api/study/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, content: newContent.trim() }),
+      });
+      if (!res.ok) throw new Error("We could not create the note.");
+      const note = (await res.json()) as Note;
+      setNotes((current) => [note, ...current]);
+      setCreateOpen(false);
+      setNewTitle("");
+      setNewContent("");
+      openEditor(note);
+    } catch (createError) {
+      setNewTitleError(
+        createError instanceof Error ? createError.message : "We could not create the note."
+      );
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleSave(event?: React.FormEvent) {
+    event?.preventDefault();
+    if (!editing || saving) return;
+    const title = draftTitle.trim();
+    if (!title) {
+      setSaveError("A note needs a title.");
+      return;
+    }
+    setSaving(true);
+    setSaveError("");
+    setSaved(false);
+    try {
+      const res = await apiFetch(`/api/study/notes/${editing.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, content: draftContent }),
+      });
+      if (!res.ok) throw new Error("We could not save your changes.");
+      const updated = (await res.json()) as Note;
+      setEditing(updated);
+      setNotes((current) => current.map((note) => (note.id === updated.id ? updated : note)));
+      setSaved(true);
+    } catch (saveFailure) {
+      setSaveError(
+        saveFailure instanceof Error ? saveFailure.message : "We could not save your changes."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function togglePin(note: Note) {
+    try {
+      const res = await apiFetch(`/api/study/notes/${note.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_pinned: !note.is_pinned }),
+      });
+      if (!res.ok) throw new Error("We could not update the note.");
+      const updated = (await res.json()) as Note;
+      setNotes((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      if (editing?.id === updated.id) setEditing(updated);
+    } catch (pinError) {
+      setSaveError(pinError instanceof Error ? pinError.message : "We could not update the note.");
+    }
+  }
+
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await apiFetch(`/api/study/notes/${deleteTarget.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("We could not delete the note.");
+      setNotes((current) => current.filter((note) => note.id !== deleteTarget.id));
+      if (editing?.id === deleteTarget.id) setEditing(null);
+      setDeleteTarget(null);
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "We could not delete the note.");
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   if (isLoading) {
     return (
       <Shell>
-        <div className="flex flex-col items-center justify-center h-64">
-          <p className="text-muted">Loading your notes…</p>
-        </div>
+        <PageContainer width="5xl">
+          <ListSkeleton count={4} />
+        </PageContainer>
       </Shell>
     );
   }
@@ -56,202 +217,354 @@ export default function NotesPage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <div className="max-w-md mx-auto text-center py-20 bg-paper text-ink p-6">
-          <h2 className="text-xl font-semibold mb-3">Sign in required</h2>
-          <p className="text-muted mb-6">
-            Please sign in to access your notes.
-          </p>
-          <Link href="/login" className="text-sage-dark hover:text-ink font-medium">
-            Sign in
-          </Link>
-        </div>
+        <AuthRequired description="Sign in to open your notes and keep your coursework organized." />
       </Shell>
     );
   }
 
-  async function saveNote() {
-    if (!openNote) return;
-    try {
-      const res = await apiFetch(`/study/notes/${openNote.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: editTitle, content: editContent }),
-      });
-      if (!res.ok) throw new Error("Failed to save note");
-      setOpenNote(await res.json());
-      fetchNotes();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Save failed");
-    }
-  }
-
-  async function createNote() {
-    const title = prompt("Enter note title");
-    if (!title) return;
-    try {
-      const res = await apiFetch("/study/notes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, content: "" }),
-      });
-      if (!res.ok) throw new Error("Failed to create note");
-      const note = await res.json();
-      setOpenNote(note);
-      setEditTitle(note.title);
-      setEditContent(note.content);
-      fetchNotes();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Create failed");
-    }
-  }
-
-  async function deleteNote(id: number) {
-    if (!confirm("Delete this note?")) return;
-    try {
-      const res = await apiFetch(`/study/notes/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete");
-      if (openNote?.id === id) setOpenNote(null);
-      fetchNotes();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Delete failed");
-    }
-  }
-
-  const pinnedNotes = notes.filter((n) => n.is_pinned);
-  const regularNotes = notes.filter((n) => !n.is_pinned);
-
   return (
     <Shell>
-      <div className="max-w-5xl mx-auto space-y-8">
-        <div className="flex items-center justify-between mb-2">
-          <div>
-            <span className="text-ink font-editorial text-2xl font-semibold">
-              Notes
-            </span>
-            <p className="text-muted">
-              Your personal knowledge base. Notes link to courses and topics.
-            </p>
-          </div>
-          <button
-            onClick={createNote}
-            className="bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy transition-colors flex items-center gap-2"
-          >
-            <span>+</span> New note
-          </button>
-        </div>
+      <PageContainer width="5xl">
+        <PageHeader
+          eyebrow="Study"
+          title="Notes"
+          description="Your personal knowledge base. Write notes for a course, pin the important ones, and search them when you need them."
+          meta={
+            !loading ? (
+              <p className="text-sm text-muted">
+                {notes.length} {notes.length === 1 ? "note" : "notes"}
+                {pinned.length > 0 ? ` · ${pinned.length} pinned` : ""}
+              </p>
+            ) : null
+          }
+          actions={
+            <Button onClick={() => setCreateOpen(true)}>
+              <PlusIcon size={17} />
+              New note
+            </Button>
+          }
+        />
 
-        {error && (
-          <div className="bg-terracotta/10 border border-terracotta/20 text-terracotta rounded-md p-4">
-            {error}
-          </div>
-        )}
-
-        {notes.length === 0 && (
-          <div className="bg-white border border-border rounded-xl p-16 text-center">
-            <p className="text-muted">No notes yet.</p>
-            <button
-              onClick={createNote}
-              className="mt-6 bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy transition-colors"
-            >
-              Create your first note
-            </button>
-          </div>
-        )}
-
-        {pinnedNotes.length > 0 && (
-          <section>
-            <h2 className="font-editorial text-xl font-semibold mb-4">Pinned</h2>
-            <div className="grid md:grid-cols-3 gap-5">
-              {pinnedNotes.map((note) => (
-                <NoteCard key={note.id} note={note} onDelete={deleteNote} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        <section>
-          <h2 className="font-editorial text-xl font-semibold mb-4">
-            {regularNotes.length > 0 ? "All Notes" : "Notes"}
-          </h2>
-          <div className="space-y-3">
-            {regularNotes.map((note) => (
-              <NoteCard key={note.id} note={note} onDelete={deleteNote} />
-            ))}
-          </div>
-        </section>
-
-        {openNote && (
-          <section className="bg-white border border-border rounded-xl p-6">
-            <h2 className="font-editorial text-xl font-semibold mb-4">
-              {openNote.title}
-            </h2>
-            <div className="flex items-center gap-4 text-xs text-muted mb-4">
-              <span>{new Date(openNote.updated_at).toLocaleDateString()}</span>
-              {openNote.is_pinned && <span className="text-terracotta">📌 Pinned</span>}
-            </div>
-            <textarea
-              value={editContent}
-              onChange={(e) => setEditContent(e.target.value)}
-              className="w-full min-h-[400px] p-4 border border-border rounded-lg text-ink font-mono text-sm leading-relaxed focus:ring-2 focus:ring-sage-dark focus:outline-none"
-              onBlur={saveNote}
-            />
-            <div className="mt-4 flex items-center gap-4">
-              <input
-                value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
-                onBlur={saveNote}
-                className="w-full px-3 py-2 border border-border rounded-lg text-ink focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                defaultValue={openNote.title}
-              />
+        {error ? (
+          <Alert tone="error" title="Notes unavailable" className="mb-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <span>{error}</span>
               <button
-                onClick={() => setOpenNote(null)}
-                className="text-muted hover:text-ink"
+                type="button"
+                onClick={retryLoad}
+                className="font-semibold underline underline-offset-4 hover:text-ink"
               >
-                Close
+                Try again
               </button>
             </div>
-          </section>
+          </Alert>
+        ) : null}
+
+        <div className="mb-6 max-w-md">
+          <Field id="notes-search" label="Search notes">
+            {(props) => (
+              <div className="relative">
+                <SearchIcon
+                  size={17}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                />
+                <input
+                  {...props}
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  className={`${inputClasses} pl-9`}
+                  placeholder="Search titles and content"
+                />
+              </div>
+            )}
+          </Field>
+        </div>
+
+        {loading ? (
+          <ListSkeleton count={4} />
+        ) : notes.length === 0 ? (
+          <EmptyState
+            icon={<NotebookIcon size={22} />}
+            title="No notes yet"
+            description="Create your first note to capture an idea, summarize a reading, or plan a study session."
+            action={
+              <Button onClick={() => setCreateOpen(true)}>
+                <PlusIcon size={17} />
+                Create your first note
+              </Button>
+            }
+          />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            icon={<SearchIcon size={22} />}
+            title="No notes match your search"
+            description={`Nothing matched “${search.trim()}”. Try a different word or clear the search.`}
+            action={
+              <Button variant="secondary" onClick={() => setSearch("")}>
+                Clear search
+              </Button>
+            }
+          />
+        ) : (
+          <div className="space-y-8">
+            {pinned.length > 0 ? (
+              <section aria-labelledby="pinned-notes-heading">
+                <h2
+                  id="pinned-notes-heading"
+                  className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >
+                  Pinned
+                </h2>
+                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {pinned.map((note) => (
+                    <NoteCard
+                      key={note.id}
+                      note={note}
+                      onOpen={() => openEditor(note)}
+                      onDelete={() => setDeleteTarget(note)}
+                      onTogglePin={() => void togglePin(note)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            <section aria-labelledby="all-notes-heading">
+              <h2
+                id="all-notes-heading"
+                className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+              >
+                {pinned.length > 0 ? "Other notes" : "All notes"}
+              </h2>
+              {regular.length === 0 ? (
+                <p className="rounded-xl border border-border bg-white px-5 py-6 text-sm text-muted">
+                  Every note is pinned. Unpin a note to move it here.
+                </p>
+              ) : (
+                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {regular.map((note) => (
+                    <NoteCard
+                      key={note.id}
+                      note={note}
+                      onOpen={() => openEditor(note)}
+                      onDelete={() => setDeleteTarget(note)}
+                      onTogglePin={() => void togglePin(note)}
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
         )}
-      </div>
+      </PageContainer>
+
+      <Dialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="New note"
+        description="Give the note a title. You can add more detail after it is created."
+        size="md"
+      >
+        <form onSubmit={handleCreate} noValidate className="space-y-5">
+          <Field id="new-note-title" label="Title" required error={newTitleError}>
+            {(props) => (
+              <input
+                {...props}
+                data-autofocus
+                value={newTitle}
+                onChange={(event) => {
+                  setNewTitle(event.target.value);
+                  if (newTitleError) setNewTitleError("");
+                }}
+                className={inputClasses}
+                placeholder="e.g. Summary of chapter 3"
+                autoComplete="off"
+              />
+            )}
+          </Field>
+          <Field id="new-note-content" label="Content" hint="Optional — you can edit this later.">
+            {(props) => (
+              <textarea
+                {...props}
+                value={newContent}
+                onChange={(event) => setNewContent(event.target.value)}
+                rows={5}
+                className={inputClasses}
+                placeholder="Write your note…"
+              />
+            )}
+          </Field>
+          <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setCreateOpen(false)}
+              disabled={creating}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" loading={creating}>
+              Create note
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title="Edit note"
+        description={editing ? `Last updated ${formatRelativeTime(editing.updated_at)}` : undefined}
+        size="lg"
+      >
+        {editing ? (
+          <form onSubmit={handleSave} className="space-y-5">
+            {saveError ? <Alert tone="error">{saveError}</Alert> : null}
+            {saved ? (
+              <p className="flex items-center gap-2 text-sm font-medium text-ink" role="status">
+                <CheckCircleIcon size={16} />
+                Changes saved
+              </p>
+            ) : null}
+
+            <Field id="note-title" label="Title" required>
+              {(props) => (
+                <input
+                  {...props}
+                  value={draftTitle}
+                  onChange={(event) => {
+                    setDraftTitle(event.target.value);
+                    setSaved(false);
+                  }}
+                  className={inputClasses}
+                />
+              )}
+            </Field>
+
+            <Field id="note-content" label="Content">
+              {(props) => (
+                <textarea
+                  {...props}
+                  value={draftContent}
+                  onChange={(event) => {
+                    setDraftContent(event.target.value);
+                    setSaved(false);
+                  }}
+                  rows={14}
+                  className={`${inputClasses} font-mono text-[13px] leading-relaxed`}
+                  placeholder="Write your note…"
+                />
+              )}
+            </Field>
+
+            <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void togglePin(editing)}
+                >
+                  <PinIcon size={15} />
+                  {editing.is_pinned ? "Unpin note" : "Pin note"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDeleteTarget(editing)}
+                >
+                  <TrashIcon size={15} />
+                  Delete note
+                </Button>
+              </div>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <Button type="button" variant="secondary" onClick={() => setEditing(null)}>
+                  Close
+                </Button>
+                <Button type="submit" loading={saving}>
+                  Save changes
+                </Button>
+              </div>
+            </div>
+          </form>
+        ) : null}
+      </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => void handleDelete()}
+        title="Delete note"
+        description={
+          deleteTarget
+            ? `“${deleteTarget.title}” will be deleted. This cannot be undone.`
+            : "This note will be deleted. This cannot be undone."
+        }
+        confirmLabel="Delete note"
+        loading={deleting}
+      />
     </Shell>
   );
 }
 
 function NoteCard({
   note,
+  onOpen,
   onDelete,
+  onTogglePin,
 }: {
   note: Note;
-  onDelete: (id: number) => void;
+  onOpen: () => void;
+  onDelete: () => void;
+  onTogglePin: () => void;
 }) {
   return (
-    <div
-      className={`group cursor-pointer p-5 rounded-lg border ${
-        note.is_pinned ? "bg-sage/20 border-sage/30" : "bg-white border-border"
-      } hover:border-sage-dark/40 transition-colors`}
+    <li
+      className={`relative flex h-full flex-col rounded-xl border p-5 transition-colors ${
+        note.is_pinned
+          ? "border-border/25 bg-white"
+          : "border-border bg-white hover:border-border/40"
+      }`}
     >
-      <div className="flex justify-between items-start mb-2">
-        <h3 className="font-semibold text-ink group-hover:text-sage-dark transition-colors">
-          {note.title}
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="min-w-0 font-editorial text-lg font-semibold leading-snug text-ink">
+          <button
+            type="button"
+            onClick={onOpen}
+            className="text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+          >
+            {note.title}
+          </button>
         </h3>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(note.id);
-          }}
-          className="text-terracotta hover:bg-terracotta/10 p-1 rounded transition-colors"
-          aria-label="Delete note"
-        >
-          ✕
-        </button>
+        <div className="relative z-10 flex shrink-0 items-center gap-1">
+          {note.is_pinned ? <Badge tone="neutral">Pinned</Badge> : null}
+          <button
+            type="button"
+            onClick={onTogglePin}
+            aria-label={note.is_pinned ? `Unpin ${note.title}` : `Pin ${note.title}`}
+            aria-pressed={note.is_pinned}
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
+          >
+            <PinIcon size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`Delete ${note.title}`}
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-orange-deep/15 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+          >
+            <TrashIcon size={15} />
+          </button>
+        </div>
       </div>
-      <p className="text-sm text-muted line-clamp-2 mb-3">{note.content}</p>
-      <div className="flex items-center gap-2 text-xs text-muted">
-        <span>
-          {new Date(note.updated_at).toLocaleDateString()}
-        </span>
-        {note.is_pinned && <span className="text-terracotta">📌</span>}
-      </div>
-    </div>
+      <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-muted">
+        {note.content.trim() || "No content yet."}
+      </p>
+      <p className="mt-4 text-xs text-muted">
+        Updated {formatRelativeTime(note.updated_at)}
+      </p>
+    </li>
   );
 }

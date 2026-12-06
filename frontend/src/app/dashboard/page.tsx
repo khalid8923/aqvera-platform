@@ -1,63 +1,104 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Shell } from "@/components/Shell";
-import { AQVERAHorizontalLogo } from "@/components/AQVERALogo";
-import { Dialog } from "@/components/Dialog";
-import { ACADEMIC_SECTIONS } from "@/lib/sections";
+import { PageContainer, PageHeader } from "@/components/PageHeader";
+import { AuthRequired } from "@/components/AuthRequired";
+import { StartConversationButton } from "@/components/StartConversationButton";
+import { Button } from "@/components/Button";
+import { Alert } from "@/components/Alert";
+import { CardSkeletonGrid, ListSkeleton, Skeleton } from "@/components/Skeleton";
+import { EmptyState } from "@/components/EmptyState";
+import { SectionCard } from "@/components/SectionCard";
+import { CourseFormDialog } from "@/components/CourseFormDialog";
 import { useAuth } from "@/components/AuthContext";
+import { FEATURED_SECTIONS, ACADEMIC_SECTIONS, getSectionByDomain } from "@/lib/sections";
+import { formatRelativeTime } from "@/lib/format";
+import type { Conversation, Course } from "@/lib/types";
+import {
+  ArrowRightIcon,
+  BookIcon,
+  CardsIcon,
+  ChartIcon,
+  ClipboardIcon,
+  FolderIcon,
+  MessageIcon,
+  NotebookIcon,
+  PlusIcon,
+} from "@/components/Icons";
 
-interface Course {
-  id: number;
-  title: string;
-  course_code: string | null;
-  subject_domain: string | null;
-  semester: string | null;
-  is_archived: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-interface Conversation {
-  id: number;
-  title: string;
-  course_id: number | null;
-  updated_at: string;
-}
+const STUDY_TOOLS = [
+  { href: "/notes", label: "Notes", description: "Capture ideas and coursework", icon: NotebookIcon },
+  { href: "/flashcards", label: "Flashcards", description: "Review with spaced repetition", icon: CardsIcon },
+  { href: "/assessments", label: "Assessments", description: "Practice and check understanding", icon: ClipboardIcon },
+  { href: "/progress", label: "Progress", description: "See evidence-based mastery", icon: ChartIcon },
+];
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const { apiFetch, isAuthenticated, isLoading } = useAuth();
+  const { apiFetch, user, isAuthenticated, isLoading } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [recentChats, setRecentChats] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [conversationError, setConversationError] = useState("");
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const [courseRes, chatRes] = await Promise.all([
+        apiFetch("/api/courses"),
+        apiFetch("/api/conversations?limit=5"),
+      ]);
+
+      if (!courseRes.ok) throw new Error("We could not load your courses.");
+      const courseData = (await courseRes.json()) as Course[];
+      setCourses(courseData);
+
+      if (chatRes.ok) {
+        setRecentChats((await chatRes.json()) as Conversation[]);
+      }
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "We could not load your dashboard.");
+    } finally {
+      setLoading(false);
+    }
+  }, [apiFetch]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
     let cancelled = false;
-    async function load() {
+    void (async () => {
       try {
         setLoading(true);
+        setError(null);
         const [courseRes, chatRes] = await Promise.all([
           apiFetch("/api/courses"),
           apiFetch("/api/conversations?limit=5"),
         ]);
-        if (!courseRes.ok) throw new Error("Failed to load courses");
-        if (!cancelled) setCourses(await courseRes.json());
-        if (!cancelled && chatRes.ok) {
-          setRecentChats(await chatRes.json());
+
+        if (!courseRes.ok) throw new Error("We could not load your courses.");
+        const courseData = (await courseRes.json()) as Course[];
+        if (cancelled) return;
+        setCourses(courseData);
+
+        if (chatRes.ok) {
+          const chatData = (await chatRes.json()) as Conversation[];
+          if (!cancelled) setRecentChats(chatData);
         }
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Unknown error");
+      } catch (loadError) {
+        if (!cancelled) {
+          setError(
+            loadError instanceof Error ? loadError.message : "We could not load your dashboard."
+          );
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
-    }
-    load();
+    })();
+
     return () => {
       cancelled = true;
     };
@@ -66,9 +107,14 @@ export default function DashboardPage() {
   if (isLoading) {
     return (
       <Shell>
-        <div className="flex flex-col items-center justify-center h-64">
-          <p className="text-muted">Loading your dashboard…</p>
-        </div>
+        <PageContainer>
+          <div className="mb-8 space-y-3 border-b border-border pb-6">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-10 w-72" />
+            <Skeleton className="h-4 w-96 max-w-full" />
+          </div>
+          <CardSkeletonGrid count={3} />
+        </PageContainer>
       </Shell>
     );
   }
@@ -76,375 +122,292 @@ export default function DashboardPage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <div className="max-w-md mx-auto text-center py-20 bg-paper text-ink p-6">
-          <h2 className="text-xl font-semibold mb-3">Sign in required</h2>
-          <p className="text-muted mb-6">
-            Please sign in to access your dashboard.
-          </p>
-          <Link href="/login" className="text-sage-dark hover:text-ink font-medium">
-            Sign in
-          </Link>
-        </div>
+        <AuthRequired description="Sign in to access your courses, conversations, and study tools." />
       </Shell>
     );
   }
 
-  const continueCourses = [...courses]
+  const firstName = user?.full_name?.trim().split(" ")[0];
+  const activeCourses = courses.filter((course) => !course.is_archived);
+  const continueCourses = [...activeCourses]
     .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
-    .slice(0, 3)
-    .map((c) => ({
-      id: c.id,
-      title: c.title,
-      domain: c.subject_domain || "General",
-      lastActivity: new Date(c.updated_at).toLocaleString(undefined, {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    }));
-
-  async function handleCreate(formData: FormData) {
-    const title = formData.get("title") as string;
-    const res = await apiFetch("/api/courses", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title,
-        subject_domain: formData.get("subject_domain") || undefined,
-        course_code: formData.get("course_code") || undefined,
-        semester: formData.get("semester") || undefined,
-        description: formData.get("description") || undefined,
-      }),
-    });
-    if (!res.ok) {
-      setError("Failed to create course");
-      return;
-    }
-    const newCourse = await res.json();
-    setCourses((prev) => [newCourse as Course, ...prev]);
-    setError(null);
-    setModalOpen(false);
-  }
-
-  async function handleNewChat() {
-    try {
-      const res = await apiFetch("/api/conversations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: "New conversation", course_id: null }),
-      });
-      if (!res.ok) throw new Error("Failed to create conversation");
-      const conv = await res.json();
-      setModalOpen(false);
-      router.push(`/chat/${conv.id}`);
-    } catch {
-      setError("Failed to start new chat");
-    }
-  }
-
-  if (loading) {
-    return (
-      <Shell>
-        <div className="flex flex-col items-center justify-center h-64">
-          <p className="text-muted">Loading your dashboard…</p>
-        </div>
-      </Shell>
-    );
-  }
+    .slice(0, 3);
+  const courseById = new Map(courses.map((course) => [course.id, course]));
 
   return (
     <Shell>
-      <div className="max-w-5xl mx-auto space-y-10">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-2">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <AQVERAHorizontalLogo size={20} variant="light" className="hidden lg:block" />
-              <span className="text-ink font-editorial text-2xl font-semibold tracking-tight">
-                Dashboard
-              </span>
+      <PageContainer>
+        <PageHeader
+          eyebrow="Workspace"
+          title={firstName ? `Welcome back, ${firstName}` : "Welcome back"}
+          description="Pick up where you left off, or start a focused study session with your materials."
+          actions={
+            <>
+              <StartConversationButton onError={setConversationError} />
+              <Button onClick={() => setFormOpen(true)}>
+                <PlusIcon size={17} />
+                Create course
+              </Button>
+            </>
+          }
+        />
+
+        {error ? (
+          <Alert tone="error" title="Dashboard unavailable" className="mb-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => void loadDashboard()}
+                className="font-semibold underline underline-offset-4 hover:text-ink"
+              >
+                Try again
+              </button>
             </div>
-            <p className="text-muted">
-              Your academic courses, sections, and recent conversations.
-            </p>
+          </Alert>
+        ) : null}
+
+        {conversationError ? (
+          <Alert tone="error" className="mb-6">
+            {conversationError}
+          </Alert>
+        ) : null}
+
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0 space-y-10">
+            <section aria-labelledby="continue-heading">
+              <div className="mb-5 flex items-end justify-between gap-4">
+                <div>
+                  <h2 id="continue-heading" className="font-editorial text-2xl font-semibold text-ink">
+                    Continue learning
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    Your most recently active courses.
+                  </p>
+                </div>
+                <Link
+                  href="/courses"
+                  className="shrink-0 text-sm font-medium text-ink underline-offset-4 hover:text-ink hover:underline"
+                >
+                  All courses
+                </Link>
+              </div>
+
+              {loading ? (
+                <CardSkeletonGrid count={3} />
+              ) : continueCourses.length === 0 ? (
+                <EmptyState
+                  icon={<BookIcon size={22} />}
+                  title="No active courses yet"
+                  description="Create a course to organize your materials and begin studying."
+                  action={
+                    <Button onClick={() => setFormOpen(true)}>
+                      <PlusIcon size={17} />
+                      Create your first course
+                    </Button>
+                  }
+                />
+              ) : (
+                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  {continueCourses.map((course) => (
+                    <Link
+                      key={course.id}
+                      href={`/courses/${course.id}`}
+                      className="group flex h-full flex-col rounded-xl border border-border bg-white p-5 transition-colors hover:border-border/40"
+                    >
+                      <div className="mb-4 flex items-start justify-between gap-3">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-ink">
+                          <BookIcon size={18} />
+                        </span>
+                        <span className="text-xs text-muted">
+                          {formatRelativeTime(course.updated_at)}
+                        </span>
+                      </div>
+                      <h3 className="font-editorial text-lg font-semibold leading-snug text-ink">
+                        {course.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-muted">
+                        {getSectionByDomain(course.subject_domain ?? "")?.label ||
+                          course.subject_domain ||
+                          "General"}
+                        {course.course_code ? ` · ${course.course_code}` : ""}
+                      </p>
+                      <span className="mt-auto flex items-center gap-1 pt-5 text-xs font-semibold text-ink">
+                        Open course
+                        <ArrowRightIcon
+                          size={14}
+                          className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                        />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section aria-labelledby="conversations-heading">
+              <div className="mb-5 flex items-end justify-between gap-4">
+                <div>
+                  <h2 id="conversations-heading" className="font-editorial text-2xl font-semibold text-ink">
+                    Recent conversations
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    Continue a discussion with your AI study companion.
+                  </p>
+                </div>
+              </div>
+
+              {loading ? (
+                <ListSkeleton count={3} />
+              ) : recentChats.length === 0 ? (
+                <EmptyState
+                  icon={<MessageIcon size={22} />}
+                  title="No conversations yet"
+                  description="Ask about a concept, work through a problem, or review a topic from your course."
+                  action={<StartConversationButton label="Start a conversation" />}
+                />
+              ) : (
+                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-white">
+                  {recentChats.map((chat) => {
+                    const course = chat.course_id ? courseById.get(chat.course_id) : undefined;
+                    return (
+                      <li key={chat.id}>
+                        <Link
+                          href={`/chat/${chat.id}`}
+                          className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface/60"
+                        >
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white text-ink">
+                            <MessageIcon size={18} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium text-ink">
+                              {chat.title}
+                            </span>
+                            <span className="mt-0.5 block text-xs text-muted">
+                              {course ? `${course.title} · ` : ""}
+                              {formatRelativeTime(chat.updated_at)}
+                            </span>
+                          </span>
+                          <ArrowRightIcon
+                            size={16}
+                            className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                          />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
           </div>
-          <button
-            onClick={() => setModalOpen(true)}
-            className="bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy transition-colors flex items-center gap-2"
-          >
-            <span>+</span> Create course
-          </button>
+
+          <aside className="space-y-6 lg:pt-1">
+            <div className="rounded-xl border border-border bg-white p-5">
+              <h2 className="font-editorial text-lg font-semibold text-ink">Quick actions</h2>
+              <div className="mt-4 space-y-1">
+                <div>
+                  <StartConversationButton
+                    variant="ghost"
+                    size="sm"
+                    fullWidth
+                    className="justify-start"
+                    label="New conversation"
+                    onError={setConversationError}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFormOpen(true)}
+                  className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm text-muted transition-colors hover:bg-surface hover:text-ink"
+                >
+                  <PlusIcon size={17} className="text-ink" />
+                  Create a course
+                </button>
+                <Link
+                  href="/resources"
+                  className="flex items-center gap-3 rounded-md px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface hover:text-ink"
+                >
+                  <FolderIcon size={17} className="text-ink" />
+                  Upload study material
+                </Link>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border bg-white p-5">
+              <h2 className="font-editorial text-lg font-semibold text-ink">Study toolkit</h2>
+              <ul className="mt-4 space-y-1">
+                {STUDY_TOOLS.map((tool) => {
+                  const Icon = tool.icon;
+                  return (
+                    <li key={tool.href}>
+                      <Link
+                        href={tool.href}
+                        className="group flex items-start gap-3 rounded-md px-2.5 py-2 transition-colors hover:bg-surface"
+                      >
+                        <Icon size={17} className="mt-0.5 shrink-0 text-ink" />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium text-ink">{tool.label}</span>
+                          <span className="block text-xs leading-relaxed text-muted">
+                            {tool.description}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="rounded-xl border border-blue/25 bg-blue-light/15 p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">
+                Academic library
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-ink">
+                Browse {ACADEMIC_SECTIONS.length} academic sections and find the right home for
+                each course.
+              </p>
+              <Link
+                href="/sections"
+                className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-ink hover:text-ink"
+              >
+                Explore sections
+                <ArrowRightIcon size={15} />
+              </Link>
+            </div>
+          </aside>
         </div>
 
-        {error && (
-          <div className="bg-terracotta/10 border border-terracotta/20 text-terracotta rounded-md p-4">
-            {error}
-          </div>
-        )}
-
-        {/* Academic Sections Featured Area */}
-        <section>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="font-editorial text-xl font-semibold">Academic Sections</h2>
-            <Link href="/sections">
-              <span className="text-sm font-medium text-muted hover:text-ink transition-colors">
-                View all →
-              </span>
+        <section aria-labelledby="sections-heading" className="mt-12 border-t border-border pt-10">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <div>
+              <h2 id="sections-heading" className="font-editorial text-2xl font-semibold text-ink">
+                Academic sections
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Start from a discipline, then add courses and materials.
+              </p>
+            </div>
+            <Link
+              href="/sections"
+              className="shrink-0 text-sm font-medium text-ink underline-offset-4 hover:text-ink hover:underline"
+            >
+              View all
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {ACADEMIC_SECTIONS.map((section) => (
-              <Link
-                key={section.id}
-                href={`/sections/${section.id}`}
-                className="group relative block bg-white border border-border rounded-xl p-6 hover:border-sage-dark/40 transition-colors"
-              >
-                <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-200">
-                  <span className="text-xl">{section.icon}</span>
-                </div>
-                <h3 className="font-semibold text-ink mb-1">{section.label}</h3>
-                <p className="text-xs text-muted">Explore courses</p>
-              </Link>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            {FEATURED_SECTIONS.map((section) => (
+              <SectionCard key={section.id} section={section} />
             ))}
           </div>
         </section>
+      </PageContainer>
 
-        {/* Continue Learning (real courses, sorted by recent activity) */}
-        <section>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="font-editorial text-xl font-semibold">Continue Learning</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {continueCourses.length > 0 ? (
-              continueCourses.map((course) => (
-                <Link
-                  key={course.id}
-                  href={`/courses/${course.id}`}
-                  className="group bg-white border border-border rounded-xl p-5 hover:border-sage-dark/40 transition-colors"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded bg-surface flex items-center justify-center">
-                        <span className="text-sm">📘</span>
-                      </div>
-                      <span className="text-xs text-muted">{course.lastActivity}</span>
-                    </div>
-                  </div>
-                  <h3 className="font-semibold text-ink mb-1">{course.title}</h3>
-                  <p className="text-xs text-muted mb-4">{course.domain}</p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-sage-dark">Open course</span>
-                    <span className="text-xs text-muted">→</span>
-                  </div>
-                </Link>
-              ))
-            ) : (
-              <div className="col-span-3 bg-white border border-border rounded-xl p-12 text-center">
-                <h3 className="font-medium text-ink mb-2">No courses yet</h3>
-                <p className="text-sm text-muted mb-4">
-                  Create your first course to continue learning.
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Recent Conversations (real) */}
-        <section>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="font-editorial text-xl font-semibold">Recent Conversations</h2>
-            <Link href="/chat">
-              <span className="text-sm font-medium text-muted hover:text-ink transition-colors">
-                View all →
-              </span>
-            </Link>
-          </div>
-          <div className="space-y-3">
-            {recentChats.length > 0 ? (
-              recentChats.map((chat) => (
-                <Link
-                  key={chat.id}
-                  href={`/chat/${chat.id}?course=${chat.course_id ?? ""}`}
-                  className="group flex items-center justify-between bg-white border border-border rounded-xl px-5 py-4 hover:border-sage-dark/40 transition-colors block"
-                >
-                  <div>
-                    <h3 className="font-semibold text-ink">{chat.title}</h3>
-                    <p className="text-xs text-muted">
-                      {new Date(chat.updated_at).toLocaleString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </p>
-                  </div>
-                  <span className="text-xs text-muted">→</span>
-                </Link>
-              ))
-            ) : (
-              <div className="bg-white border border-border rounded-xl p-12 text-center">
-                <h3 className="font-medium text-ink mb-2">No conversations yet</h3>
-                <p className="text-sm text-muted">
-                  Start a new conversation from any course or the dashboard.
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Quick Actions */}
-        <section>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="font-editorial text-xl font-semibold">Quick Actions</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <button
-              onClick={() => setModalOpen(true)}
-              className="bg-white border border-border rounded-xl p-6 text-left hover:border-sage-dark/40 transition-colors"
-            >
-              <div className="w-10 h-10 rounded-lg bg-terracotta/10 flex items-center justify-center mb-3 text-terracotta">
-                📎
-              </div>
-              <h3 className="font-semibold text-ink mb-1">Upload Materials</h3>
-              <p className="text-xs text-muted">
-                Coming soon: attach lecture notes and documents
-              </p>
-            </button>
-            <button
-              onClick={handleNewChat}
-              className="bg-white border border-border rounded-xl p-6 text-left hover:border-sage-dark/40 transition-colors"
-            >
-              <div className="w-10 h-10 rounded-lg bg-sage/10 flex items-center justify-center mb-3 text-sage-dark">
-                💬
-              </div>
-              <h3 className="font-semibold text-ink mb-1">Start New Chat</h3>
-              <p className="text-xs text-muted">
-                Begin a new learning conversation
-              </p>
-            </button>
-            <button
-              onClick={() => router.push("/courses")}
-              className="bg-white border border-border rounded-xl p-6 text-left hover:border-sage-dark/40 transition-colors"
-            >
-              <div className="w-10 h-10 rounded-lg bg-sage-dark/10 flex items-center justify-center mb-3 text-sage-dark">
-                📚
-              </div>
-              <h3 className="font-semibold text-ink mb-1">Explore Courses</h3>
-              <p className="text-xs text-muted">
-                Browse the course library
-              </p>
-            </button>
-          </div>
-        </section>
-
-        {/* Courses area (secondary) */}
-        {courses.length > 0 && (
-          <section>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="font-editorial text-xl font-semibold">Your Courses</h2>
-            </div>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {courses.map((course) => (
-                <div
-                  key={course.id}
-                  className="bg-white border border-border rounded-xl p-5 hover:border-sage-dark/40 transition-colors"
-                >
-                  <div className="flex justify-between items-start mb-3">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium ${
-                        course.is_archived
-                          ? "bg-terracotta/10 text-terracotta border border-terracotta/20"
-                          : "bg-sage/10 text-sage-dark border border-sage/20"
-                      }`}
-                    >
-                      {course.subject_domain || "General"}
-                    </span>
-                    {course.is_archived && (
-                      <span className="text-xs text-muted">Archived</span>
-                    )}
-                  </div>
-                  <h3 className="font-semibold text-ink mb-2">{course.title}</h3>
-                  {course.course_code && (
-                    <p className="text-xs text-muted mb-3">{course.course_code}</p>
-                  )}
-                  <div className="flex items-center justify-between text-xs text-muted">
-                    <span>{course.semester}</span>
-                    <Link
-                      href={`/courses/${course.id}`}
-                      className="px-3 py-1.5 rounded border border-border hover:bg-surface text-sm"
-                    >
-                      Open
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Create course modal */}
-        <Dialog open={modalOpen} onClose={() => setModalOpen(false)} title="Create course">
-          <form onSubmit={(e) => {
-            e.preventDefault();
-            handleCreate(new FormData(e.target as HTMLFormElement));
-          }}>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">Course title *</label>
-                <input
-                  name="title"
-                  required
-                  className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                />
-              </div>
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1">Course code</label>
-                  <input
-                    name="course_code"
-                    className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Semester</label>
-                  <input
-                    name="semester"
-                    className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Subject domain</label>
-                <input
-                  name="subject_domain"
-                  className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                  placeholder="e.g. Mathematics"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Description</label>
-                <textarea
-                  name="description"
-                  rows={3}
-                  className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                />
-              </div>
-              <div className="flex justify-end gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 text-muted border border-border rounded-md hover:bg-surface"
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="bg-ink text-white px-6 py-2 rounded-md hover:bg-navy transition-colors">
-                  Create course
-                </button>
-              </div>
-            </div>
-          </form>
-        </Dialog>
-      </div>
+      {formOpen ? (
+        <CourseFormDialog
+          onClose={() => setFormOpen(false)}
+          onSaved={(course) => setCourses((current) => [course, ...current])}
+        />
+      ) : null}
     </Shell>
   );
 }

@@ -6,11 +6,12 @@ import hashlib
 import os
 import shutil
 import uuid
-from typing import Optional
+from typing import Optional, Tuple
 from sqlalchemy.orm import Session
 from app.models.material import UploadedMaterial, ProcessingJob
 from app.schemas.material import MaterialUploadResponse, MaterialRead, ProcessingJobRead, MaterialStatus
 from app.core.config import settings
+from app.services.storage import storage_service
 
 # Supported content types and extensions
 SUPPORTED_EXTENSIONS = {
@@ -44,6 +45,10 @@ def compute_sha256(file_path: str) -> str:
     return h.hexdigest()
 
 
+def compute_sha256_from_bytes(contents: bytes) -> str:
+    return hashlib.sha256(contents).hexdigest()
+
+
 def validate_file(filename: str, content_type: str, file_size: int) -> Optional[str]:
     """Return error message if invalid, None if valid."""
     _, ext = os.path.splitext(filename)
@@ -55,14 +60,18 @@ def validate_file(filename: str, content_type: str, file_size: int) -> Optional[
     return None
 
 
-def store_file(file_content: bytes, original_filename: str) -> tuple[str, str]:
-    """Store uploaded file to disk. Returns (stored_filename, storage_path)."""
-    ensure_upload_dir()
-    stored_filename = f"{uuid.uuid4().hex}_{original_filename}"
-    storage_path = os.path.join(UPLOAD_DIR, stored_filename)
-    with open(storage_path, "wb") as f:
-        f.write(file_content)
-    return stored_filename, storage_path
+def store_file(
+    file_content: bytes,
+    original_filename: str,
+) -> Tuple[str, str]:
+    """Store an uploaded file via the storage service.
+
+    Routes to Supabase Storage when configured, otherwise falls back to the
+    local ``data/uploads`` directory.
+
+    Returns (stored_filename, storage_path).
+    """
+    return storage_service.upload(file_content, original_filename)
 
 
 def create_material(
@@ -71,15 +80,15 @@ def create_material(
     original_filename: str,
     content_type: str,
     file_size: int,
-    file_path: str,
+    sha256: str,
+    stored_filename: str,
+    storage_path: str,
 ) -> UploadedMaterial:
-    sha256 = compute_sha256(file_path)
-    stored_filename = os.path.basename(file_path)
     material = UploadedMaterial(
         user_id=user_id,
         original_filename=original_filename,
         stored_filename=stored_filename,
-        storage_path=file_path,
+        storage_path=storage_path,
         content_type=content_type,
         file_size_bytes=file_size,
         sha256=sha256,

@@ -1,59 +1,63 @@
 import { test, expect } from "@playwright/test";
-
-test.use({ baseURL: "http://localhost:3000" });
+import { signIn } from "./support/auth";
 
 test("Course CRUD workflow", async ({ page }) => {
-  // Navigate to courses page
+  await signIn(page);
+  const stamp = Date.now();
+  const originalTitle = `E2E Mathematics ${stamp}`;
+  const updatedTitle = `E2E Advanced Mathematics ${stamp}`;
+
   await page.goto("/courses");
   await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(2000);
+  await expect(
+    page.locator("main").getByRole("heading", { name: "Course Library" })
+  ).toBeVisible();
 
-  // Should start empty (fresh database)
-  await expect(page.getByText("No courses yet")).toBeVisible();
+  await page.getByRole("button", { name: "Create course" }).first().click();
+  const createDialog = page.getByRole("dialog");
+  await expect(createDialog.getByRole("heading", { name: "Create course" })).toBeVisible();
+  await createDialog.getByLabel("Course title").fill(originalTitle);
+  await createDialog.getByLabel("Course code").fill(`E2E${stamp}`);
+  await createDialog.getByLabel("Semester").fill("Fall 2026");
+  await createDialog.getByLabel("Academic section").selectOption("mathematics");
+  await createDialog.getByRole("button", { name: "Create course" }).click();
 
-  // Create a course via JavaScript (open the modal)
-  await page.evaluate(() => {
-    const modal = document.getElementById("create-course-modal");
-    if (modal) modal.classList.remove("hidden");
-  });
+  await expect(page.getByRole("link", { name: originalTitle })).toBeVisible();
 
-  // Wait for modal to open
-  await expect(page.getByLabel("Course title")).toBeVisible({ timeout: 5000 });
+  await page.getByRole("link", { name: originalTitle }).click();
+  await expect(
+    page.locator("main").getByRole("heading", { name: originalTitle })
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/courses\/\d+/);
 
-  // Fill the modal form
-  await page.getByLabel("Course title").fill("Introduction to Mathematics");
-  await page.getByLabel("Course code").fill("MATH101");
-  await page.getByLabel("Semester").fill("Fall 2026");
-  await page.getByLabel("Subject domain").fill("Mathematics");
-  await page.getByRole("button", { name: "Create course" }).click();
-
-  // Course should appear in the list
-  await expect(page.getByText("Introduction to Mathematics")).toBeVisible();
-  await expect(page.getByText("MATH101")).toBeVisible();
-
-  // Open the course workspace
-  await page.getByRole("button", { name: "Open" }).first().click();
-  await expect(page.getByText("Introduction to Mathematics")).toBeVisible();
-
-  // Go back to courses and edit
   await page.goto("/courses");
   await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(1000);
-  await page.getByRole("button", { name: "Edit" }).first().click();
-  await expect(page.getByLabel("Course title")).toBeVisible({ timeout: 5000 });
-  await page.getByLabel("Course title").fill("Advanced Mathematics");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("Advanced Mathematics")).toBeVisible();
+  const row = page
+    .locator("li")
+    .filter({ has: page.getByRole("link", { name: originalTitle }) });
+  await row.getByRole("button", { name: `Edit ${originalTitle}` }).click();
 
-  // Archive the course
-  await page.getByRole("button", { name: "Archive" }).first().click();
-  await expect(page.getByText("Archived")).toBeVisible();
+  const editDialog = page.getByRole("dialog");
+  await expect(editDialog.getByRole("heading", { name: "Edit course" })).toBeVisible();
+  await editDialog.getByLabel("Course title").fill(updatedTitle);
+  await editDialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("link", { name: updatedTitle })).toBeVisible();
 
-  // Show archived
+  const updatedRow = page
+    .locator("li")
+    .filter({ has: page.getByRole("link", { name: updatedTitle }) });
+  await updatedRow.getByRole("button", { name: "Archive" }).click();
+  await expect(page.getByRole("link", { name: updatedTitle })).not.toBeVisible();
+
   await page.getByRole("button", { name: "Show archived" }).click();
-  await expect(page.getByText("Advanced Mathematics")).toBeVisible();
+  const archivedRow = page
+    .locator("li")
+    .filter({ has: page.getByRole("link", { name: updatedTitle }) });
+  await expect(archivedRow.getByText("Archived")).toBeVisible();
 
-  // Delete the course
-  await page.getByRole("button", { name: "Delete" }).first().click();
-  await expect(page.getByText("Advanced Mathematics")).not.toBeVisible();
+  await archivedRow.getByRole("button", { name: `Delete ${updatedTitle}` }).click();
+  const deleteDialog = page.getByRole("dialog");
+  await expect(deleteDialog.getByRole("heading", { name: "Delete course" })).toBeVisible();
+  await deleteDialog.getByRole("button", { name: "Delete course" }).click();
+  await expect(page.getByRole("link", { name: updatedTitle })).not.toBeVisible();
 });

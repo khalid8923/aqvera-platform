@@ -1,207 +1,269 @@
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
+import { LinkButton } from "@/components/Button";
+import { Badge } from "@/components/Badge";
+import {
+  BookIcon,
+  CardsIcon,
+  ChartIcon,
+  ClipboardIcon,
+  CheckIcon,
+  FileTextIcon,
+  NotebookIcon,
+  SparkIcon,
+} from "@/components/Icons";
+
+const CURRENT_CAPABILITIES = [
+  "Course library organized by academic section",
+  "Material upload with server-side processing",
+  "Notes, flashcard decks, and spaced review",
+  "Quizzes and mock exams with graded attempts",
+  "Evidence-based topic mastery estimates",
+  "Source-grounded AI tutor when a provider is configured",
+];
+
+const WORKSPACE_ITEMS = [
+  { label: "Course library", icon: BookIcon, detail: "Your courses and materials" },
+  { label: "Notes", icon: NotebookIcon, detail: "Private study notes" },
+  { label: "Flashcards", icon: CardsIcon, detail: "Due cards and review history" },
+  { label: "Assessments", icon: ClipboardIcon, detail: "Practice and mock exams" },
+  { label: "Progress", icon: ChartIcon, detail: "Mastery from recorded evidence" },
+];
 
 export default function LandingPage() {
   return (
-    <div className="flex flex-col min-h-screen bg-paper text-ink">
-      <nav className="border-b border-border bg-white/80 backdrop-blur sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 32 32"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M16 2 L4 14 L16 26 L28 14 L16 2 Z"
-                fill="#101D2B"
-                stroke="#315C50"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M8 12 L16 4 L24 12"
-                fill="none"
-                stroke="#315C50"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M10 16 L16 10 L22 16"
-                fill="none"
-                stroke="#315C50"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity={0.6}
-              />
-              <path
-                d="M16 2 L16 26"
-                fill="none"
-                stroke="#315C50"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span className="font-bold text-xl tracking-tight">AQVERA</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link href="/dashboard" className="hidden sm:block">
-              <button className="text-sm font-medium text-muted hover:text-ink px-4 py-2">
-                Sign in
-              </button>
-            </Link>
-            <Link href="/dashboard">
-              <button className="bg-ink text-white px-6 py-2.5 rounded-md text-sm font-medium hover:bg-navy transition-colors">
-                Start learning
-              </button>
-            </Link>
-          </div>
+    <div className="flex min-h-screen flex-col bg-background text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+      >
+        Skip to content
+      </a>
+
+      <header className="sticky top-0 z-20 border-b border-border bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+          <Link
+            href="/"
+            className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2"
+            aria-label="AQVERA home"
+          >
+            <Logo />
+          </Link>
+          <nav aria-label="Account" className="flex items-center gap-2 sm:gap-3">
+            <LinkButton href="/login" variant="ghost" size="sm">
+              Sign in
+            </LinkButton>
+            <LinkButton href="/register" size="sm">
+              Create account
+            </LinkButton>
+          </nav>
         </div>
-      </nav>
+      </header>
 
-      <main className="flex-1">
-        <section className="max-w-6xl mx-auto px-6 py-20 text-center">
-          <h1 className="font-editorial text-4xl md:text-6xl font-semibold leading-tight mb-6">
-            Your learning deserves more than
-            <br />
-            another AI chat.
+      <main id="main-content" className="flex-1">
+        <section className="mx-auto max-w-6xl px-6 py-20 text-center sm:py-24">
+          <Badge tone="neutral" className="mb-6">
+            Academic learning platform
+          </Badge>
+          <h1 className="mx-auto max-w-4xl font-editorial text-4xl font-semibold leading-tight md:text-6xl">
+            Your learning deserves more than another AI chat.
           </h1>
-          <p className="text-lg text-muted max-w-prose mx-auto mb-10">
-            AQVERA turns your university materials into a structured learning
-            experience that understands your progress and helps you move forward.
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted">
+            AQVERA keeps your courses, source materials, notes, reviews, and assessments in one
+            academic workspace. Study evidence shapes your progress record; AI is one capability
+            inside that structure, not the product itself.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/dashboard">
-              <button className="bg-ink text-white px-8 py-3.5 rounded-md text-lg font-medium hover:bg-navy transition-colors">
-                Start learning
-              </button>
-            </Link>
-            <Link href="/courses">
-              <button className="bg-surface border border-border text-ink px-8 py-3.5 rounded-md text-lg font-medium hover:bg-surface transition-colors">
-                Explore AQVERA
-              </button>
-            </Link>
+          <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+            <LinkButton href="/register" size="lg">
+              Start your first course
+            </LinkButton>
+            <LinkButton href="/login" variant="secondary" size="lg">
+              Sign in
+            </LinkButton>
           </div>
+          <p className="mt-4 text-xs text-muted">
+            AI answers require a configured provider. The interface reports provider status instead
+            of pretending to be live.
+          </p>
         </section>
 
-        <section className="py-24 border-y border-border bg-white">
-          <div className="max-w-6xl mx-auto px-6">
-            <h2 className="font-editorial text-2xl md:text-3xl mb-12">How AQVERA works</h2>
-            <div className="grid md:grid-cols-3 gap-8">
-              <div>
-                <h3 className="font-semibold mb-4">1. Upload your materials</h3>
-                <p className="text-muted leading-relaxed">
-                  Share your course documents, lecture notes, and readings.
-                  AQVERA extracts the academic structure from your own sources.
-                </p>
-              </div>
-              <div>
-                <h3 className="font-semibold mb-4">2. Structured courses</h3>
-                <p className="text-muted leading-relaxed">
-                  Materials become courses with modules, topics, and learning
-                  objectives — all traceable to your source documents.
-                </p>
-              </div>
-              <div>
-                <h3 className="font-semibold mb-4">3. Adaptive progress</h3>
-                <p className="text-muted leading-relaxed">
-                  The system tracks what you&apos;ve mastered and recommends what to
-                  study next, with clear reasoning for every suggestion.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-24">
-          <div className="max-w-6xl mx-auto px-6">
-            <div className="grid lg:grid-cols-2 gap-16 items-center">
-              <div>
-                <h2 className="font-editorial text-2xl md:text-3xl mb-6">
-                  Consistent academic teaching across every subject
-                </h2>
-                <p className="text-muted leading-relaxed mb-8">
-                  AQVERA applies a single, versioned teaching methodology to
-                  every domain. AI models provide capabilities — the platform
-                  owns the learning experience.
-                </p>
-                <ul className="space-y-4 text-left">
-                  <li className="flex items-start gap-3">
-                    <span className="text-sage-dark">✓</span>
-                    <span className="text-ink">Versioned teaching methodology</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-sage-dark">✓</span>
-                    <span className="text-ink">No fixed learning-style labels</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-sage-dark">✓</span>
-                    <span className="text-ink">Evidence-based mastery estimation</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-sage-dark">✓</span>
-                    <span className="text-ink">Provider-independent AI</span>
-                  </li>
-                </ul>
-              </div>
-              <div className="bg-surface border border-border rounded-lg p-8">
-                <h3 className="font-semibold mb-4">Product preview</h3>
-                <div className="flex items-center gap-4 text-muted text-sm">
-                  <span className="w-2 h-2 rounded-full bg-terracotta" />
-                  <span>Student Dashboard</span>
-                </div>
-                <div className="flex items-center gap-4 text-muted text-sm mt-4">
-                  <span className="w-2 h-2 rounded-full bg-terracotta" />
-                  <span>Course Workspace</span>
-                </div>
-                <div className="flex items-center gap-4 text-muted text-sm mt-4">
-                  <span className="w-2 h-2 rounded-full bg-terracotta" />
-                  <span>Assessment Interface</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-24 text-center">
-          <div className="max-w-prose mx-auto px-6">
-            <h2 className="font-editorial text-2xl md:text-3xl mb-8">
-              Start your first course today
+        <section aria-labelledby="how-heading" className="border-y border-border bg-white py-24">
+          <div className="mx-auto max-w-6xl px-6">
+            <h2 id="how-heading" className="font-editorial text-2xl font-semibold md:text-3xl">
+              How the workspace fits together
             </h2>
-            <Link href="/dashboard">
-              <button className="bg-ink text-white px-8 py-3.5 rounded-md text-lg font-medium hover:bg-navy transition-colors inline-block">
-                Create your course
-              </button>
-            </Link>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
+              The platform owns the learning structure. Each tool reads and writes the same academic
+              record, so work in one place is visible in the others.
+            </p>
+            <div className="mt-10 grid gap-8 md:grid-cols-3">
+                <div className="rounded-xl border border-border bg-surface p-6">
+                 <span className="flex h-10 w-10 items-center justify-center rounded-md bg-surface-secondary text-blue-deep">
+                  <FileTextIcon size={20} />
+                </span>
+                <h3 className="mt-4 font-editorial text-lg font-semibold text-ink">
+                  1. Add your materials
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Upload course documents and readings. Files are validated, stored, and processed
+                  into text the platform can work with.
+                </p>
+              </div>
+                <div className="rounded-xl border border-border bg-surface p-6">
+                 <span className="flex h-10 w-10 items-center justify-center rounded-md bg-surface-secondary text-blue-deep">
+                  <BookIcon size={20} />
+                </span>
+                <h3 className="mt-4 font-editorial text-lg font-semibold text-ink">
+                  2. Study inside a course
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Keep notes, flashcard decks, and assessments connected to the course they belong
+                  to instead of scattered across tools.
+                </p>
+              </div>
+                <div className="rounded-xl border border-border bg-surface p-6">
+                 <span className="flex h-10 w-10 items-center justify-center rounded-md bg-surface-secondary text-blue-deep">
+                  <ChartIcon size={20} />
+                </span>
+                <h3 className="mt-4 font-editorial text-lg font-semibold text-ink">
+                  3. Review recorded evidence
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Flashcard reviews and assessment answers update topic mastery estimates, with a
+                  confidence value that reflects how much evidence exists.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="method-heading" className="py-24">
+          <div className="mx-auto grid max-w-6xl items-start gap-12 px-6 lg:grid-cols-2 lg:gap-16">
+            <div>
+              <h2 id="method-heading" className="font-editorial text-2xl font-semibold md:text-3xl">
+                One teaching methodology, whatever the subject
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-muted">
+                AQVERA applies a consistent instructional approach across academic domains. AI
+                models provide capabilities; the platform owns the sequence, the evidence rules, and
+                the academic record.
+              </p>
+              <ul className="mt-7 space-y-3.5">
+                {[
+                  "Versioned teaching methodology",
+                  "No fixed learning-style labels",
+                  "Mastery estimates grounded in recorded evidence",
+                  "Provider-independent AI integration",
+                  "Course materials treated as untrusted source data",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-sm text-ink">
+                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-light/30 text-blue-deep">
+                      <CheckIcon size={13} />
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-xl border border-border bg-white p-6">
+              <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
+                <div>
+                  <h3 className="font-editorial text-xl font-semibold text-ink">
+                    Inside the workspace
+                  </h3>
+                  <p className="mt-1 text-xs text-muted">Available after you sign in</p>
+                </div>
+                 <span className="flex h-9 w-9 items-center justify-center rounded-md bg-blue-light/25 text-blue-deep">
+                  <SparkIcon size={18} />
+                </span>
+              </div>
+              <ul className="mt-4 space-y-1">
+                {WORKSPACE_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <li
+                      key={item.label}
+                      className="flex items-center gap-3 rounded-lg px-2 py-2.5"
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-secondary text-blue-deep">
+                        <Icon size={16} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium text-ink">{item.label}</span>
+                        <span className="block text-xs text-muted">{item.detail}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-4 border-t border-border pt-4 text-xs leading-relaxed text-muted">
+                Adaptive study recommendations, semantic retrieval, and additional languages are
+                planned capabilities, not active features.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="available-heading" className="border-y border-border bg-white py-24">
+          <div className="mx-auto max-w-6xl px-6">
+            <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
+              <div>
+                <h2
+                  id="available-heading"
+                  className="font-editorial text-2xl font-semibold md:text-3xl"
+                >
+                  What is available today
+                </h2>
+                <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
+                  This list reflects the implemented core workflow. Planned features are described
+                  as planned, and provider-dependent capabilities show their status in the product.
+                </p>
+                <LinkButton href="/register" className="mt-6">
+                  Create your account
+                </LinkButton>
+              </div>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {CURRENT_CAPABILITIES.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-start gap-2.5 rounded-lg border border-border bg-surface px-4 py-3 text-sm leading-relaxed text-ink"
+                  >
+                    <CheckIcon size={16} className="mt-0.5 shrink-0 text-blue-deep" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="px-6 py-24 text-center">
+          <div className="mx-auto max-w-2xl">
+            <h2 className="font-editorial text-2xl font-semibold md:text-3xl">
+              Start with one course
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-muted">
+              Create an account, add a course, and upload a first document. Notes, reviews, and
+              assessments can follow when you are ready.
+            </p>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <LinkButton href="/register" size="lg">
+                Create your account
+              </LinkButton>
+              <LinkButton href="/login" variant="secondary" size="lg">
+                Sign in instead
+              </LinkButton>
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border bg-white py-12">
-        <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex items-center gap-3">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 32 32"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M16 2 L4 14 L16 26 L28 14 L16 2 Z"
-                fill="#101D2B"
-                stroke="#315C50"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="font-bold">AQVERA</span>
-          </div>
+      <footer className="border-t border-border bg-white py-10">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 sm:flex-row">
+          <Logo size={22} />
           <p className="text-sm text-muted">
-            Academic learning platform. Built for students, owned by students.
+            Academic learning platform. Your study record stays tied to your account.
           </p>
         </div>
       </footer>

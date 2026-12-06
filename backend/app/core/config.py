@@ -34,6 +34,24 @@ class Settings(BaseSettings):
             ]
         )
 
+    # --- Supabase (PostgreSQL + Storage) Configuration ---
+    # When DATABASE_URL points to PostgreSQL (Supabase), the app runs against
+    # Supabase. When unset or SQLite, it runs against the local SQLite file.
+    SUPABASE_URL: Optional[str] = None
+    SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
+    SUPABASE_ANON_KEY: Optional[str] = None
+    SUPABASE_STORAGE_BUCKET: str = "materials"
+
+    @property
+    def supabase_configured(self) -> bool:
+        """Return True if Supabase URL and service role key are configured."""
+        return bool(self.SUPABASE_URL and self.SUPABASE_SERVICE_ROLE_KEY)
+
+    @property
+    def database_is_postgres(self) -> bool:
+        """Return True when the configured database is PostgreSQL."""
+        return self.DATABASE_URL.startswith("postgresql") or self.DATABASE_URL.startswith("postgres")
+
     class Config:
         env_file = ".env"
 

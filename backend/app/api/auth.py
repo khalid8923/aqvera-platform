@@ -1,6 +1,6 @@
 """Authentication API routes: register, login, logout, password, profile, sessions."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from app.core.deps import get_db_session, get_current_user
 from app.services import auth as auth_service
@@ -27,6 +27,7 @@ from app.models.course import User
 from app.core.security import create_refresh_token, create_access_token
 from app.core.config import settings
 from app.services.email import email_service
+from app.core.rate_limit import rate_limit, client_ip
 from datetime import timedelta
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -44,7 +45,12 @@ def _issue_tokens(user: User) -> TokenResponse:
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
-def register(user_in: UserRegister, db: Session = Depends(get_db_session)):
+def register(
+    user_in: UserRegister,
+    request: Request,
+    db: Session = Depends(get_db_session),
+):
+    rate_limit(client_ip(request))
     try:
         user = auth_service.create_user(db, user_in)
     except ValueError as exc:
@@ -53,7 +59,12 @@ def register(user_in: UserRegister, db: Session = Depends(get_db_session)):
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(user_in: UserLogin, db: Session = Depends(get_db_session)):
+def login(
+    user_in: UserLogin,
+    request: Request,
+    db: Session = Depends(get_db_session),
+):
+    rate_limit(client_ip(request))
     user = auth_service.authenticate_user(db, user_in.email, user_in.password)
     if not user:
         raise HTTPException(
