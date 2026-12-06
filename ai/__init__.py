@@ -36,6 +36,8 @@ class ProviderType(str, Enum):
 
     OPENAI = "openai"
     ANTHROPIC = "anthropic"
+    GEMINI = "gemini"
+    CLOUDFLARE = "cloudflare"
     OPENAI_COMPATIBLE = "openai_compatible"  # OpenRouter, Groq, NVIDIA, etc.
     LOCAL = "local"
     MOCK = "mock"
@@ -177,6 +179,8 @@ class ProviderConfig:
     is_active: bool = True
     priority: int = 0
     default_model: str | None = None
+    models: list[str] = field(default_factory=list)
+    free_tier: bool = True
     rate_limits: dict[str, Any] = field(default_factory=dict)
     timeout_ms: int = 30000
     max_retries: int = 3
@@ -236,6 +240,8 @@ class ModelSpec:
     last_verification_date: str | None = None
     cost_per_input_token: float | None = None
     cost_per_output_token: float | None = None
+    rate_limits: dict[str, Any] = field(default_factory=dict)
+    notes: str | None = None
 
 
 @dataclass

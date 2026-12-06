@@ -140,7 +140,7 @@ No arbitrary spacing values outside this scale without approval.
 
 ## Component variants
 
-- Buttons: primary (bg-blue text-white, hover bg-blue-deep), secondary (border border-border text-ink, hover bg-surface-secondary), danger (bg-orange-deep text-white, hover bg-orange), ghost (text-muted, hover bg-surface-secondary), link (underline, text-ink).
+- Buttons: primary (bg-ink text-white, hover border-blue — dark slate for WCAG AA contrast; blue #2563EB used for links, accents, focus rings), secondary (border border-border text-ink, hover bg-surface-secondary), danger (bg-orange-deep text-white, hover bg-orange), ghost (text-muted, hover bg-surface-secondary), link (underline, text-ink).
 - Inputs: `border border-border rounded-md focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/40`.
 - Cards: `bg-white border border-border rounded-xl p-6`.
 - Badges: inline-flex, rounded, px-2 py-1, text-xs font-medium (neutral: bg-white text-ink border border-border; warm: bg-orange-light text-orange-deep border border-orange/40; outline: bg-transparent text-muted border border-border).

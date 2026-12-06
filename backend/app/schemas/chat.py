@@ -30,6 +30,11 @@ class MessageBase(BaseModel):
 class MessageRead(MessageBase):
     id: int
     conversation_id: int
+    sources: Optional[List[SourceReference]] = None
+    evidence_type: Optional[str] = None
+    provider: Optional[str] = None
+    model: Optional[str] = None
+    created_at: datetime
 
     class Config:
         from_attributes = True
@@ -38,6 +43,14 @@ class MessageRead(MessageBase):
 class MessageCreate(BaseModel):
     role: str
     content: str
+
+
+class SourceReference(BaseModel):
+    document_id: str
+    document_title: str
+    section: Optional[str] = None
+    page: Optional[int] = None
+    slide: Optional[int] = None
 
 
 class ConversationWithMessages(ConversationRead):

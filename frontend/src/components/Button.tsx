@@ -8,14 +8,14 @@ export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "bg-navy text-white border border-navy hover:border-blue hover:shadow-sm shadow-sm",
+    "bg-ink text-white border border-transparent hover:border-blue hover:shadow-sm shadow-sm",
   secondary:
     "bg-white text-ink border border-border hover:bg-surface-secondary hover:border-border/40",
   ghost: "bg-transparent text-muted border border-transparent hover:bg-surface-secondary hover:text-ink",
   danger:
     "bg-orange-deep text-white border border-orange-deep hover:bg-orange hover:border-orange-deep",
   success:
-    "bg-navy text-white border border-navy hover:border-blue hover:shadow-sm shadow-sm",
+    "bg-ink text-white border border-transparent hover:border-blue hover:shadow-sm shadow-sm",
   link: "bg-transparent text-ink border border-transparent underline underline-offset-4 hover:text-ink px-0",
 };
 

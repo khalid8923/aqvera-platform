@@ -257,6 +257,7 @@ class TopicMastery(Base):
     estimated_mastery: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)  # 0.0 to 1.0
     confidence: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     evidence_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    mastery_state: Mapped[str] = mapped_column(String(32), default="not_started", nullable=False)
     last_interaction_at: Mapped[Optional[DateTime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

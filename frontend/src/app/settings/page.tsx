@@ -55,6 +55,7 @@ export default function SettingsPage() {
     updatePreferences,
     getPreferences,
     getOnboarding,
+    apiFetch,
     logout,
   } = useAuth();
   const [prefs, setPrefs] = useState<Preferences | null>(null);
@@ -71,6 +72,19 @@ export default function SettingsPage() {
   const [prefSaved, setPrefSaved] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
 
+  // --- Teaching preferences (AI tutor) ---
+  const [tpLoading, setTpLoading] = useState(false);
+  const [tpSaving, setTpSaving] = useState(false);
+  const [tpError, setTpError] = useState("");
+  const [tpSaved, setTpSaved] = useState(false);
+  const [tpDepth, setTpDepth] = useState("standard");
+  const [tpStyle, setTpStyle] = useState("step_by_step");
+  const [tpFormat, setTpFormat] = useState("structured_explanations");
+  const [tpLanguage, setTpLanguage] = useState("en");
+  const [tpPace, setTpPace] = useState("normal");
+  const [tpDifficulty, setTpDifficulty] = useState("adaptive");
+  const [tpInteraction, setTpInteraction] = useState("explain_then_practice");
+
   const loadPreferences = useCallback(async () => {
     const data = await getPreferences();
     if (!data) return;
@@ -79,6 +93,84 @@ export default function SettingsPage() {
     setEmailNotifications(data.email_notifications);
     setStudyReminders(data.study_reminders);
   }, [getPreferences]);
+
+  const loadTeachingPreferences = useCallback(async () => {
+    setTpLoading(true);
+    setTpError("");
+    try {
+      const res = await apiFetch("/student/preferences");
+      if (!res.ok) {
+        if (res.status === 404) {
+          setTpLoading(false);
+          return;
+        }
+        throw new Error("Could not load teaching preferences.");
+      }
+      const data = await res.json();
+      setTpDepth(data.explanation_depth || "standard");
+      setTpStyle(data.teaching_style || "step_by_step");
+      setTpFormat(data.response_format || "structured_explanations");
+      setTpLanguage(data.language || "en");
+      setTpPace(data.learning_pace || "normal");
+      setTpDifficulty(data.difficulty || "adaptive");
+      setTpInteraction(data.teaching_interaction || "explain_then_practice");
+    } catch (loadError) {
+      setTpError(loadError instanceof Error ? loadError.message : "Could not load teaching preferences.");
+    } finally {
+      setTpLoading(false);
+    }
+  }, [apiFetch]);
+
+  async function handleTeachingPreferencesUpdate(event: React.FormEvent) {
+    event.preventDefault();
+    setTpSaving(true);
+    setTpError("");
+    setTpSaved(false);
+    try {
+      const res = await apiFetch("/student/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          explanation_depth: tpDepth,
+          teaching_style: tpStyle,
+          response_format: tpFormat,
+          language: tpLanguage,
+          learning_pace: tpPace,
+          difficulty: tpDifficulty,
+          teaching_interaction: tpInteraction,
+        }),
+      });
+      if (!res.ok) throw new Error("Could not save teaching preferences.");
+      setTpSaved(true);
+    } catch (updateError) {
+      setTpError(updateError instanceof Error ? updateError.message : "Could not save teaching preferences.");
+    } finally {
+      setTpSaving(false);
+    }
+  }
+
+  async function handleTeachingPreferencesReset() {
+    setTpSaving(true);
+    setTpError("");
+    setTpSaved(false);
+    try {
+      const res = await apiFetch("/student/preferences/reset", { method: "POST" });
+      if (!res.ok) throw new Error("Could not reset teaching preferences.");
+      const data = await res.json();
+      setTpDepth(data.explanation_depth || "standard");
+      setTpStyle(data.teaching_style || "step_by_step");
+      setTpFormat(data.response_format || "structured_explanations");
+      setTpLanguage(data.language || "en");
+      setTpPace(data.learning_pace || "normal");
+      setTpDifficulty(data.difficulty || "adaptive");
+      setTpInteraction(data.teaching_interaction || "explain_then_practice");
+      setTpSaved(true);
+    } catch (resetError) {
+      setTpError(resetError instanceof Error ? resetError.message : "Could not reset teaching preferences.");
+    } finally {
+      setTpSaving(false);
+    }
+  }
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -96,11 +188,12 @@ export default function SettingsPage() {
         setStudyReminders(prefData.study_reminders);
       }
       if (onboardingData) setOnboarding(onboardingData);
+      await loadTeachingPreferences();
     })();
     return () => {
       cancelled = true;
     };
-  }, [getOnboarding, getPreferences, isAuthenticated]);
+  }, [getOnboarding, getPreferences, loadTeachingPreferences, isAuthenticated]);
 
   async function handleProfileUpdate(event: React.FormEvent) {
     event.preventDefault();
@@ -397,6 +490,125 @@ export default function SettingsPage() {
           ) : (
             <p className="mt-4 text-sm text-muted">Unable to load preferences right now.</p>
           )}
+        </section>
+
+        <section aria-labelledby="teaching-preferences-heading" className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="teaching-preferences-heading" className="font-editorial text-xl font-semibold text-ink">
+              AI tutor preferences
+            </h2>
+            {tpSaved ? (
+              <button
+                type="button"
+                onClick={handleTeachingPreferencesReset}
+                disabled={tpSaving}
+                className="text-sm font-medium text-ink underline underline-offset-4 hover:text-ink hover:underline motion-reduce:animate-none"
+              >
+                Reset to defaults
+              </button>
+            ) : null}
+          </div>
+
+          {tpError ? <Alert tone="error">{tpError}</Alert> : null}
+          {tpSaved ? <Alert tone="success">Your teaching preferences were saved.</Alert> : null}
+
+          <p className="mt-0 mb-4 text-sm text-muted">
+            These preferences shape how the AI tutor explains concepts. Explicit choices always
+            take priority over anything the system infers from your activity.
+          </p>
+
+          <form onSubmit={handleTeachingPreferencesUpdate} className="mt-4 space-y-4" noValidate>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Field id="tp-depth" label="Explanation depth" required>
+                {(props) => (
+                  <select {...props} value={tpDepth} onChange={(e) => setTpDepth(e.target.value)} className={inputClasses}>
+                    <option value="simple">Simple</option>
+                    <option value="standard">Standard</option>
+                    <option value="detailed">Detailed</option>
+                    <option value="very_detailed">Very detailed</option>
+                  </select>
+                )}
+              </Field>
+              <Field id="tp-style" label="Teaching style" required>
+                {(props) => (
+                  <select {...props} value={tpStyle} onChange={(e) => setTpStyle(e.target.value)} className={inputClasses}>
+                    <option value="step_by_step">Step-by-step</option>
+                    <option value="concept_first">Concept first</option>
+                    <option value="practical_examples">Practical examples</option>
+                    <option value="visual_explanation">Visual explanation</option>
+                    <option value="question_based">Question-based</option>
+                    <option value="socratic_dialogue">Socratic dialogue</option>
+                  </select>
+                )}
+              </Field>
+              <Field id="tp-format" label="Response format" required>
+                {(props) => (
+                  <select {...props} value={tpFormat} onChange={(e) => setTpFormat(e.target.value)} className={inputClasses}>
+                    <option value="short_explanations">Short explanations</option>
+                    <option value="structured_explanations">Structured explanations</option>
+                    <option value="tables_where_useful">Tables where useful</option>
+                    <option value="worked_examples">Worked examples</option>
+                    <option value="practice_after_explanations">Practice after explanations</option>
+                  </select>
+                )}
+              </Field>
+              <Field id="tp-language" label="Teaching language" required>
+                {(props) => (
+                  <select {...props} value={tpLanguage} onChange={(e) => setTpLanguage(e.target.value)} className={inputClasses}>
+                    <option value="en">English</option>
+                    <option value="ar">Arabic</option>
+                    <option value="mixed">Mixed Arabic and English</option>
+                  </select>
+                )}
+              </Field>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field id="tp-pace" label="Learning pace" required>
+                {(props) => (
+                  <select {...props} value={tpPace} onChange={(e) => setTpPace(e.target.value)} className={inputClasses}>
+                    <option value="slow_and_detailed">Slow and detailed</option>
+                    <option value="normal">Normal</option>
+                    <option value="fast_revision">Fast revision</option>
+                  </select>
+                )}
+              </Field>
+              <Field id="tp-difficulty" label="Difficulty" required>
+                {(props) => (
+                  <select {...props} value={tpDifficulty} onChange={(e) => setTpDifficulty(e.target.value)} className={inputClasses}>
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                    <option value="adaptive">Adaptive</option>
+                  </select>
+                )}
+              </Field>
+              <Field id="tp-interaction" label="Teaching interaction" required>
+                {(props) => (
+                  <select {...props} value={tpInteraction} onChange={(e) => setTpInteraction(e.target.value)} className={inputClasses}>
+                    <option value="explain_first">Explain first</option>
+                    <option value="ask_questions_first">Ask questions first</option>
+                    <option value="explain_then_practice">Explain, then practice</option>
+                    <option value="test_knowledge_before_explanation">Test knowledge first</option>
+                  </select>
+                )}
+              </Field>
+            </div>
+
+            <div className="border-t border-border pt-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void loadTeachingPreferences()}
+                disabled={tpSaving || tpLoading}
+              >
+                Reload
+              </Button>
+              <Button type="submit" loading={tpSaving || tpLoading}>
+                Save teaching preferences
+              </Button>
+            </div>
+          </form>
         </section>
 
         <section aria-labelledby="onboarding-heading" className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-8">

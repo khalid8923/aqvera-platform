@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertIcon, RefreshCwIcon } from "@/components/Icons";
+import { AlertIcon, RotateIcon } from "@/components/Icons";
 import { Button } from "@/components/Button";
 import { cn } from "@/lib/cn";
 
@@ -61,7 +61,7 @@ export function ErrorState({
           onClick={retry}
           className="flex shrink-0 items-center gap-1 font-semibold underline underline-offset-4 hover:text-ink"
         >
-          <RefreshCwIcon size={13} />
+          <RotateIcon size={13} />
           {retryLabel}
         </button>
       ) : null}

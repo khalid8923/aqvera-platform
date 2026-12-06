@@ -22,7 +22,7 @@ module.exports = {
         orange: "#c65a2e",
         "orange-deep": "#a9471f",
         "orange-light": "#fff1e8",
-        muted: "#64748b",
+        muted: "#475569",
         border: "#e2e8f0",
       },
       fontFamily: {

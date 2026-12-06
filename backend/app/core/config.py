@@ -52,8 +52,10 @@ class Settings(BaseSettings):
         """Return True when the configured database is PostgreSQL."""
         return self.DATABASE_URL.startswith("postgresql") or self.DATABASE_URL.startswith("postgres")
 
-    class Config:
-        env_file = ".env"
+    model_config = {
+        "env_file": ".env",
+        "extra": "ignore",
+    }
 
 
 settings = Settings()

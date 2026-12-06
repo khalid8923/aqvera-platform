@@ -10,6 +10,14 @@ from app.models.course import User, Course  # noqa: F401
 from app.models.chat import Conversation  # noqa: F401
 from app.models.message import Message  # noqa: F401
 from app.models.material import UploadedMaterial, ProcessingJob, MaterialChunk  # noqa: F401
+from app.models.student import (  # noqa: F401
+    StudentProfile,
+    TeachingPreference,
+    MemoryRecord,
+    Misconception,
+    StudyRecommendation,
+    ProviderUsage,
+)
 from app.models.study import (  # noqa: F401
     Note,
     Notebook,
@@ -52,4 +60,10 @@ __all__ = [
     "AssessmentAttempt",
     "AssessmentAnswer",
     "TopicMastery",
+    "StudentProfile",
+    "TeachingPreference",
+    "MemoryRecord",
+    "Misconception",
+    "StudyRecommendation",
+    "ProviderUsage",
 ]

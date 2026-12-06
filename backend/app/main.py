@@ -14,12 +14,15 @@ from app.api import auth
 from app.api import materials
 from app.api import tutor
 from app.api import study
+from app.api import student
 from app.api.materials import ensure_worker
 from app.db.session import engine
+from app.db.schema_compat import ensure_schema_compat
 import app.models  # noqa: F401  register all models with Base metadata
 from app.models import base as models_base
 
 models_base.Base.metadata.create_all(bind=engine)
+ensure_schema_compat()
 
 app = FastAPI(title=settings.APP_NAME, debug=settings.DEBUG)
 
@@ -50,6 +53,7 @@ app.include_router(auth.router)
 app.include_router(materials.router)
 app.include_router(tutor.router)
 app.include_router(study.router)
+app.include_router(student.router)
 
 
 @app.get("/health")

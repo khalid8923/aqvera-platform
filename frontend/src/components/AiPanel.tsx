@@ -2,13 +2,9 @@
 
 import * as React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter, useParams } from "next/navigation";
-import { CloseIcon, SendIcon, SparkIcon, MessageIcon, BookIcon, ArrowLeftIcon, AlertIcon } from "@/components/Icons";
+import { CloseIcon, SendIcon, SparkIcon, MessageIcon } from "@/components/Icons";
 import { Button } from "@/components/Button";
 import { useAuth } from "@/components/AuthContext";
-import { formatRelativeTime } from "@/lib/format";
-import { cn } from "@/lib/cn";
 import type { ChatMessage, Conversation } from "@/lib/types";
 
 interface AiPanelProps {
@@ -24,54 +20,35 @@ interface AIStatus {
 }
 
 export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
-  const { apiFetch, isAuthenticated, isLoading: authLoading } = useAuth();
-  const router = useRouter();
-  const params = useParams();
+  const { apiFetch } = useAuth();
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [aiStatus, setAIStatus] = useState<AIStatus | null>(null);
   const [aiStatusLoading, setAIStatusLoading] = useState(true);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const loadAIStatus = useCallback(async () => {
-    try {
-      const res = await apiFetch("/api/conversations/ai-status");
-      if (!res.ok) return;
-      const data = (await res.json()) as AIStatus;
-      setAIStatus(data);
-    } catch {
-      // status is informational
-    } finally {
-      setAIStatusLoading(false);
-    }
-  }, [apiFetch]);
 
   useEffect(() => {
-    void loadAIStatus();
-  }, [loadAIStatus]);
-
-  const loadOrCreateConversation = useCallback(async () => {
-    if (!courseId) return;
-    try {
-      setLoading(true);
-      const res = await apiFetch(`/api/conversations?course_id=${courseId}&limit=1`);
-      let data: Conversation[] = [];
-      if (res.ok) {
-        data = (await res.json()) as Conversation[];
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await apiFetch("/api/conversations/ai-status");
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as AIStatus;
+        if (cancelled) return;
+        setAIStatus(data);
+      } catch {
+        // status is informational
+      } finally {
+        if (!cancelled) setAIStatusLoading(false);
       }
-      if (data.length > 0) {
-        setConversation(data[0]);
-        void loadMessages(data[0].id);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [apiFetch, courseId]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [apiFetch]);
 
   const loadMessages = useCallback(async (id: number) => {
     try {
@@ -86,13 +63,31 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
 
   useEffect(() => {
     if (!open) return;
-    if (courseId) {
-      void loadOrCreateConversation();
-    } else {
-      setConversation(null);
-      setMessages([]);
-    }
-  }, [open, courseId, loadOrCreateConversation]);
+    let cancelled = false;
+    void (async () => {
+      if (courseId) {
+        try {
+          const res = await apiFetch(`/api/conversations?course_id=${courseId}&limit=1`);
+          let data: Conversation[] = [];
+          if (res.ok) {
+            data = (await res.json()) as Conversation[];
+          }
+          if (!cancelled && data.length > 0) {
+            setConversation(data[0]);
+            void loadMessages(data[0].id);
+          }
+        } catch {
+          // conversation lookup failed; user can retry
+        }
+      } else if (!cancelled) {
+        setConversation(null);
+        setMessages([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, courseId, apiFetch, loadMessages]);
 
   const scrollToBottom = useCallback(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -155,40 +150,9 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
         }),
       });
       if (!aiRes.ok) throw new Error("The AI tutor could not answer. Your message was saved.");
-      const aiData = (await aiRes.json()) as {
-        answer: string;
-        sources?: ChatMessage["sources"];
-        evidence_type?: string;
-      };
+      const aiData = (await aiRes.json()) as ChatMessage;
 
-      const assistantMessage: ChatMessage = {
-        id: `assistant-${Date.now()}`,
-        role: "assistant",
-        content: aiData.answer,
-        conversation_id: activeConversation.id,
-        sources: aiData.sources,
-        evidence_type: aiData.evidence_type,
-      };
-      setMessages((current) => [...current, assistantMessage]);
-
-      try {
-        const saveRes = await apiFetch(
-          `/api/conversations/${activeConversation.id}/messages`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ role: "assistant", content: aiData.answer }),
-          }
-        );
-        if (saveRes.ok) {
-          const saved = (await saveRes.json()) as ChatMessage;
-          setMessages((current) =>
-            current.map((m) => (m.id === assistantMessage.id ? { ...assistantMessage, id: saved.id } : m))
-          );
-        }
-      } catch {
-        // answer still visible in this session
-      }
+      setMessages((current) => [...current, aiData]);
     } catch (sendError) {
       setError(sendError instanceof Error ? sendError.message : "Your message could not be sent.");
       if (!activeConversation) setInput(question);
@@ -207,24 +171,18 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
   if (!open) return null;
 
   const showWelcome = messages.length === 0;
-  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
 
   return (
     <div className="fixed inset-0 z-[200] flex flex-col">
-      {/* Backdrop */}
       <div
         className="absolute inset-0 bg-ink/40 backdrop-blur-sm transition-opacity duration-300"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Panel */}
       <div
-        ref={containerRef}
-        className={cn(
-          "absolute right-0 top-0 bottom-0 z-[201] w-full sm:w-[480px] flex flex-col border-l border-border bg-white shadow-2xl transition-transform duration-300 transform translate-x-full sm:translate-x-0",
-          isMobile ? "bottom-0 h-full sm:bottom-auto" : "",
-        )}
+        ref={bottomRef}
+        className="absolute right-0 top-0 bottom-0 z-[201] w-full sm:w-[480px] flex flex-col border-l border-border bg-white shadow-2xl transition-transform duration-300 transform translate-x-full sm:translate-x-0"
       >
         <div className="flex items-center justify-between border-b border-border bg-white/95 px-4 py-3 shrink-0">
           <div className="flex items-center gap-2">
@@ -255,7 +213,26 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
               {courseId ? (
                 <button
                   type="button"
-                  onClick={() => void loadOrCreateConversation()}
+                  onClick={() => {
+                    void (async () => {
+                      try {
+                        const res = await apiFetch(`/api/conversations?course_id=${courseId}&limit=1`);
+                        let data: Conversation[] = [];
+                        if (res.ok) {
+                          data = (await res.json()) as Conversation[];
+                        }
+                        if (data.length > 0) {
+                          setConversation(data[0]);
+                          void loadMessages(data[0].id);
+                          setError("");
+                        } else {
+                          setError("No conversation found for this course.");
+                        }
+                      } catch {
+                        setError("Could not reload conversation. Try again.");
+                      }
+                    })();
+                  }}
                   className="mt-2 font-semibold underline underline-offset-4 hover:text-ink"
                 >
                   Try again

@@ -227,42 +227,9 @@ export default function ChatPage() {
         }),
       });
       if (!aiRes.ok) throw new Error("The AI tutor could not answer. Your message was saved.");
-      const aiData = (await aiRes.json()) as {
-        answer: string;
-        sources?: ChatMessage["sources"];
-        evidence_type?: string;
-      };
+      const aiData = (await aiRes.json()) as ChatMessage;
 
-      const assistantMessage: ChatMessage = {
-        id: `assistant-${Date.now()}`,
-        role: "assistant",
-        content: aiData.answer,
-        conversation_id: activeConversation.id,
-        sources: aiData.sources,
-        evidence_type: aiData.evidence_type,
-      };
-      setMessages((current) => [...current, assistantMessage]);
-
-      try {
-        const saveRes = await apiFetch(
-          `/api/conversations/${activeConversation.id}/messages`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ role: "assistant", content: aiData.answer }),
-          }
-        );
-        if (saveRes.ok) {
-          const saved = (await saveRes.json()) as ChatMessage;
-          setMessages((current) =>
-            current.map((message) =>
-              message.id === assistantMessage.id ? { ...assistantMessage, id: saved.id } : message
-            )
-          );
-        }
-      } catch {
-        // The answer is still visible in this session.
-      }
+      setMessages((current) => [...current, aiData]);
 
       if (isDraft) {
         router.replace(`/chat/${activeConversation.id}`);

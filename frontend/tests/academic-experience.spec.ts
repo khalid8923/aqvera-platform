@@ -69,7 +69,7 @@ test.describe("AI Chat", () => {
     await page.getByPlaceholder(/Ask anything about your courses/).fill("hello");
     await page.getByRole("button", { name: "Send", exact: true }).click();
 
-    await expect(page.getByText("hello", { exact: true })).toBeVisible();
+    await expect(page.getByRole("log", { name: "Conversation messages" }).getByText("hello")).toBeVisible();
     await expect(page.getByText(/Your message was saved to this conversation/)).toBeVisible();
     await expect(page.getByText(/No live AI provider is configured/).first()).toBeVisible();
     await expect(page).toHaveURL(/\/chat\/\d+/);

@@ -77,14 +77,36 @@ GEMINI_MODELS = {
             TaskType.CHAT,
             TaskType.TUTOR_EXPLANATION,
             TaskType.CONTENT_GENERATION,
+            TaskType.QUESTION_GENERATION,
+            TaskType.ANSWER_EVALUATION,
             TaskType.IMAGE_UNDERSTANDING,
             TaskType.SUMMARIZATION,
         ],
         "context_window": 1_000_000,
         "max_output": 65536,
         "vision": True,
-        "pricing": (0.75, 3.0),
-        "free_tier": False,
+        "pricing": (0.0, 0.0),
+        "free_tier": True,
+    },
+    "gemini-embedding-2": {
+        "display": "Gemini Embedding 2",
+        "api_name": "gemini-embedding-2",
+        "task_types": [TaskType.EMBEDDING],
+        "context_window": 8192,
+        "max_output": 0,
+        "vision": False,
+        "pricing": (0.0, 0.0),
+        "free_tier": True,
+    },
+    "gemini-embedding-001": {
+        "display": "Gemini Embedding 001",
+        "api_name": "gemini-embedding-001",
+        "task_types": [TaskType.EMBEDDING],
+        "context_window": 2048,
+        "max_output": 0,
+        "vision": False,
+        "pricing": (0.0, 0.0),
+        "free_tier": True,
     },
 }
 
@@ -108,7 +130,7 @@ class GeminiProvider(AIProvider):
 
     @property
     def provider_type(self) -> ProviderType:
-        return ProviderType.OPENAI_COMPATIBLE  # Gemini is REST, but treated as compatible family
+        return ProviderType.GEMINI
 
     @property
     def available_models(self) -> list[ModelConfig]:
@@ -195,8 +217,26 @@ class GeminiProvider(AIProvider):
         start = time.time()
         try:
             safe_messages = self.guard_prompt(request.messages)
-            contents = self._to_gemini_contents(safe_messages)
+            rate_error = self.check_rate_limit(safe_messages, request.max_tokens)
+            if rate_error is not None:
+                return AIResponse(
+                    content=None,
+                    structured_output=None,
+                    usage=AIUsage(),
+                    cost_estimate=0.0,
+                    latency_ms=0,
+                    provider=self.config.id,
+                    model=request.model,
+                    finish_reason=None,
+                    error=rate_error,
+                )
+
+            system_instruction, contents = self._to_gemini_contents(safe_messages)
             payload: dict[str, Any] = {"contents": contents}
+            if system_instruction:
+                payload["systemInstruction"] = {
+                    "parts": [{"text": system_instruction}]
+                }
             generation_config: dict[str, Any] = {}
             if request.temperature is not None:
                 generation_config["temperature"] = request.temperature
@@ -285,12 +325,83 @@ class GeminiProvider(AIProvider):
     # Gemini format conversion
     # ------------------------------------------------------------------ #
 
-    def _to_gemini_contents(self, messages: list[Message]) -> list[dict]:
+    async def embed(
+        self,
+        texts: list[str],
+        model: str | None = None,
+        task_type: str | None = None,
+    ) -> list[list[float]]:
+        """Generate text embeddings via Gemini's batched embedding endpoint."""
+        if not self._configured or self._client is None or not texts:
+            return []
+
+        embedding_models = [
+            model_id
+            for model_id, info in GEMINI_MODELS.items()
+            if TaskType.EMBEDDING in info["task_types"]
+        ]
+        chosen = None
+        if model in embedding_models:
+            chosen = model
+        elif self.config.default_model in embedding_models:
+            chosen = self.config.default_model
+        elif embedding_models:
+            chosen = embedding_models[0]
+        if chosen is None:
+            return []
+
+        api_name = GEMINI_MODELS[chosen]["api_name"]
+        requests_payload = []
+        for text in texts:
+            item: dict[str, Any] = {
+                "model": f"models/{api_name}",
+                "content": {"parts": [{"text": text}]},
+            }
+            if task_type:
+                item["taskType"] = task_type
+            requests_payload.append(item)
+
+        try:
+            resp = await self._client.post(
+                f"/models/{api_name}:batchEmbedContents",
+                json={"requests": requests_payload},
+                timeout=30.0,
+            )
+            if resp.status_code != 200:
+                return []
+            data = resp.json()
+            embeddings = data.get("embeddings", [])
+            return [
+                [float(value) for value in embedding.get("values", [])]
+                for embedding in embeddings
+            ]
+        except Exception:  # noqa: BLE001 - retrieval falls back to keyword search
+            return []
+
+    def _to_gemini_contents(
+        self, messages: list[Message]
+    ) -> tuple[str, list[dict]]:
+        """Convert AQVERA messages into Gemini system instruction + contents.
+
+        Gemini expects ``systemInstruction`` separately. Consecutive messages
+        with the same role are merged so the conversation alternates cleanly.
+        """
+        system_parts: list[str] = []
         contents: list[dict] = []
-        for m in messages:
-            role = "model" if m.role == "assistant" else ("user" if m.role == "user" else "model")
-            contents.append({"role": role, "parts": [{"text": m.content}]})
-        return contents
+
+        for message in messages:
+            if message.role == "system":
+                system_parts.append(message.content)
+                continue
+            role = "model" if message.role == "assistant" else "user"
+            if contents and contents[-1]["role"] == role:
+                contents[-1]["parts"].append({"text": message.content})
+            else:
+                contents.append(
+                    {"role": role, "parts": [{"text": message.content}]}
+                )
+
+        return "\n\n".join(part for part in system_parts if part), contents
 
     def _parse_response(self, data: dict, latency_ms: int, model: str) -> AIResponse:
         candidates = data.get("candidates", [])

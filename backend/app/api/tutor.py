@@ -13,93 +13,46 @@ import os
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, Field
-from typing import Optional, List
+from typing import Optional
+
+from pydantic import BaseModel
 
 from app.core.deps import get_db_session, get_current_user
 from app.models.course import User
 from app.models.chat import Conversation
 from app.models.message import Message as DBMessage
-from app.models.material import MaterialChunk, UploadedMaterial
+from app.schemas.chat import MessageRead, SourceReference as SchemaSourceReference
+from app.services import chat as chat_service
 from ai import Message as AIMessage, TaskType
-from ai.orchestration import Orchestrator
-from ai.providers.base import ProviderRegistry, ProviderConfig, ProviderType
-from ai.providers.mock import MockProvider
-from ai.routing import Router
-from ai.cost_control import CostTracker
-from ai.tutoring import Tutor, SourceReference as TutorSourceReference
-from ai.credentials.manager import CredentialManager
+from ai.tutoring import Tutor, SourceReference as TutorSourceReference, TutorUnavailableError
+from app.services.ai_runtime import get_runtime
 
 # Load .env so os.getenv sees values defined there (local development).
 load_dotenv()
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
-# ---------------------------------------------------------------------------
-# Provider registry: built once from configured credentials.
-# ---------------------------------------------------------------------------
 
-_ai_configured = False
-_orchestrator: Optional[Orchestrator] = None
+def _runtime():
+    """Return the centralized, provider-aware AI runtime.
 
-
-def _build_orchestrator() -> tuple[Orchestrator, bool]:
-    """Build an orchestrator backed by configured providers.
-
-    Returns (orchestrator, ai_configured). When no live provider key is
-    present, MockProvider is registered so the architecture still works
-    offline, but ``ai_configured`` is False.
+    The runtime builds the provider registry from the credentials present in
+    ``backend/.env`` (Gemini, Groq, OpenRouter free models, Cloudflare when
+    credentials are present). It enforces the zero-cost policy and returns
+    ``configured: false`` when no live chat provider is available, so the
+    frontend never presents a mock response as real AI.
     """
-    registry = ProviderRegistry()
-    credentials = CredentialManager()
-    configured_any = False
-
-    # OpenAI-compatible (OpenAI, OpenRouter, Groq, NVIDIA, etc.)
-    if credentials.is_configured("openai_compatible"):
-        from ai.providers.openai_compatible import OpenAICompatibleProvider
-
-        config = ProviderConfig(
-            id="openai_compatible",
-            name="OpenAI Compatible",
-            type=ProviderType.OPENAI_COMPATIBLE,
-            api_key=credentials.get_credential("openai_compatible"),
-            endpoint=os.getenv("AQVERA_OPENAI_COMPATIBLE_ENDPOINT", "https://api.openai.com/v1"),
-            is_active=True,
-            priority=100,
-        )
-        registry.register(OpenAICompatibleProvider(config))
-        configured_any = True
-
-    # Anthropic (Claude)
-    if credentials.is_configured("anthropic"):
-        from ai.providers.anthropic import AnthropicProvider
-
-        config = ProviderConfig(
-            id="anthropic",
-            name="Anthropic",
-            type=ProviderType.ANTHROPIC,
-            api_key=credentials.get_credential("anthropic"),
-            endpoint=os.getenv("AQVERA_ANTHROPIC_ENDPOINT", "https://api.anthropic.com"),
-            is_active=True,
-            priority=90,
-        )
-        registry.register(AnthropicProvider(config))
-        configured_any = True
-
-    if not configured_any:
-        registry.register(MockProvider())
-
-    router = Router(registry, CostTracker())
-    orchestrator = Orchestrator(router)
-    return orchestrator, configured_any
-
-
-_orchestrator, _ai_configured = _build_orchestrator()
+    return get_runtime()
 
 
 def ai_configured() -> bool:
-    """Return True when at least one live AI provider is configured."""
-    return _ai_configured
+    """Return True when at least one live AI provider is configured for chat."""
+    return _runtime().configured
+
+
+def primary_provider() -> Optional[str]:
+    """Return the id of the primary chat provider, or None."""
+    return _runtime().primary_provider
 
 
 # ---------------------------------------------------------------------------
@@ -120,12 +73,7 @@ class TutorAsk(BaseModel):
     question: str
     course_id: int | None = None
     lesson_id: int | None = None
-
-
-class TutorAnswer(BaseModel):
-    answer: str
-    sources: List[SourceReference] = Field(default_factory=list)
-    evidence_type: str  # source | external | inference | uncertain
+    mode: str = "explain"
 
 
 # ---------------------------------------------------------------------------
@@ -133,7 +81,7 @@ class TutorAnswer(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-@router.post("/tutor/ask", response_model=TutorAnswer)
+@router.post("/tutor/ask", response_model=MessageRead)
 async def tutor_ask(
     ask: TutorAsk,
     db: Session = Depends(get_db_session),
@@ -141,14 +89,15 @@ async def tutor_ask(
 ):
     """Answer a student question via the AI tutor.
 
-    Uses a live provider when one is configured; otherwise degrades to
-    MockProvider (offline only). The frontend must check
-    ``GET /conversations/ai-status`` before presenting AI responses as real.
+    Uses a live provider when one is configured; otherwise returns an honest
+    unavailable response so the frontend never presents mock output as real AI.
+
+    The assistant message is persisted exactly once by this endpoint. The
+    client must not save a second copy.
 
     When a course is specified, searches the user's uploaded materials for
     relevant chunks and grounds the answer in those sources (RAG).
     """
-    # Load conversation history so the tutor remembers previous turns.
     # Verify the conversation exists and belongs to the current user.
     conversation = (
         db.query(Conversation)
@@ -162,6 +111,14 @@ async def tutor_ask(
         raise HTTPException(status_code=404, detail="Conversation not found")
     course_id = ask.course_id or conversation.course_id
 
+    # Reject generation when no live provider is configured.
+    if not _runtime().configured:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="No live AI provider is configured. Messages are saved but answers cannot be generated yet.",
+        )
+
+    # Load conversation history so the tutor remembers previous turns.
     previous_messages = (
         db.query(DBMessage)
         .filter(DBMessage.conversation_id == ask.conversation_id)
@@ -174,70 +131,78 @@ async def tutor_ask(
             AIMessage(role=m.role, content=m.content)
         )
 
-    # Gather source-grounded chunks via keyword search (RAG).
+    # Gather source-grounded chunks via authorized hybrid retrieval (RAG).
     sources: list[TutorSourceReference] = []
-    source_texts: list[str] = []
-
     if course_id is not None:
-        chunks = (
-            db.query(MaterialChunk)
-            .join(UploadedMaterial, MaterialChunk.material_id == UploadedMaterial.id)
-            .filter(
-                MaterialChunk.user_id == current_user.id,
-                UploadedMaterial.status == "completed",
-            )
-            .all()
+        from app.services import retrieval
+
+        result = await retrieval.retrieve_chunks(
+            db=db,
+            user_id=current_user.id,
+            course_id=course_id,
+            query=ask.question,
+            top_k=5,
         )
-        if chunks:
-            from app.services import material_processing
-
-            matched = material_processing.keyword_search_chunks(
-                ask.question, chunks, top_k=5
+        for rc in result.chunks:
+            chunk = rc.chunk
+            sources.append(
+                TutorSourceReference(
+                    document_id=str(chunk.material_id),
+                    document_title=chunk.material.original_filename,
+                    section=chunk.section,
+                    page=chunk.page,
+                )
             )
-            for chunk in matched:
-                sources.append(
-                    TutorSourceReference(
-                        document_id=str(chunk.material_id),
-                        document_title=chunk.material.original_filename,
-                        section=chunk.section,
-                        page=chunk.page,
-                    )
-                )
-                loc = []
-                if chunk.section:
-                    loc.append(f"section {chunk.section}")
-                if chunk.page is not None:
-                    loc.append(f"page {chunk.page}")
-                loc_str = ", ".join(loc) if loc else "source"
-                source_texts.append(
-                    f"[{chunk.material.original_filename} ({loc_str})]: {chunk.text}"
-                )
 
-    tutor = Tutor(_orchestrator)
-    answer, _, evidence_type = await tutor.answer(
+    # Build authorized student context for the tutor.
+    from app.services.student_context import build_student_context
+
+    course_id_for_context = ask.course_id or conversation.course_id
+    student_context_obj = build_student_context(
+        db=db,
+        user=current_user,
+        course_id=course_id_for_context,
+    )
+
+    # Convert StudentContext to prompt block.
+    student_context_block = student_context_obj.prompt_block() if student_context_obj else ""
+
+    tutor = Tutor(_runtime().orchestrator)
+    answer, used_sources, evidence_type = await tutor.answer(
         question=ask.question,
         course_id=str(course_id) if course_id else None,
         lesson_id=str(ask.lesson_id) if ask.lesson_id else None,
         sources=sources,
         user_id=str(current_user.id),
         conversation_history=conversation_history,
+        student_context=student_context_block,
+        mode=ask.mode,
     )
 
     # If we found source chunks but evidence type isn't "source", upgrade it.
-    if sources and evidence_type == "external":
+    if used_sources and evidence_type == "external":
         evidence_type = "source"
 
-    return TutorAnswer(
-        answer=answer,
+    # Persist the assistant message exactly once, with provider/model metadata.
+    last = tutor.last_response
+    assistant_message = chat_service.create_message(
+        db,
+        ask.conversation_id,
+        "assistant",
+        answer,
         sources=[
-            SourceReference(
-                document_id=s.document_id,
-                document_title=s.document_title,
-                section=s.section,
-                page=s.page,
-                slide=s.slide,
-            )
-            for s in sources
+            {
+                "document_id": s.document_id,
+                "document_title": s.document_title,
+                "section": s.section,
+                "page": s.page,
+                "slide": s.slide,
+            }
+            for s in used_sources
         ],
         evidence_type=evidence_type,
+        provider=last.provider if last else None,
+        model=last.model if last else None,
     )
+
+    return assistant_message

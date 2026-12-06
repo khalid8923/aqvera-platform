@@ -1,0 +1,60 @@
+"""Additive schema compatibility for existing AQVERA databases.
+
+The project creates new tables with ``Base.metadata.create_all`` but has
+existing SQLite/PostgreSQL databases whose tables predate later columns. This
+module adds only the missing nullable columns required by the AI workflow. It
+never drops or rewrites data.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import inspect, text
+
+from app.db.session import engine
+
+_ADDITIVE_COLUMNS: dict[str, dict[str, str]] = {
+    "messages": {
+        "sources": "JSON",
+        "evidence_type": "VARCHAR(32)",
+        "provider": "VARCHAR(64)",
+        "model": "VARCHAR(128)",
+    },
+    "uploaded_materials": {
+        "course_id": "INTEGER",
+    },
+    "material_chunks": {
+        "embedding": "JSON",
+        "embedding_model": "VARCHAR(64)",
+    },
+    "topic_mastery": {
+        "mastery_state": "VARCHAR(32)",
+    },
+}
+
+
+def ensure_schema_compat() -> list[str]:
+    """Add missing nullable columns. Returns the list of applied changes."""
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    applied: list[str] = []
+
+    with engine.begin() as connection:
+        for table_name, columns in _ADDITIVE_COLUMNS.items():
+            if table_name not in tables:
+                continue
+            existing = {
+                column["name"]
+                for column in inspector.get_columns(table_name)
+            }
+            for column_name, column_type in columns.items():
+                if column_name in existing:
+                    continue
+                connection.execute(
+                    text(
+                        f'ALTER TABLE "{table_name}" '
+                        f'ADD COLUMN "{column_name}" {column_type}'
+                    )
+                )
+                applied.append(f"{table_name}.{column_name}")
+
+    return applied

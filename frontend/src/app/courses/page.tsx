@@ -251,33 +251,44 @@ function CoursesContent() {
             )}
           </Field>
 
-          <Field id="course-filter" label="Academic section" className="lg:w-64">
-            {(props) => (
-              <select
-                {...props}
-                value={domain}
-                onChange={(event) => setDomain(event.target.value)}
-                className={inputClasses}
+          <div className="flex flex-wrap items-start gap-1 sm:flex-row sm:items-center sm:justify-between lg:flex-1 lg:min-w-0">
+            <span className="text-sm font-semibold text-ink">Academic section</span>
+            <div className="flex flex-wrap gap-1.5 mt-1.5 sm:mt-0" role="tablist" aria-label="Filter by academic section">
+              <Button
+                variant={domain === "all" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => setDomain("all")}
+                role="tab"
+                aria-selected={domain === "all"}
               >
-                <option value="all">All sections</option>
-                {ACADEMIC_SECTIONS.map((section) => (
-                  <option key={section.domain} value={section.domain}>
-                    {section.label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+                All sections
+              </Button>
+              {ACADEMIC_SECTIONS.map((section) => (
+                <Button
+                  key={section.domain}
+                  variant={domain === section.domain ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => setDomain(section.domain)}
+                  role="tab"
+                  aria-selected={domain === section.domain}
+                >
+                  {section.label}
+                </Button>
+              ))}
+            </div>
+          </div>
 
-          <Button
-            type="button"
-            variant={showArchived ? "primary" : "secondary"}
-            aria-pressed={showArchived}
-            onClick={() => setShowArchived((value) => !value)}
-            className="lg:mb-0.5"
-          >
-            {showArchived ? "Hide archived" : "Show archived"}
-          </Button>
+          <div className="flex items-center gap-2 mt-3 sm:mt-0 lg:flex-1 lg:min-w-0">
+            <Button
+              type="button"
+              variant={showArchived ? "primary" : "secondary"}
+              aria-pressed={showArchived}
+              size="sm"
+              onClick={() => setShowArchived((value) => !value)}
+            >
+              {showArchived ? "Hide archived" : "Show archived"}
+            </Button>
+          </div>
         </div>
 
         {loading ? (

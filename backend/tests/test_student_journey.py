@@ -213,10 +213,11 @@ def test_student_journey_ai_tutor_with_sources():
     )
     assert ask_res.status_code == 200, ask_res.text
     data = ask_res.json()
-    assert "answer" in data
+    assert "content" in data
+    assert "role" in data and data["role"] == "assistant"
     assert "evidence_type" in data
     assert data["evidence_type"] in ("source", "external", "inference", "uncertain")
-    assert len(data["answer"]) > 0
+    assert len(data["content"]) > 0
 
 
 def test_student_journey_user_cannot_access_others_material():

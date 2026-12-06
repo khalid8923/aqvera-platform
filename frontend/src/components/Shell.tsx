@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DesktopSidebar, MobileDrawer, TopBar } from "@/components/Navigation";
 import { AiLauncher } from "@/components/AiLauncher";
 import { AiPanel } from "@/components/AiPanel";
+import { ToastViewport } from "@/components/Toast";
 
 export function Shell({
   children,
@@ -41,10 +42,11 @@ export function Shell({
 
       <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
-      <AiLauncher />
+      <AiLauncher onOpen={() => setAiPanelOpen(true)} />
       {aiPanelOpen ? (
         <AiPanel open={aiPanelOpen} onClose={() => setAiPanelOpen(false)} courseId={courseId ?? undefined} />
       ) : null}
+      <ToastViewport />
     </div>
   );
 }

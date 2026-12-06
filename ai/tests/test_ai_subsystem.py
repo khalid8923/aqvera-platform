@@ -10,13 +10,30 @@ import sys
 
 sys.path.insert(0, ".")
 
-from ai import AIRequest, Message, TaskType
+from ai import (
+    AIErrorCategory,
+    AIRequest,
+    AvailabilityStatus,
+    FreeTierStatus,
+    Message,
+    ModelCapability,
+    ModelSpec,
+    PricingClass,
+    ProviderConfig,
+    ProviderType,
+    TaskCapability,
+    TaskType,
+)
 from ai.cost_control import CostTracker, Budget
+from ai.credentials.manager import CredentialManager
 from ai.monitoring import LatencyTracker
 from ai.orchestration import Orchestrator
 from ai.providers.base import ProviderRegistry
 from ai.providers.mock import MockProvider
+from ai.registry.model_registry import ModelRegistry
 from ai.routing import Router
+from ai.routing.model_router import ModelRouter
+from ai.routing.task_policies import RoutingPolicy, TaskPolicyRegistry
 from ai.security import PromptInjectionGuard
 from ai.adaptive_learning import (
     AdaptiveEngine,
@@ -408,3 +425,195 @@ def test_tutor_with_sources_returns_source():
     )
     assert srcs == sources
     assert evidence_type in ("source", "external")
+
+
+# ---------------------------------------------------------------------------
+# Zero-cost enforcement & paid/unknown pricing rejection
+# ---------------------------------------------------------------------------
+
+
+def test_model_router_rejects_paid_model():
+    registry = ModelRegistry()
+    registry.register(
+        ModelSpec(
+            model_id="paid-model",
+            provider_id="paid-prov",
+            display_name="Paid Model",
+            task_capabilities=[TaskCapability.TEXT],
+            task_types=[TaskType.CHAT],
+            pricing_class=PricingClass.PAID,
+            free_tier_status=FreeTierStatus.NONE,
+            availability=AvailabilityStatus.ACTIVE,
+        )
+    )
+    policy_registry = TaskPolicyRegistry()
+    policy_registry.set_default(
+        TaskType.CHAT,
+        RoutingPolicy(task_type=TaskType.CHAT, require_free_tier=True, allow_paid=False),
+    )
+    router = ModelRouter(registry, policy_registry)
+    try:
+        router.select(TaskType.CHAT, require_free_tier=True)
+        assert False, "Expected ProviderUnavailableError for paid-only model"
+    except Exception as exc:
+        assert "No eligible model" in str(exc) or "No active model" in str(exc)
+
+
+def test_model_router_rejects_unknown_pricing():
+    registry = ModelRegistry()
+    registry.register(
+        ModelSpec(
+            model_id="unknown-price-model",
+            provider_id="prov",
+            display_name="Unknown Pricing",
+            task_capabilities=[TaskCapability.TEXT],
+            task_types=[TaskType.CHAT],
+            pricing_class=PricingClass.UNKNOWN,
+            free_tier_status=FreeTierStatus.UNKNOWN,
+            availability=AvailabilityStatus.ACTIVE,
+        )
+    )
+    policy_registry = TaskPolicyRegistry()
+    policy_registry.set_default(
+        TaskType.CHAT,
+        RoutingPolicy(task_type=TaskType.CHAT, require_free_tier=True, allow_paid=False),
+    )
+    router = ModelRouter(registry, policy_registry)
+    try:
+        router.select(TaskType.CHAT, require_free_tier=True)
+        assert False, "Expected error for unknown-pricing model"
+    except Exception as exc:
+        assert "No eligible model" in str(exc) or "No active model" in str(exc)
+
+
+def test_zero_cost_budget_blocks_non_zero_estimate():
+    tracker = CostTracker()
+    tracker.add_budget(Budget(daily_usd=0.0, monthly_usd=0.0))
+    # A free model reports explicit zero cost -> allowed.
+    allowed, reason = tracker.check_budget(
+        "free-prov", "free-model", TaskType.CHAT, 0.0, user_id="u1"
+    )
+    assert allowed is True
+    assert reason is None
+    # Any non-zero estimate (potentially paid) is blocked by the $0 ceiling.
+    allowed, reason = tracker.check_budget(
+        "prov", "model", TaskType.CHAT, 0.01, user_id="u1"
+    )
+    assert allowed is False
+    assert reason is not None
+
+
+def test_router_estimate_free_model_reports_zero():
+    from ai.providers.base import AIProvider
+
+    class ZeroCostProvider(AIProvider):
+        @property
+        def provider_type(self):
+            return ProviderType.MOCK
+
+        @property
+        def available_models(self):
+            return []
+
+        async def is_healthy(self):
+            return True
+
+        def supports_task(self, task_type):
+            return True
+
+        def capabilities_for(self, model):
+            return [
+                ModelCapability(
+                    name=model,
+                    cost_per_input_token=0.0,
+                    cost_per_output_token=0.0,
+                )
+            ]
+
+        async def complete(self, request):
+            from ai import AIResponse, AIUsage
+
+            return AIResponse(
+                content="ok",
+                structured_output=None,
+                usage=AIUsage(),
+                cost_estimate=0.0,
+                latency_ms=1,
+                provider=self.config.id,
+                model=request.model,
+                finish_reason="stop",
+                error=None,
+            )
+
+    registry = ProviderRegistry()
+    p = ZeroCostProvider(
+        ProviderConfig(id="free", name="Free", type=ProviderType.MOCK, free_tier=True)
+    )
+    registry.register(p)
+    router = Router(registry, CostTracker())
+    # _estimate returns 0.0 only when all capabilities report explicit zero cost.
+    assert router._estimate(p, TaskType.CHAT, "free-model") == 0.0
+
+
+def test_router_free_to_free_fallback():
+    cfg_a = ProviderConfig(
+        id="prov-a", name="Provider A", type=ProviderType.MOCK, priority=100, free_tier=True
+    )
+    cfg_b = ProviderConfig(
+        id="prov-b", name="Provider B", type=ProviderType.MOCK, priority=80, free_tier=True
+    )
+    pa = MockProvider(cfg_a)
+    pa.fail_next = True  # first call fails with rate limit (retryable)
+    pb = MockProvider(cfg_b)
+
+    registry = ProviderRegistry()
+    registry.register(pa)
+    registry.register(pb)
+    router = Router(registry, CostTracker())
+
+    request = AIRequest(
+        provider="",
+        model="mock-model",
+        messages=[Message(role="user", content="hi")],
+        task_type=TaskType.CHAT,
+    )
+    response = _run(router.route(request, TaskType.CHAT))
+    assert response.error is None, response.error
+    assert response.content is not None
+    assert response.provider == "prov-b"  # fell back to provider B
+
+
+def test_credential_manager_redacts_secret():
+    cm = CredentialManager()
+    cm.add_key("test-prov", "sk-abcdef1234567890")
+    cred = cm.provider_credential("test-prov")
+    assert cred.configured is True
+    assert cred.key_last_four == "7890"
+    # The full key is never included in the safe summary.
+    assert "sk-abcdef1234567890" not in str(cred)
+    # Internal accessor returns the key (for adapter use only), never logged/returned.
+    assert cm.get_credential("test-prov") == "sk-abcdef1234567890"
+
+
+def test_no_mock_provider_is_implicitly_registered():
+    # The registry only contains providers explicitly registered by the
+    # production runtime builder (ai_runtime). MockProvider is never added
+    # implicitly, so a live conversation is never backed by a mock unless a
+    # test explicitly registers one.
+    registry = ProviderRegistry()
+    assert len(registry.list_active()) == 0
+    assert registry.get("mock") is None
+    # Manually registering a mock is the test-only path; it does not leak into
+    # a fresh registry.
+    fresh = ProviderRegistry()
+    assert fresh.get("mock") is None
+
+
+def test_invalid_credentials_provider_not_configured():
+    cm = CredentialManager()
+    # No live provider key is set in the test environment.
+    assert cm.is_configured("google_gemini") is False
+    assert cm.is_configured("groq") is False
+    cred = cm.provider_credential("google_gemini")
+    assert cred.configured is False
+    assert cred.key_last_four is None

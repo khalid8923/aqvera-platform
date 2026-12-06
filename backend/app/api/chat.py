@@ -15,7 +15,7 @@ from app.schemas.chat import (
 )
 from app.services import chat as chat_service
 from app.core.config import settings
-from app.api.tutor import ai_configured
+from app.api.tutor import ai_configured, primary_provider
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -32,7 +32,7 @@ def ai_status():
     configured = ai_configured()
     return AIStatus(
         configured=configured,
-        provider="openai_compatible" if configured else None,
+        provider=primary_provider() if configured else None,
         message=(
             "AI provider is configured. Assistant responses are available."
             if configured

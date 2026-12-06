@@ -50,49 +50,41 @@ class OpenAICompatibleProvider(AIProvider):
 
     @property
     def available_models(self) -> list[ModelConfig]:
-        return [
-            ModelConfig(
-                name="gpt-4o-mini",
-                provider=self.config.id,
-                capabilities=[
-                    ModelCapability(
-                        name="gpt-4o-mini",
-                        structured_output=True,
-                        streaming=True,
-                        vision=True,
-                        max_context_tokens=128_000,
-                    )
-                ],
-                default_task_types=[
-                    TaskType.CHAT,
-                    TaskType.TUTOR_EXPLANATION,
-                    TaskType.CONTENT_GENERATION,
-                    TaskType.QUESTION_GENERATION,
-                    TaskType.ANSWER_EVALUATION,
-                    TaskType.SUMMARIZATION,
-                ],
-                is_active=self._configured,
-            ),
-            ModelConfig(
-                name="gpt-4o",
-                provider=self.config.id,
-                capabilities=[
-                    ModelCapability(
-                        name="gpt-4o",
-                        structured_output=True,
-                        streaming=True,
-                        vision=True,
-                        max_context_tokens=128_000,
-                    )
-                ],
-                default_task_types=[
-                    TaskType.TUTOR_EXPLANATION,
-                    TaskType.IMAGE_UNDERSTANDING,
-                    TaskType.CONTENT_GENERATION,
-                ],
-                is_active=self._configured,
-            ),
-        ]
+        model_names = self.config.models or ["gpt-4o-mini", "gpt-4o"]
+        models: list[ModelConfig] = []
+        for name in model_names:
+            lowered = name.lower()
+            vision = any(token in lowered for token in ("vision", "-vl", "gpt-4o", "gemini"))
+            task_types = [
+                TaskType.CHAT,
+                TaskType.TUTOR_EXPLANATION,
+                TaskType.CONTENT_GENERATION,
+                TaskType.QUESTION_GENERATION,
+                TaskType.ANSWER_EVALUATION,
+                TaskType.SUMMARIZATION,
+            ]
+            if vision:
+                task_types.append(TaskType.IMAGE_UNDERSTANDING)
+            models.append(
+                ModelConfig(
+                    name=name,
+                    provider=self.config.id,
+                    capabilities=[
+                        ModelCapability(
+                            name=name,
+                            structured_output=True,
+                            streaming=True,
+                            vision=vision,
+                            max_context_tokens=128_000,
+                            cost_per_input_token=0.0 if self.config.free_tier else None,
+                            cost_per_output_token=0.0 if self.config.free_tier else None,
+                        )
+                    ],
+                    default_task_types=task_types,
+                    is_active=self._configured,
+                )
+            )
+        return models
 
     async def is_healthy(self) -> bool:
         if not self._configured or self._client is None:
@@ -135,6 +127,19 @@ class OpenAICompatibleProvider(AIProvider):
         start = time.time()
         try:
             safe_messages = self.guard_prompt(request.messages)
+            rate_error = self.check_rate_limit(safe_messages, request.max_tokens)
+            if rate_error is not None:
+                return AIResponse(
+                    content=None,
+                    structured_output=None,
+                    usage=AIUsage(),
+                    cost_estimate=0.0,
+                    latency_ms=0,
+                    provider=self.config.id,
+                    model=request.model,
+                    finish_reason=None,
+                    error=rate_error,
+                )
             completion = await self._client.chat.completions.create(
                 model=request.model,
                 messages=[{"role": m.role, "content": m.content} for m in safe_messages],

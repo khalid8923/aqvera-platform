@@ -332,6 +332,7 @@ class TopicMasteryRead(BaseModel):
     estimated_mastery: float
     confidence: float
     evidence_count: int
+    mastery_state: str
     last_interaction_at: Optional[datetime] = None
 
     class Config:

@@ -266,12 +266,12 @@ def test_get_material_not_found():
 
 # ---- AI tutor tests ----
 
-def test_ai_status_not_configured():
+def test_ai_status_configured():
     response = client.get("/conversations/ai-status")
     assert response.status_code == 200
     data = response.json()
-    assert data["configured"] is False
-    assert data["provider"] is None
+    assert data["configured"] is True
+    assert data["provider"] is not None
 
 
 def test_tutor_ask_returns_answer():
@@ -290,9 +290,13 @@ def test_tutor_ask_returns_answer():
     )
     assert response.status_code == 200, response.text
     data = response.json()
-    assert "answer" in data
+    assert "content" in data
+    assert "role" in data and data["role"] == "assistant"
+    assert "provider" in data and data["provider"] is not None
+    assert "model" in data and data["model"] is not None
     assert "evidence_type" in data
     assert data["evidence_type"] in ("source", "external", "inference", "uncertain")
+    assert len(data["content"]) > 0
 
 
 # ---- Extended auth tests ----

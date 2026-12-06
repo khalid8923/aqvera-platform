@@ -12,7 +12,7 @@ interface ToastItemProps {
   onDismiss: (id: string) => void;
 }
 
-const VARIANT_CONFIGS: Record<ToastVariant, { bg: string; border: string; icon: React.ComponentType<{ size?: number }>; iconBg: string; iconText: string }> = {
+const VARIANT_CONFIGS: Record<ToastVariant, { bg: string; border: string; icon: React.ComponentType<{ size?: number; className?: string }>; iconBg: string; iconText: string }> = {
   default: { bg: "bg-white", border: "border-border", icon: InfoIcon, iconBg: "bg-blue-light", iconText: "text-blue-text" },
   destructive: { bg: "bg-orange-light/60", border: "border-orange-deep/40", icon: AlertIcon, iconBg: "bg-orange-deep", iconText: "text-white" },
   success: { bg: "bg-blue-light/60", border: "border-blue/40", icon: CheckCircleIcon, iconBg: "bg-blue", iconText: "text-white" },
@@ -27,7 +27,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
     <div
       key={toast.id}
       className={cn(
-        "relative flex items-start gap-3 rounded-lg border p-4 text-sm animate-in slide-in-from-right-2 sm:slide-in-from-bottom-4 sm:slide-in-from-top-2 duration-300",
+        "pointer-events-auto relative flex items-start gap-3 rounded-lg border p-4 text-sm animate-in slide-in-from-right-2 sm:slide-in-from-bottom-4 sm:slide-in-from-top-2 duration-300",
         config.bg,
         config.border,
       )}
@@ -65,16 +65,16 @@ export function ToastViewport({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:top-4 sm:right-4 sm:flex-col sm:max-w-[420px]",
+        "pointer-events-none fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:top-4 sm:right-4 sm:flex-col sm:max-w-[420px]",
         className,
       )}
     >
-      {toasts.reverse().map((toast) => (
+      {[...toasts].reverse().map((toast) => (
         <ToastItem key={toast.id} toast={toast} onDismiss={dismiss} />
       ))}
     </div>
   );
 }
 
-export { useToast };
+export { useToast, ToastProvider };
 export type { Toast, ToastVariant };

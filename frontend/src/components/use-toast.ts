@@ -13,6 +13,8 @@ interface Toast {
   duration?: number;
 }
 
+export type { Toast, ToastVariant };
+
 interface ToastState {
   toasts: Toast[];
 }
@@ -68,5 +70,5 @@ export function ToastProvider({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return React.createElement(React.Fragment, null, children);
 }

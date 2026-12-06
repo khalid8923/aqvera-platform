@@ -6,6 +6,7 @@ availability, and budget. Implements fallback chains and circuit breakers.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Optional
 
 from ai import (
@@ -55,11 +56,23 @@ class Router:
                 break
             attempts += 1
 
+            # Resolve the provider-specific model before any call. A request
+            # may arrive with another provider's model id (or "auto").
+            resolved_model = provider.resolve_model(request.model)
+            if not resolved_model:
+                last_error = AIError(
+                    category=AIErrorCategory.UNSUPPORTED_CAPABILITY,
+                    message=f"Provider {provider.config.id} has no active model for this task",
+                    retryable=False,
+                )
+                continue
+            provider_request = replace(request, model=resolved_model)
+
             # Budget check before any paid request.
-            estimated = self._estimate(provider, task_type)
+            estimated = self._estimate(provider, task_type, resolved_model)
             allowed, reason = self.cost_tracker.check_budget(
                 provider.config.id,
-                request.model,
+                resolved_model,
                 task_type,
                 estimated,
                 user_id,
@@ -72,7 +85,7 @@ class Router:
                 )
                 continue
 
-            response = await provider.complete(request)
+            response = await provider.complete(provider_request)
             # Record usage via provider's own tracker (keeps per-provider metrics).
             # The caller may also record via CostRecord; avoid double counting.
 
@@ -119,6 +132,21 @@ class Router:
                 eligible.insert(0, pref)
         return eligible
 
-    def _estimate(self, provider: AIProvider, task_type: TaskType) -> float:
-        # Conservative estimate; provider may return actual cost in response.
+    def _estimate(
+        self,
+        provider: AIProvider,
+        task_type: TaskType,
+        model: str,
+    ) -> float:
+        """Estimate cost before a request.
+
+        Free-tier models must explicitly report zero input and output costs.
+        Anything else is treated as potentially paid so a zero-dollar budget
+        prevents an accidental paid call.
+        """
+        for capability in provider.capabilities_for(model):
+            input_cost = capability.cost_per_input_token
+            output_cost = capability.cost_per_output_token
+            if input_cost == 0.0 and output_cost == 0.0:
+                return 0.0
         return 0.01

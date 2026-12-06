@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Any, Optional, List
 from sqlalchemy.orm import Session
 from app.models.chat import Conversation
 from app.models.message import Message
@@ -48,9 +48,24 @@ def delete_conversation(db: Session, conversation_id: int, owner_id: int) -> boo
 
 
 def create_message(
-    db: Session, conversation_id: int, role: str, content: str
+    db: Session,
+    conversation_id: int,
+    role: str,
+    content: str,
+    sources: Optional[List[dict[str, Any]]] = None,
+    evidence_type: Optional[str] = None,
+    provider: Optional[str] = None,
+    model: Optional[str] = None,
 ) -> Message:
-    db_msg = Message(conversation_id=conversation_id, role=role, content=content)
+    db_msg = Message(
+        conversation_id=conversation_id,
+        role=role,
+        content=content,
+        sources=sources,
+        evidence_type=evidence_type,
+        provider=provider,
+        model=model,
+    )
     db.add(db_msg)
     # Touch conversation updated_at
     conversation = (
