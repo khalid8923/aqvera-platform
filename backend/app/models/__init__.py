@@ -6,7 +6,7 @@ from app.models.auth import (
     UserPreference,
     OnboardingRecord,
 )  # noqa: F401
-from app.models.course import User, Course  # noqa: F401
+from app.models.course import User, Course, Lesson, Enrollment, LessonProgress  # noqa: F401
 from app.models.chat import Conversation  # noqa: F401
 from app.models.message import Message  # noqa: F401
 from app.models.material import UploadedMaterial, ProcessingJob, MaterialChunk  # noqa: F401

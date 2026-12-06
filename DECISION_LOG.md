@@ -221,3 +221,15 @@ All architectural decisions are recorded here with a status:
 | PR-3 | Keep only \.env.example\ with placeholders; all real configuration stays in \ackend/.env\ | DECIDED | Prevents credential leakage. \.gitignore\ now covers environment files, keys, databases, dumps, logs, uploads, and local tooling. |
 | PR-4 | Maintain two repositories: a clean public \qvera-platform\ and a private legacy archive | DECIDED | Force-pushed commits remain retrievable by SHA on GitHub. The legacy repository was renamed to \qvera-legacy-archive\ and made private so the exposed database is not publicly reachable. |
 | PR-5 | Record feature status honestly as implemented, partial, or planned | DECIDED | \README.md\ distinguishes 8 working, 21 partial, and 107 not-implemented/UI-only capabilities, matching \rtifacts/full-transformation/FEATURE_REGISTRY.md\. |
+
+---
+
+## Phase 1: Complete Learning Journey (this continuation)
+
+| # | Decision | Status | Rationale |
+|---|----------|--------|-----------|
+| PJ-1 | New domain models: Lesson, Enrollment, LessonProgress + course detail fields | DECIDED | The existing model had courses and topics but no lesson content, no enrollment, and no lesson progress — making the "start learning → track → resume" journey impossible. Added to backend/app/models/course.py with Alembic migration a3f7d1e2c4b6_add_learning_journey_models.py. Additive only; existing tables/columns preserved via app/db/schema_compat.py. |
+| PJ-2 | Course content and enrollment are owner-scoped; no public catalog of other users' courses | DECIDED | AQVERA's course model is user-owned (no public catalog exists and none may be fabricated per constraints). Discovery surfaces the student's own courses organized by academic section, with honest empty states when no lessons exist. |
+| PJ-3 | Lesson content stored as lightweight structured text (headings, fenced code blocks, blockquotes, paragraphs) rendered client-side | DECIDED | Avoids introducing a rich-text editor or new dependency. A small parser renders the lesson body into readable headings, paragraphs, code blocks, and blockquotes. |
+| PJ-4 | Progress persists via LessonProgress + Enrollment.last_accessed_at/last_lesson_id; "Continue learning" on /progress and course workspace | DECIDED | Connected actual student activity (marking a lesson complete) to persistent DB records. Progress restores after refresh/login. No hardcoded percentages. |
+| PJ-5 | Assessments already connected to TopicMastery via complete_attempt; no new adaptive logic added | DECIDED | Existing assessment → mastery path was preserved and surfaced in the journey; no fake mastery claims or fabricated recommendations. |

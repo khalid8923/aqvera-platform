@@ -8,6 +8,12 @@ export interface Course {
   description: string | null;
   primary_language: string;
   subject_domain: string | null;
+  difficulty_level: string | null;
+  estimated_hours: number | null;
+  prerequisites: string | null;
+  learning_outcomes: string | null;
+  teaching_format: string | null;
+  resources: string | null;
   is_archived: boolean;
   owner_id?: number;
   created_at: string;
@@ -104,4 +110,52 @@ export interface Topic {
   id: number;
   title: string;
   description: string | null;
+  order_index: number;
+}
+
+export interface Lesson {
+  id: number;
+  topic_id: number;
+  title: string;
+  content: string | null;
+  content_type: string;
+  order_index: number;
+  estimated_minutes: number | null;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Enrollment {
+  id: number;
+  user_id: number;
+  course_id: number;
+  status: string;
+  enrolled_at: string;
+  completed_at: string | null;
+  last_lesson_id: number | null;
+  last_accessed_at: string | null;
+  course?: Course | null;
+}
+
+export interface LessonProgressSummary {
+  lesson_id: number;
+  title: string;
+  order_index: number;
+  status: string; // not_started | in_progress | completed
+  completed_at: string | null;
+  estimated_minutes: number | null;
+}
+
+export interface CourseProgress {
+  course_id: number;
+  title: string;
+  status: string; // active | completed | not_enrolled
+  total_lessons: number;
+  completed_lessons: number;
+  remaining_lessons: number;
+  percent_complete: number;
+  last_lesson_id: number | null;
+  last_accessed_at: string | null;
+  lessons: LessonProgressSummary[];
 }

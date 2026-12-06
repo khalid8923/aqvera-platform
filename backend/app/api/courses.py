@@ -2,8 +2,14 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from app.core.deps import get_db_session, get_current_user
-from app.models.course import User
-from app.schemas.course import CourseCreate, CourseUpdate, CourseRead
+from app.models.course import User, Course
+from app.schemas.course import (
+    CourseCreate, CourseUpdate, CourseRead,
+    LessonCreate, LessonUpdate, LessonRead,
+    EnrollmentCreate, EnrollmentRead,
+    LessonProgressCreate, LessonProgressRead,
+    CourseProgressRead,
+)
 from app.services import course as course_service
 
 router = APIRouter(prefix="/courses", tags=["courses"])
@@ -29,6 +35,42 @@ def list_courses(
     return course_service.get_courses(
         db, current_user.id, skip=skip, limit=limit, include_archived=include_archived
     )
+
+
+# ============================================================
+# Enrollments (static routes must precede /{course_id})
+# ============================================================
+
+@router.post("/enrollments", response_model=EnrollmentRead, status_code=status.HTTP_201_CREATED)
+def create_enrollment(
+    enrollment_in: EnrollmentCreate,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    enrollment = course_service.create_enrollment(db, enrollment_in, current_user.id)
+    if not enrollment:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return enrollment
+
+
+@router.get("/enrollments", response_model=List[EnrollmentRead])
+def list_enrollments(
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    return course_service.list_enrollments(db, current_user.id)
+
+
+@router.get("/enrollments/{enrollment_id}", response_model=EnrollmentRead)
+def get_enrollment(
+    enrollment_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    enrollment = course_service.get_enrollment(db, enrollment_id, current_user.id)
+    if not enrollment:
+        raise HTTPException(status_code=404, detail="Enrollment not found")
+    return enrollment
 
 
 @router.get("/{course_id}", response_model=CourseRead)
@@ -78,3 +120,135 @@ def delete_course(
     if not success:
         raise HTTPException(status_code=404, detail="Course not found")
     return None
+
+
+# ============================================================
+# Lessons (course content)
+# ============================================================
+
+@router.get("/{course_id}/lessons", response_model=List[LessonRead])
+def list_course_lessons(
+    course_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+    include_unpublished: bool = Query(False),
+):
+    course = course_service.get_course(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return course_service.list_lessons_for_course(
+        db, course_id, include_unpublished=include_unpublished
+    )
+
+
+@router.get("/{course_id}/lessons/{lesson_id}", response_model=LessonRead)
+def get_course_lesson(
+    course_id: int,
+    lesson_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    course = course_service.get_course(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    lesson = course_service.get_lesson_with_topic(db, lesson_id)
+    if not lesson or lesson.topic.course_id != course_id:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    return lesson
+
+
+@router.post("/{course_id}/lessons", response_model=LessonRead, status_code=status.HTTP_201_CREATED)
+def create_lesson(
+    course_id: int,
+    lesson_in: LessonCreate,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    course = course_service.get_course(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    lesson = course_service.create_lesson(db, lesson_in, current_user.id)
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Topic not found")
+    return lesson
+
+
+@router.patch("/{course_id}/lessons/{lesson_id}", response_model=LessonRead)
+def update_lesson(
+    course_id: int,
+    lesson_id: int,
+    lesson_in: LessonUpdate,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    course = course_service.get_course(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    lesson = course_service.update_lesson(db, lesson_id, lesson_in, current_user.id)
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    return lesson
+
+
+@router.delete("/{course_id}/lessons/{lesson_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_lesson(
+    course_id: int,
+    lesson_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    course = course_service.get_course(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    success = course_service.delete_lesson(db, lesson_id, current_user.id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    return None
+
+
+# ============================================================
+# Lesson progress
+# ============================================================
+
+@router.post(
+    "/enrollments/{enrollment_id}/lessons/{lesson_id}/complete",
+    response_model=LessonProgressRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def complete_lesson(
+    enrollment_id: int,
+    lesson_id: int,
+    progress_in: LessonProgressCreate,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    progress = course_service.mark_lesson_complete(
+        db, enrollment_id, lesson_id, current_user.id, progress_in
+    )
+    if not progress:
+        raise HTTPException(status_code=404, detail="Enrollment or lesson not found")
+    return progress
+
+
+@router.get("/{course_id}/progress", response_model=CourseProgressRead)
+def get_course_progress(
+    course_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    course = course_service.get_course(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    progress = course_service.get_course_progress(db, current_user.id, course_id)
+    if progress is None:
+        # No enrollment yet: return an empty progress rollup.
+        return CourseProgressRead(
+            course_id=course.id,
+            title=course.title,
+            status="not_enrolled",
+            total_lessons=0,
+            completed_lessons=0,
+            remaining_lessons=0,
+            percent_complete=0.0,
+        )
+    return progress

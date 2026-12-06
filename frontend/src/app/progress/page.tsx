@@ -10,12 +10,13 @@ import { ListSkeleton } from "@/components/Skeleton";
 import { LinkButton } from "@/components/Button";
 import { useAuth } from "@/components/AuthContext";
 import { formatRelativeTime } from "@/lib/format";
-import type { TopicMastery } from "@/lib/types";
+import type { Enrollment, TopicMastery } from "@/lib/types";
 import { ChartIcon } from "@/components/Icons";
 
 export default function ProgressPage() {
   const { apiFetch, isAuthenticated, isLoading } = useAuth();
   const [mastery, setMastery] = useState<TopicMastery[]>([]);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -32,17 +33,35 @@ export default function ProgressPage() {
     }
   }, [apiFetch]);
 
+  const loadEnrollments = useCallback(async () => {
+    try {
+      const res = await apiFetch("/api/courses/enrollments");
+      if (!res.ok) throw new Error("We could not load your courses.");
+      setEnrollments((await res.json()) as Enrollment[]);
+    } catch {
+      // Enrollments are optional; an empty list just means nothing started yet.
+      setEnrollments([]);
+    }
+  }, [apiFetch]);
+
   useEffect(() => {
     if (!isAuthenticated) return;
     let cancelled = false;
     void (async () => {
       try {
-        const res = await apiFetch("/api/study/mastery");
-        if (!res.ok) throw new Error("We could not load your progress.");
-        const data = (await res.json()) as TopicMastery[];
-        if (!cancelled) {
-          setMastery(data);
-          setError("");
+        const [masteryRes, enrollmentsRes] = await Promise.all([
+          apiFetch("/api/study/mastery"),
+          apiFetch("/api/courses/enrollments"),
+        ]);
+        if (!masteryRes.ok) throw new Error("We could not load your progress.");
+        const masteryData = (await masteryRes.json()) as TopicMastery[];
+        if (cancelled) return;
+        setMastery(masteryData);
+        setError("");
+        if (enrollmentsRes.ok) {
+          setEnrollments((await enrollmentsRes.json()) as Enrollment[]);
+        } else {
+          setEnrollments([]);
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -62,7 +81,15 @@ export default function ProgressPage() {
   function retryLoad() {
     setLoading(true);
     void loadMastery();
+    void loadEnrollments();
   }
+
+  const activeEnrollments = enrollments.filter((item) => item.status === "active");
+
+  const average = mastery.length
+    ? mastery.reduce((sum, item) => sum + item.estimated_mastery, 0) / mastery.length
+    : null;
+  const sorted = [...mastery].sort((a, b) => b.estimated_mastery - a.estimated_mastery);
 
   if (isLoading) {
     return (
@@ -81,11 +108,6 @@ export default function ProgressPage() {
       </Shell>
     );
   }
-
-  const average = mastery.length
-    ? mastery.reduce((sum, item) => sum + item.estimated_mastery, 0) / mastery.length
-    : null;
-  const sorted = [...mastery].sort((a, b) => b.estimated_mastery - a.estimated_mastery);
 
   return (
     <Shell>
@@ -117,6 +139,70 @@ export default function ProgressPage() {
             </div>
           </Alert>
         ) : null}
+
+        {/* Continue learning */}
+        <section aria-labelledby="continue-heading" className="mb-8">
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <h2 id="continue-heading" className="font-editorial text-xl font-semibold text-ink">
+                Continue learning
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Pick up a course where you left off.
+              </p>
+            </div>
+            <LinkButton href="/courses">
+              Browse course library
+            </LinkButton>
+          </div>
+
+          {activeEnrollments.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border bg-white px-6 py-12 text-center">
+              <p className="text-sm font-medium text-ink">No courses in progress yet</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted">
+                Start a course from the library to begin tracking your learning.
+              </p>
+              <div className="mt-6">
+                <LinkButton href="/courses">Explore courses</LinkButton>
+              </div>
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {activeEnrollments.map((item) => {
+                const course = item.course;
+                if (!course) return null;
+                const target = item.last_lesson_id
+                  ? `/courses/${course.id}/lessons/${item.last_lesson_id}`
+                  : `/courses/${course.id}`;
+                return (
+                  <li key={item.id} className="rounded-xl border border-border bg-white p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0 flex items-center gap-3">
+                        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                          Course
+                        </span>
+                        <h3 className="font-editorial text-lg font-semibold text-ink truncate">
+                          {course?.title ?? "Untitled course"}
+                        </h3>
+                        {course?.subject_domain ? (
+                          <p className="mt-0.5 text-xs text-muted">{course.subject_domain}</p>
+                        ) : null}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {item.last_accessed_at ? (
+                          <span className="text-xs text-muted">
+                            Last accessed {formatRelativeTime(item.last_accessed_at)}
+                          </span>
+                        ) : null}
+                        <LinkButton href={target}>Continue learning</LinkButton>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
         {loading ? (
           <ListSkeleton count={4} />

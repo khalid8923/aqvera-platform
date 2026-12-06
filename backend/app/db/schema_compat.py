@@ -29,6 +29,14 @@ _ADDITIVE_COLUMNS: dict[str, dict[str, str]] = {
     "topic_mastery": {
         "mastery_state": "VARCHAR(32)",
     },
+    "courses": {
+        "difficulty_level": "VARCHAR(32)",
+        "estimated_hours": "FLOAT",
+        "prerequisites": "TEXT",
+        "learning_outcomes": "TEXT",
+        "teaching_format": "VARCHAR(64)",
+        "resources": "TEXT",
+    },
 }
 
 

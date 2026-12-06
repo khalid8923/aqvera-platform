@@ -95,6 +95,7 @@ class Topic(Base):
     flashcard_decks = relationship("FlashcardDeck", back_populates="topic", cascade="all, delete-orphan")
     assessments = relationship("Assessment", back_populates="topic", cascade="all, delete-orphan")
     mastery_records = relationship("TopicMastery", back_populates="topic", cascade="all, delete-orphan")
+    lessons = relationship("Lesson", back_populates="topic", cascade="all, delete-orphan", order_by="Lesson.order_index")
 
 
 class FlashcardDeck(Base):
