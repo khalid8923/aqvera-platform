@@ -18,6 +18,7 @@ non-free models.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import os
 from dataclasses import dataclass, field
@@ -193,6 +194,14 @@ class AIRuntime:
 
 _cache: Optional[AIRuntime] = None
 _cache_fingerprint: Optional[str] = None
+_cache_loop: Optional[asyncio.AbstractEventLoop] = None
+
+
+def _running_loop() -> Optional[asyncio.AbstractEventLoop]:
+    try:
+        return asyncio.get_running_loop()
+    except RuntimeError:
+        return None
 
 
 def _fingerprint() -> str:
@@ -207,24 +216,36 @@ def _fingerprint() -> str:
 
 
 def get_runtime(force: bool = False) -> AIRuntime:
-    """Return the cached runtime, rebuilding it when credentials change."""
-    global _cache, _cache_fingerprint
+    """Return the cached runtime, rebuilding it when credentials or the loop change.
+
+    Provider adapters own ``httpx.AsyncClient`` instances whose connection pools
+    are bound to the event loop that first used them. Caching a runtime across
+    event loops (as happens when several ``TestClient`` instances each create
+    their own loop) produces ``Event loop is closed`` errors. The cache is
+    therefore scoped to the running loop. Synchronous callers, which only read
+    metadata, may reuse any cached runtime.
+    """
+    global _cache, _cache_fingerprint, _cache_loop
 
     fingerprint = _fingerprint()
+    loop = _running_loop()
     if not force and _cache is not None and _cache_fingerprint == fingerprint:
-        return _cache
+        if loop is None or loop is _cache_loop:
+            return _cache
 
     runtime = _build_runtime(fingerprint)
     _cache = runtime
     _cache_fingerprint = fingerprint
+    _cache_loop = loop
     return runtime
 
 
 def reset_runtime() -> None:
     """Clear the cache (tests and local operator configuration changes)."""
-    global _cache, _cache_fingerprint
+    global _cache, _cache_fingerprint, _cache_loop
     _cache = None
     _cache_fingerprint = None
+    _cache_loop = None
 
 
 def _build_runtime(fingerprint: str) -> AIRuntime:

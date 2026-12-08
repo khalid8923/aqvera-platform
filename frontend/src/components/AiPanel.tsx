@@ -1,16 +1,22 @@
 "use client";
 
-import * as React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CloseIcon, SendIcon, SparkIcon, MessageIcon } from "@/components/Icons";
+import { CloseIcon, SparkIcon, BookIcon, TrashIcon, EditIcon, StopIcon } from "@/components/Icons";
 import { Button } from "@/components/Button";
 import { useAuth } from "@/components/AuthContext";
-import type { ChatMessage, Conversation } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import type { ChatMessage, Conversation, Attachment } from "@/lib/types";
+import { ChatMessage as ChatBubble } from "@/components/ChatMessage";
+import { ConversationComposer } from "@/components/ConversationComposer";
+import { Dialog } from "@/components/Dialog";
+import { Field, inputClasses } from "@/components/Field";
 
 interface AiPanelProps {
   open: boolean;
   onClose: () => void;
   courseId?: number | null;
+  lessonId?: number | null;
+  lessonTitle?: string | null;
 }
 
 interface AIStatus {
@@ -19,7 +25,26 @@ interface AIStatus {
   message: string | null;
 }
 
-export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
+interface ExplanationMode {
+  id: string;
+  mode: "explain" | "simplify" | "step_by_step" | "examples" | "practice" | "summary" | "misconception";
+  label: string;
+  defaultQuestion: string;
+}
+
+const EXPLANATION_MODES: ExplanationMode[] = [
+  { id: "explain", mode: "explain", label: "Explain clearly", defaultQuestion: "Explain the key ideas of this lesson." },
+  { id: "simplify", mode: "simplify", label: "Explain simply", defaultQuestion: "Explain this lesson in simple terms, as if I'm new to the topic." },
+  { id: "step_by_step", mode: "step_by_step", label: "Step by step", defaultQuestion: "Break this lesson down into easy-to-follow steps." },
+  { id: "examples", mode: "examples", label: "Practical examples", defaultQuestion: "Give me concrete, practical examples from this lesson." },
+  { id: "practice", mode: "practice", label: "Practice questions", defaultQuestion: "Create practice questions I can use to check my understanding of this lesson." },
+  { id: "summary", mode: "summary", label: "Summarize", defaultQuestion: "Summarize the most important points of this lesson." },
+  { id: "misconception", mode: "misconception", label: "Clear up misconceptions", defaultQuestion: "What are common misconceptions about this lesson, and how do I avoid them?" },
+];
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPanelProps) {
   const { apiFetch } = useAuth();
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -28,7 +53,16 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
   const [aiStatusLoading, setAIStatusLoading] = useState(true);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [mode, setMode] = useState<ExplanationMode["mode"]>("explain");
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [stopGeneration, setStopGeneration] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameInput, setRenameInput] = useState("");
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,7 +89,7 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
       const res = await apiFetch(`/api/conversations/${id}`);
       if (!res.ok) throw new Error("Could not load conversation.");
       const data = (await res.json()) as Conversation & { messages?: ChatMessage[] };
-      setMessages(data.messages ?? []);
+      setMessages((data.messages ?? []).map((m) => ({ ...m, status: "complete" as const })));
     } catch {
       setError("Could not load conversation history.");
     }
@@ -75,6 +109,9 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
           if (!cancelled && data.length > 0) {
             setConversation(data[0]);
             void loadMessages(data[0].id);
+          } else if (!cancelled) {
+            setConversation(null);
+            setMessages([]);
           }
         } catch {
           // conversation lookup failed; user can retry
@@ -99,78 +136,332 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
     }
   }, [sending, scrollToBottom]);
 
+  async function handleAddAttachment(file: File) {
+    if (file.size > MAX_FILE_SIZE) {
+      setError("File is too large. Maximum size is 10 MB.");
+      return;
+    }
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const attachment: Attachment = {
+      id,
+      original_filename: file.name,
+      content_type: file.type,
+      file_size_bytes: file.size,
+      status: "uploading",
+    };
+    setAttachments((current) => [...current, attachment]);
+    setUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      if (courseId) {
+        formData.append("course_id", String(courseId));
+      }
+      const res = await apiFetch("/api/materials/upload", {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Upload failed.");
+      const data = await res.json();
+      setAttachments((current) =>
+        current.map((a) =>
+          a.id === id
+            ? { ...a, status: "uploaded" as const, material_id: data.id }
+            : a
+        )
+      );
+    } catch (uploadError) {
+      setAttachments((current) =>
+        current.map((a) =>
+          a.id === id ? { ...a, status: "failed" as const, error: "Upload failed." } : a
+        )
+      );
+      setError(
+        uploadError instanceof Error ? uploadError.message : "Attachment upload failed."
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function handleRemoveAttachment(id: string) {
+    setAttachments((current) => current.filter((a) => a.id !== id));
+  }
+
   async function sendMessage() {
     const question = input.trim();
-    if (!question || sending) return;
+    if (!question && attachments.length === 0) return;
+    if (sending || uploading) return;
+    if (attachments.some((a) => a.status === "uploading")) {
+      setError("Wait for the attachment upload to finish before sending.");
+      return;
+    }
+    if (attachments.some((a) => a.status === "failed")) {
+      setError("Remove the failed attachment or add it again before sending.");
+      return;
+    }
 
     setSending(true);
-    setInput("");
+    setStopGeneration(false);
+    setError("");
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     let activeConversation = conversation;
+    let persisted = false;
+    const pendingAttachments = attachments.map((a) => ({ ...a }));
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const activeMessageId = editingId ?? tempId;
 
     try {
       if (!activeConversation) {
+        const titleSource =
+          question || pendingAttachments[0]?.original_filename || "New conversation";
         const createRes = await apiFetch("/api/conversations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: question.length > 60 ? `${question.slice(0, 57)}…` : question,
+            title: titleSource.length > 60 ? `${titleSource.slice(0, 57)}…` : titleSource,
             course_id: courseId ?? null,
           }),
+          signal: controller.signal,
         });
         if (!createRes.ok) throw new Error("Could not start a conversation.");
         activeConversation = (await createRes.json()) as Conversation;
         setConversation(activeConversation);
       }
 
-      const userRes = await apiFetch(`/api/conversations/${activeConversation.id}/messages`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "user", content: question }),
-      });
-      if (!userRes.ok) throw new Error("Your message could not be saved.");
-      const userMessage = (await userRes.json()) as ChatMessage;
-      setMessages((current) => [...current, userMessage]);
+      const userMessage: ChatMessage = {
+        id: activeMessageId,
+        role: "user",
+        content: question,
+        conversation_id: activeConversation.id,
+        attachments: pendingAttachments,
+        status: "sending",
+      };
+
+      if (editingId !== null) {
+        setMessages((current) => {
+          const idx = current.findIndex((m) => m.id === editingId);
+          if (idx === -1) return [...current, userMessage];
+          return [
+            ...current.slice(0, idx),
+            { ...current[idx], content: question, status: "sending" },
+          ];
+        });
+        const patchRes = await apiFetch(
+          `/api/conversations/${activeConversation.id}/messages/${editingId}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ content: question }),
+            signal: controller.signal,
+          }
+        );
+        if (!patchRes.ok) throw new Error("Your edited message could not be saved.");
+        const savedEdit = (await patchRes.json()) as ChatMessage;
+        const truncateRes = await apiFetch(
+          `/api/conversations/${activeConversation.id}/messages/${editingId}/following`,
+          { method: "DELETE", signal: controller.signal }
+        );
+        if (!truncateRes.ok) throw new Error("The conversation could not be updated.");
+        persisted = true;
+        setEditingId(null);
+        setMessages((current) =>
+          current.map((m) =>
+            m.id === editingId
+              ? { ...savedEdit, attachments: pendingAttachments, status: "complete" }
+              : m
+          )
+        );
+      } else {
+        setMessages((current) => [...current, userMessage]);
+        const userRes = await apiFetch(
+          `/api/conversations/${activeConversation.id}/messages`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              role: "user",
+              content: question,
+              attachments: pendingAttachments,
+            }),
+            signal: controller.signal,
+          }
+        );
+        if (!userRes.ok) throw new Error("Your message could not be saved.");
+        const savedUserMessage = (await userRes.json()) as ChatMessage;
+        persisted = true;
+        setMessages((current) =>
+          current.map((m) =>
+            m.id === tempId
+              ? { ...savedUserMessage, attachments: pendingAttachments, status: "complete" }
+              : m
+          )
+        );
+      }
+
+      setInput("");
+      setAttachments([]);
 
       if (!aiStatus?.configured) {
         setError(
-          "No live AI provider is configured. Your message is saved, but an answer cannot be generated yet.",
+          "No live AI provider is configured. Your message is saved, but an answer cannot be generated yet."
         );
         return;
       }
+
+      const materialIds = pendingAttachments
+        .map((a) => a.material_id)
+        .filter((id): id is number => typeof id === "number");
+      const aiQuestion =
+        question || "Please analyze the attached material and explain its key points.";
 
       const aiRes = await apiFetch("/ai/tutor/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           conversation_id: activeConversation.id,
-          question,
+          question: aiQuestion,
           course_id: activeConversation.course_id,
-          lesson_id: null,
+          lesson_id: lessonId ?? null,
+          mode,
+          material_ids: materialIds,
         }),
+        signal: controller.signal,
       });
       if (!aiRes.ok) throw new Error("The AI tutor could not answer. Your message was saved.");
       const aiData = (await aiRes.json()) as ChatMessage;
+      if (controller.signal.aborted) return;
 
-      setMessages((current) => [...current, aiData]);
+      setMessages((current) => [...current, { ...aiData, status: "complete" }]);
     } catch (sendError) {
-      setError(sendError instanceof Error ? sendError.message : "Your message could not be sent.");
-      if (!activeConversation) setInput(question);
+      if (sendError instanceof DOMException && sendError.name === "AbortError") {
+        return;
+      }
+      setError(
+        sendError instanceof Error ? sendError.message : "Your message could not be sent."
+      );
+      if (!persisted) {
+        setMessages((current) =>
+          current.map((m) =>
+            m.id === activeMessageId ? { ...m, status: "sending_error" } : m
+          )
+        );
+        setInput(question);
+      }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setSending(false);
+      setStopGeneration(false);
+    }
+  }
+
+  function handleStop() {
+    if (!sending) return;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setStopGeneration(true);
+    setSending(false);
+    setError("Generation stopped. Any saved message remains in the conversation.");
+  }
+
+  async function handleRegenerate(message: ChatMessage) {
+    if (!conversation || sending || typeof message.id !== "number") return;
+    setSending(true);
+    setStopGeneration(false);
+    setError("");
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const aiRes = await apiFetch("/ai/tutor/regenerate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          conversation_id: conversation.id,
+          message_id: message.id,
+          course_id: conversation.course_id,
+          lesson_id: lessonId ?? null,
+          mode,
+        }),
+        signal: controller.signal,
+      });
+      if (!aiRes.ok) throw new Error("Could not regenerate response.");
+      const aiData = (await aiRes.json()) as ChatMessage;
+      if (controller.signal.aborted) return;
+      setMessages((current) => {
+        const target = current.findIndex((m) => m.id === message.id);
+        if (target === -1) return current;
+        return [
+          ...current.slice(0, target),
+          { ...aiData, status: "complete" },
+        ];
+      });
+    } catch (regenError) {
+      if (regenError instanceof DOMException && regenError.name === "AbortError") return;
+      setError(
+        regenError instanceof Error ? regenError.message : "Could not regenerate response."
+      );
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setSending(false);
     }
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      void sendMessage();
+  function handleEdit(message: ChatMessage) {
+    if (typeof message.id !== "number") return;
+    setInput(message.content);
+    setEditingId(message.id);
+    setError("");
+  }
+
+  function handleRename() {
+    if (!conversation) return;
+    setRenameInput(conversation.title);
+    setRenameOpen(true);
+  }
+
+  async function saveRename() {
+    if (!conversation || !renameInput.trim()) return;
+    try {
+      const res = await apiFetch(`/api/conversations/${conversation.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: renameInput.trim() }),
+      });
+      if (!res.ok) throw new Error("Could not rename conversation.");
+      const updated = (await res.json()) as Conversation;
+      setConversation(updated);
+      setRenameOpen(false);
+    } catch {
+      setError("Could not rename conversation.");
+    }
+  }
+
+  async function handleDelete() {
+    if (!conversation) return;
+    setDeletingId(conversation.id);
+    try {
+      const res = await apiFetch(`/api/conversations/${conversation.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Could not delete conversation.");
+      setConversation(null);
+      setMessages([]);
+      setError("");
+    } catch {
+      setError("Could not delete conversation.");
+    } finally {
+      setDeletingId(null);
     }
   }
 
   if (!open) return null;
 
   const showWelcome = messages.length === 0;
+  const canManage = Boolean(conversation);
 
   return (
     <div className="fixed inset-0 z-[200] flex flex-col">
@@ -182,7 +473,7 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
 
       <div
         ref={bottomRef}
-        className="absolute right-0 top-0 bottom-0 z-[201] w-full sm:w-[480px] flex flex-col border-l border-border bg-white shadow-2xl transition-transform duration-300 transform translate-x-full sm:translate-x-0"
+        className="absolute right-0 top-0 bottom-0 z-[201] w-full sm:w-[520px] flex flex-col border-l border-border bg-white shadow-2xl transition-transform duration-300 transform translate-x-full sm:translate-x-0"
       >
         <div className="flex items-center justify-between border-b border-border bg-white/95 px-4 py-3 shrink-0">
           <div className="flex items-center gap-2">
@@ -196,24 +487,84 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
-            aria-label="Close companion"
-          >
-            <CloseIcon size={18} />
-          </button>
+          <div className="flex items-center gap-2">
+            {canManage && !deletingId ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleRename}
+                  className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                  aria-label="Rename conversation"
+                >
+                  <EditIcon size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                  aria-label="Delete conversation"
+                >
+                  <TrashIcon size={16} />
+                </button>
+              </>
+            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+              aria-label="Close companion"
+            >
+              <CloseIcon size={18} />
+            </button>
+          </div>
+        </div>
+
+        {lessonTitle ? (
+          <div className="px-4 sm:px-6 pt-2 shrink-0">
+            <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white p-2 text-sm">
+              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-blue text-white shrink-0">
+                <BookIcon size={12} />
+              </div>
+              <p className="font-medium text-ink truncate">About this lesson: {lessonTitle}</p>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="px-4 sm:px-6 pt-3 shrink-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted mb-2">
+            Explain this lesson as…
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {EXPLANATION_MODES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setMode(item.mode);
+                  setInput(item.defaultQuestion);
+                }}
+                className={cn(
+                  "flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue",
+                  mode === item.mode
+                    ? "bg-blue text-white border-blue"
+                    : "bg-white border-border text-ink hover:bg-surface-secondary hover:border-border/40",
+                )}
+              >
+                <span className="text-ink">{item.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {error ? (
             <div className="mb-4 rounded-lg border border-orange-deep/40 bg-orange-light/60 p-3 text-sm">
               <p className="font-semibold text-ink">{error}</p>
-              {courseId ? (
-                <button
-                  type="button"
-                  onClick={() => {
+              <button
+                type="button"
+                onClick={() => {
+                  setError("");
+                  if (courseId) {
                     void (async () => {
                       try {
                         const res = await apiFetch(`/api/conversations?course_id=${courseId}&limit=1`);
@@ -224,7 +575,6 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
                         if (data.length > 0) {
                           setConversation(data[0]);
                           void loadMessages(data[0].id);
-                          setError("");
                         } else {
                           setError("No conversation found for this course.");
                         }
@@ -232,12 +582,12 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
                         setError("Could not reload conversation. Try again.");
                       }
                     })();
-                  }}
-                  className="mt-2 font-semibold underline underline-offset-4 hover:text-ink"
-                >
-                  Try again
-                </button>
-              ) : null}
+                  }
+                }}
+                className="mt-2 font-semibold underline underline-offset-4 hover:text-ink"
+              >
+                Try again
+              </button>
             </div>
           ) : null}
 
@@ -256,40 +606,38 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
                     </p>
                   </div>
                 </div>
+                <div className="mt-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted mb-2">
+                    Suggested prompts
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {EXPLANATION_MODES.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setMode(item.mode);
+                          setInput(item.defaultQuestion);
+                        }}
+                        className="rounded-md border border-border px-3 py-2 text-left text-xs text-muted transition-colors hover:border-border/40 hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             ) : null}
 
-            {messages.map((message) => {
-              const isUser = message.role === "user";
-              return (
-                <article
-                  key={message.id}
-                  className={`flex gap-3 ${isUser ? "flex-row-reverse" : "flex-row"}`}
-                >
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${isUser ? "bg-blue text-white" : "bg-surface-secondary text-ink"}`}
-                    aria-hidden="true"
-                  >
-                    {isUser ? <MessageIcon size={16} /> : <SparkIcon size={16} />}
-                  </span>
-                  <div className={`min-w-0 max-w-[85%] ${isUser ? "items-end" : "items-start"}`}>
-                    <div
-                      className={`rounded-xl border px-4 py-3 text-sm leading-relaxed ${isUser ? "rounded-tr-none border-blue bg-blue text-white" : "rounded-tl-none border-border bg-white text-ink"}`}
-                    >
-                      <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                    </div>
-                    <div className={`mt-1.5 flex items-center gap-2 px-1 text-[11px] text-muted ${isUser ? "justify-end" : "justify-start"}`}>
-                      <span>{isUser ? "You" : "AQVERA AI"}</span>
-                      {message.evidence_type && !isUser ? (
-                        <span className="rounded border border-orange/20 px-1.5 py-0.5 text-[10px] font-medium text-orange-deep">
-                          {message.evidence_type}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {messages.map((message) => (
+              <ChatBubble
+                key={message.id}
+                message={message}
+                isUser={message.role === "user"}
+                onRegenerate={message.role === "assistant" ? handleRegenerate : undefined}
+                onEdit={message.role === "user" ? handleEdit : undefined}
+              />
+            ))}
 
             {sending ? (
               <div className="flex gap-3">
@@ -297,10 +645,16 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
                   <SparkIcon size={16} />
                 </span>
                 <div className="rounded-xl rounded-tl-none border border-border bg-white px-4 py-3">
-                  <span className="flex items-center gap-2 text-xs text-muted">
+                  <div className="flex items-center gap-2 text-xs text-muted">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-deep motion-reduce:animate-none" />
-                    {aiStatus?.configured ? "Thinking…" : "Saving message…"}
-                  </span>
+                    {stopGeneration ? "Stopping…" : aiStatus?.configured ? "Thinking…" : "Saving message…"}
+                  </div>
+                  {stopGeneration ? (
+                    <Button variant="ghost" size="sm" onClick={handleStop} disabled={!sending}>
+                      <StopIcon size={14} />
+                      Stop
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -309,30 +663,60 @@ export function AiPanel({ open, onClose, courseId }: AiPanelProps) {
           </div>
         </div>
 
-        <form onSubmit={(e) => { e.preventDefault(); void sendMessage(); }} className="shrink-0 border-t border-border bg-white p-4 sm:p-6">
-          <div className="flex items-end gap-2 rounded-xl border border-border bg-white p-2 focus-within:border-blue focus-within:ring-2 focus-within:ring-blue/30">
-            <label htmlFor="ai-companion-input" className="sr-only">
-              Message to AI companion
-            </label>
-            <textarea
-              id="ai-companion-input"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Ask anything about your courses…"
-              rows={1}
-              className="max-h-40 min-h-10 flex-1 resize-y border-0 bg-transparent px-2 py-2 text-sm leading-6 text-ink placeholder:text-muted focus:outline-none"
-            />
-            <Button type="submit" disabled={!input.trim() || sending} loading={sending}>
-              {!sending ? <SendIcon size={16} /> : null}
-              Send
-            </Button>
-          </div>
-          <p className="mt-2 text-center text-[11px] leading-relaxed text-muted">
-            Enter sends · Shift+Enter adds a line.
-            {aiStatus?.configured ? " Answers are generated with academic context; review them for accuracy." : null}
-          </p>
-        </form>
+        <ConversationComposer
+          input={input}
+          onInputChange={setInput}
+          onSubmit={sendMessage}
+          attachments={attachments}
+          onAddAttachment={handleAddAttachment}
+          onRemoveAttachment={handleRemoveAttachment}
+          disabled={sending || uploading}
+          sending={sending}
+          onStop={handleStop}
+          showModeSelector={false}
+          textareaId="ai-companion-input"
+        />
+
+        {renameOpen ? (
+          <Dialog
+            open
+            onClose={() => setRenameOpen(false)}
+            title="Rename conversation"
+            description="Enter a new title for this conversation."
+            size="sm"
+          >
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void saveRename();
+              }}
+              className="space-y-3"
+            >
+              <Field id="rename-title" label="Conversation title" required>
+                {({ id, "aria-describedby": describedBy, "aria-invalid": ariaInvalid, required }) => (
+                  <input
+                    id={id}
+                    value={renameInput}
+                    onChange={(e) => setRenameInput(e.target.value)}
+                    className={inputClasses}
+                    autoComplete="off"
+                    aria-describedby={describedBy}
+                    aria-invalid={ariaInvalid}
+                    required={required}
+                  />
+                )}
+              </Field>
+              <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
+                <Button type="button" variant="secondary" onClick={() => setRenameOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={!renameInput.trim()}>
+                  Rename
+                </Button>
+              </div>
+            </form>
+          </Dialog>
+        ) : null}
       </div>
     </div>
   );

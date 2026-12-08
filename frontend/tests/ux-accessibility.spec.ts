@@ -22,6 +22,7 @@ test.describe("AQVERA Accessibility Audit (axe-core)", () => {
       { path: "/notes", label: "notes" },
       { path: "/flashcards", label: "flashcards" },
       { path: "/assessments", label: "assessments" },
+      { path: "/tools", label: "academic-tools" },
       { path: "/progress", label: "progress" },
       { path: "/resources", label: "resources" },
       { path: "/settings", label: "settings" },
@@ -30,7 +31,8 @@ test.describe("AQVERA Accessibility Audit (axe-core)", () => {
 
     for (const { path, label } of pages) {
       await page.goto(path);
-      await page.waitForLoadState("networkidle");
+      await page.waitForLoadState("load");
+      await page.waitForTimeout(500);
 
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])

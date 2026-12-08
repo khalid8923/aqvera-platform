@@ -83,9 +83,11 @@ def create_material(
     sha256: str,
     stored_filename: str,
     storage_path: str,
+    course_id: Optional[int] = None,
 ) -> UploadedMaterial:
     material = UploadedMaterial(
         user_id=user_id,
+        course_id=course_id,
         original_filename=original_filename,
         stored_filename=stored_filename,
         storage_path=storage_path,

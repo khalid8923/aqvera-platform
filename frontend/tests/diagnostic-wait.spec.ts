@@ -3,6 +3,10 @@ import { test, expect } from "@playwright/test";
 test.use({ baseURL: "https://children-emissions-framing-gmt.trycloudflare.com" });
 
 test("wait longer after navigation for data", async ({ page }) => {
+  test.skip(
+    true,
+    "Diagnostic probe against a retired Cloudflare tunnel; excluded from the local suite."
+  );
   await page.goto("/dashboard", { waitUntil: "load", timeout: 30000 });
   // wait for loading to disappear, up to 15s
   try {

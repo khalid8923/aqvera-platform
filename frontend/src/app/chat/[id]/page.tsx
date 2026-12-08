@@ -6,22 +6,27 @@ import { useParams, useRouter } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { PageContainer } from "@/components/PageHeader";
 import { Alert } from "@/components/Alert";
-import { Badge } from "@/components/Badge";
 import { Button, LinkButton } from "@/components/Button";
 import { Skeleton } from "@/components/Skeleton";
 import { StartConversationButton } from "@/components/StartConversationButton";
 import { useAuth } from "@/components/AuthContext";
-import { formatRelativeTime } from "@/lib/format";
-import type { ChatMessage, Conversation } from "@/lib/types";
+import { formatDateTime } from "@/lib/format";
+import type { ChatMessage, Conversation, Attachment } from "@/lib/types";
 import {
   AlertIcon,
   ArrowLeftIcon,
   BookIcon,
+  CalculatorIcon,
+  EditIcon,
   MessageIcon,
-  SendIcon,
   SparkIcon,
-  UserIcon,
+  TrashIcon,
 } from "@/components/Icons";
+import { ChatMessage as ChatBubble } from "@/components/ChatMessage";
+import { ConversationComposer } from "@/components/ConversationComposer";
+import { Dialog } from "@/components/Dialog";
+import { Field, inputClasses } from "@/components/Field";
+import { ToolLauncher, ToolResultsPanel } from "@/components/ToolLauncher";
 
 interface AIStatus {
   configured: boolean;
@@ -53,12 +58,19 @@ export default function ChatPage() {
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState("");
   const [courseTitle, setCourseTitle] = useState("");
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [stopGeneration, setStopGeneration] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameInput, setRenameInput] = useState("");
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [toolRefreshKey, setToolRefreshKey] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const loadConversation = useCallback(async () => {
-    if (conversationId === null) {
-      return;
-    }
+    if (conversationId === null) return;
     try {
       const res = await apiFetch(`/api/conversations/${conversationId}`);
       if (!res.ok) {
@@ -70,7 +82,7 @@ export default function ChatPage() {
       }
       const data = (await res.json()) as Conversation & { messages?: ChatMessage[] };
       setConversation(data);
-      setMessages(data.messages ?? []);
+      setMessages((data.messages ?? []).map((m) => ({ ...m, status: "complete" as const })));
       setError("");
     } catch (loadError) {
       setError(
@@ -97,7 +109,7 @@ export default function ChatPage() {
         const data = (await res.json()) as Conversation & { messages?: ChatMessage[] };
         if (!cancelled) {
           setConversation(data);
-          setMessages(data.messages ?? []);
+          setMessages((data.messages ?? []).map((m) => ({ ...m, status: "complete" as const })));
           setError("");
         }
       } catch (loadError) {
@@ -167,44 +179,176 @@ export default function ChatPage() {
     });
   }, [messages, sending]);
 
-  async function handleSend(event: React.FormEvent) {
-    event.preventDefault();
-    await sendMessage();
+  const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+  async function handleAddAttachment(file: File) {
+    if (file.size > MAX_FILE_SIZE) {
+      setNotice("File is too large. Maximum size is 10 MB.");
+      return;
+    }
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const attachment: Attachment = {
+      id,
+      original_filename: file.name,
+      content_type: file.type,
+      file_size_bytes: file.size,
+      status: "uploading",
+    };
+    setAttachments((current) => [...current, attachment]);
+    setUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      if (conversation?.course_id) {
+        formData.append("course_id", String(conversation.course_id));
+      }
+      const res = await apiFetch("/api/materials/upload", {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Upload failed.");
+      const data = await res.json();
+      setAttachments((current) =>
+        current.map((a) =>
+          a.id === id
+            ? { ...a, status: "uploaded" as const, material_id: data.id }
+            : a
+        )
+      );
+    } catch (uploadError) {
+      setAttachments((current) =>
+        current.map((a) =>
+          a.id === id ? { ...a, status: "failed" as const, error: "Upload failed." } : a
+        )
+      );
+      setNotice(
+        uploadError instanceof Error ? uploadError.message : "Attachment upload failed."
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function handleRemoveAttachment(id: string) {
+    setAttachments((current) => current.filter((a) => a.id !== id));
   }
 
   async function sendMessage() {
     const question = input.trim();
-    if (!question || sending) return;
+    if (!question && attachments.length === 0) return;
+    if (sending || uploading) return;
+    if (attachments.some((a) => a.status === "uploading")) {
+      setNotice("Wait for the attachment upload to finish before sending.");
+      return;
+    }
+    if (attachments.some((a) => a.status === "failed")) {
+      setNotice("Remove the failed attachment or add it again before sending.");
+      return;
+    }
 
     setSending(true);
+    setStopGeneration(false);
     setNotice("");
-    setInput("");
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     let activeConversation = conversation;
+    let persisted = false;
+    const pendingAttachments = attachments.map((a) => ({ ...a }));
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const activeMessageId = editingId ?? tempId;
 
     try {
       if (!activeConversation) {
+        const titleSource =
+          question || pendingAttachments[0]?.original_filename || "New conversation";
         const createRes = await apiFetch("/api/conversations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: question.length > 60 ? `${question.slice(0, 57)}…` : question,
+            title: titleSource.length > 60 ? `${titleSource.slice(0, 57)}…` : titleSource,
             course_id: null,
           }),
+          signal: controller.signal,
         });
         if (!createRes.ok) throw new Error("We could not start a new conversation. Please try again.");
         activeConversation = (await createRes.json()) as Conversation;
         setConversation(activeConversation);
       }
 
-      const userRes = await apiFetch(`/api/conversations/${activeConversation.id}/messages`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "user", content: question }),
-      });
-      if (!userRes.ok) throw new Error("Your message could not be saved. Please try again.");
-      const userMessage = (await userRes.json()) as ChatMessage;
-      setMessages((current) => [...current, userMessage]);
+      const userMessage: ChatMessage = {
+        id: activeMessageId,
+        role: "user",
+        content: question,
+        conversation_id: activeConversation.id,
+        attachments: pendingAttachments,
+        status: "sending",
+      };
+
+      if (editingId !== null) {
+        setMessages((current) => {
+          const idx = current.findIndex((m) => m.id === editingId);
+          if (idx === -1) return [...current, userMessage];
+          return [
+            ...current.slice(0, idx),
+            { ...current[idx], content: question, status: "sending" },
+          ];
+        });
+        const patchRes = await apiFetch(
+          `/api/conversations/${activeConversation.id}/messages/${editingId}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ content: question }),
+            signal: controller.signal,
+          }
+        );
+        if (!patchRes.ok) throw new Error("Your edited message could not be saved.");
+        const savedEdit = (await patchRes.json()) as ChatMessage;
+        const truncateRes = await apiFetch(
+          `/api/conversations/${activeConversation.id}/messages/${editingId}/following`,
+          { method: "DELETE", signal: controller.signal }
+        );
+        if (!truncateRes.ok) throw new Error("The conversation could not be updated.");
+        persisted = true;
+        setEditingId(null);
+        setMessages((current) =>
+          current.map((m) =>
+            m.id === editingId
+              ? { ...savedEdit, attachments: pendingAttachments, status: "complete" }
+              : m
+          )
+        );
+      } else {
+        setMessages((current) => [...current, userMessage]);
+        const userRes = await apiFetch(
+          `/api/conversations/${activeConversation.id}/messages`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              role: "user",
+              content: question,
+              attachments: pendingAttachments,
+            }),
+            signal: controller.signal,
+          }
+        );
+        if (!userRes.ok) throw new Error("Your message could not be saved. Please try again.");
+        const savedUserMessage = (await userRes.json()) as ChatMessage;
+        persisted = true;
+        setMessages((current) =>
+          current.map((m) =>
+            m.id === tempId
+              ? { ...savedUserMessage, attachments: pendingAttachments, status: "complete" }
+              : m
+          )
+        );
+      }
+
+      setInput("");
+      setAttachments([]);
 
       if (!aiStatus?.configured) {
         setNotice(
@@ -216,38 +360,148 @@ export default function ChatPage() {
         return;
       }
 
+      const materialIds = pendingAttachments
+        .map((a) => a.material_id)
+        .filter((id): id is number => typeof id === "number");
+      const aiQuestion =
+        question || "Please analyze the attached material and explain its key points.";
+
       const aiRes = await apiFetch("/ai/tutor/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           conversation_id: activeConversation.id,
-          question,
+          question: aiQuestion,
           course_id: activeConversation.course_id,
           lesson_id: null,
+          mode: "explain",
+          material_ids: materialIds,
         }),
+        signal: controller.signal,
       });
       if (!aiRes.ok) throw new Error("The AI tutor could not answer. Your message was saved.");
       const aiData = (await aiRes.json()) as ChatMessage;
+      if (controller.signal.aborted) return;
 
-      setMessages((current) => [...current, aiData]);
+      setMessages((current) => [...current, { ...aiData, status: "complete" }]);
 
       if (isDraft) {
         router.replace(`/chat/${activeConversation.id}`);
       }
     } catch (sendError) {
+      if (sendError instanceof DOMException && sendError.name === "AbortError") {
+        return;
+      }
       setNotice(
         sendError instanceof Error ? sendError.message : "Your message could not be sent."
       );
-      if (!activeConversation) setInput(question);
+      if (!persisted) {
+        setMessages((current) =>
+          current.map((m) =>
+            m.id === activeMessageId ? { ...m, status: "sending_error" } : m
+          )
+        );
+        setInput(question);
+      } else if (isDraft && activeConversation) {
+        router.replace(`/chat/${activeConversation.id}`);
+      }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setSending(false);
+      setStopGeneration(false);
+    }
+  }
+
+  function handleStop() {
+    if (!sending) return;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setStopGeneration(true);
+    setSending(false);
+    setNotice("Generation stopped. Any saved message remains in the conversation.");
+  }
+
+  async function handleRegenerate(message: ChatMessage) {
+    if (!conversation || sending || typeof message.id !== "number") return;
+    setSending(true);
+    setStopGeneration(false);
+    setNotice("");
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const aiRes = await apiFetch("/ai/tutor/regenerate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          conversation_id: conversation.id,
+          message_id: message.id,
+          course_id: conversation.course_id,
+          lesson_id: null,
+          mode: "explain",
+        }),
+        signal: controller.signal,
+      });
+      if (!aiRes.ok) throw new Error("Could not regenerate response.");
+      const aiData = (await aiRes.json()) as ChatMessage;
+      if (controller.signal.aborted) return;
+      setMessages((current) => {
+        const target = current.findIndex((m) => m.id === message.id);
+        if (target === -1) return current;
+        return [...current.slice(0, target), { ...aiData, status: "complete" }];
+      });
+    } catch (regenError) {
+      if (regenError instanceof DOMException && regenError.name === "AbortError") return;
+      setNotice(regenError instanceof Error ? regenError.message : "Could not regenerate response.");
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setSending(false);
     }
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      void sendMessage();
+  function handleEdit(message: ChatMessage) {
+    if (typeof message.id !== "number") return;
+    setInput(message.content);
+    setEditingId(message.id);
+    setNotice("");
+  }
+
+  function handleRename() {
+    if (!conversation) return;
+    setRenameInput(conversation.title);
+    setRenameOpen(true);
+  }
+
+  async function saveRename() {
+    if (!conversation || !renameInput.trim()) return;
+    try {
+      const res = await apiFetch(`/api/conversations/${conversation.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: renameInput.trim() }),
+      });
+      if (!res.ok) throw new Error("Could not rename conversation.");
+      const updated = (await res.json()) as Conversation;
+      setConversation(updated);
+      setRenameOpen(false);
+    } catch {
+      setNotice("Could not rename conversation.");
+    }
+  }
+
+  async function handleDelete() {
+    if (!conversation) return;
+    try {
+      const res = await apiFetch(`/api/conversations/${conversation.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Could not delete conversation.");
+      setConversation(null);
+      setMessages([]);
+      setNotice("");
+      router.push("/dashboard");
+    } catch {
+      setNotice("Could not delete conversation.");
     }
   }
 
@@ -326,6 +580,7 @@ export default function ChatPage() {
 
   const showWelcome = messages.length === 0;
   const title = conversation?.title ?? "New conversation";
+  const canManage = Boolean(conversation);
 
   return (
     <Shell padded={false}>
@@ -351,17 +606,48 @@ export default function ChatPage() {
                   "General study conversation"
                 )}
                 {conversation?.updated_at ? (
-                  <span className="hidden sm:inline">· {formatRelativeTime(conversation.updated_at)}</span>
+                  <span className="hidden sm:inline">· {formatDateTime(conversation.updated_at)}</span>
                 ) : null}
               </p>
             </div>
           </div>
-          <StartConversationButton
-            label="New conversation"
-            variant="secondary"
-            size="sm"
-            onError={setNotice}
-          />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setToolsOpen(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+              aria-label="Open academic tools"
+            >
+              <CalculatorIcon size={16} />
+              <span className="hidden sm:inline">Tools</span>
+            </button>
+            {canManage ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleRename}
+                  className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                  aria-label="Rename conversation"
+                >
+                  <EditIcon size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                  aria-label="Delete conversation"
+                >
+                  <TrashIcon size={16} />
+                </button>
+              </>
+            ) : null}
+            <StartConversationButton
+              label="New conversation"
+              variant="secondary"
+              size="sm"
+              onError={setNotice}
+            />
+          </div>
         </header>
 
         {!aiStatusLoading && aiStatus && !aiStatus.configured ? (
@@ -425,64 +711,15 @@ export default function ChatPage() {
               </div>
             ) : null}
 
-            {messages.map((message) => {
-              const isUser = message.role === "user";
-              return (
-                <article
-                  key={message.id}
-                  className={`flex gap-3 ${isUser ? "flex-row-reverse" : "flex-row"}`}
-                >
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                      isUser ? "bg-surface text-ink" : "bg-white/25 text-ink"
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {isUser ? <UserIcon size={16} /> : <SparkIcon size={16} />}
-                  </span>
-                  <div className={`min-w-0 max-w-[85%] ${isUser ? "items-end" : "items-start"}`}>
-                    <div
-                      className={`rounded-xl border px-4 py-3 text-sm leading-relaxed ${
-                        isUser
-                          ? "rounded-tr-none border-ink bg-ink text-white"
-                          : "rounded-tl-none border-border bg-white text-ink"
-                      }`}
-                    >
-                      <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                    </div>
-                    <div
-                      className={`mt-1.5 flex flex-wrap items-center gap-2 px-1 text-[11px] text-muted ${
-                        isUser ? "justify-end" : "justify-start"
-                      }`}
-                    >
-                      <span>{isUser ? "You" : "AQVERA AI"}</span>
-                      {message.evidence_type && !isUser ? (
-                        <Badge tone="outline" className="capitalize">
-                          {message.evidence_type}
-                        </Badge>
-                      ) : null}
-                    </div>
-                    {!isUser && message.sources && message.sources.length > 0 ? (
-                      <div className="mt-2 rounded-lg border border-border bg-surface/70 px-3 py-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
-                          Sources
-                        </p>
-                        <ul className="mt-1 space-y-1 text-xs text-ink">
-                          {message.sources.map((source, index) => (
-                            <li key={`${source.document_title}-${index}`} className="break-words">
-                              {source.document_title}
-                              {source.section ? ` · ${source.section}` : ""}
-                              {source.page ? ` · p. ${source.page}` : ""}
-                              {source.slide ? ` · slide ${source.slide}` : ""}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-                  </div>
-                </article>
-              );
-            })}
+            {messages.map((message) => (
+              <ChatBubble
+                key={message.id}
+                message={message}
+                isUser={message.role === "user"}
+                onRegenerate={message.role === "assistant" ? handleRegenerate : undefined}
+                onEdit={message.role === "user" ? handleEdit : undefined}
+              />
+            ))}
 
             {sending ? (
               <div className="flex gap-3">
@@ -491,9 +728,14 @@ export default function ChatPage() {
                 </span>
                 <div className="rounded-xl rounded-tl-none border border-border bg-white px-4 py-3">
                   <span className="flex items-center gap-2 text-xs text-muted">
-                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-deep motion-reduce:animate-none" />
-                    {aiStatus?.configured ? "Thinking…" : "Saving message…"}
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-deep motion-reduce:animate-none" />
+                    {stopGeneration ? "Stopping…" : aiStatus?.configured ? "Thinking…" : "Saving message…"}
                   </span>
+                  {stopGeneration ? (
+                    <Button variant="ghost" size="sm" onClick={handleStop} disabled={!sending}>
+                      Stop
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -502,37 +744,77 @@ export default function ChatPage() {
           </div>
         </div>
 
-        <form
-          onSubmit={handleSend}
-          className="shrink-0 border-t border-border bg-white px-4 py-3 sm:px-6 sm:py-4"
-        >
-          <div className="mx-auto max-w-3xl">
-            <label htmlFor="chat-input" className="sr-only">
-              Message to AQVERA
-            </label>
-             <div className="flex items-end gap-2 rounded-xl border border-border bg-white p-2 focus-within:border-blue focus-within:ring-2 focus-within:ring-blue/30">
-              <textarea
-                id="chat-input"
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Ask anything about your courses…"
-                rows={1}
-                className="max-h-40 min-h-10 flex-1 resize-y border-0 bg-transparent px-2 py-2 text-sm leading-6 text-ink placeholder:text-muted focus:outline-none"
+        {conversation ? (
+          <div className="shrink-0 px-4 sm:px-6">
+            <div className="mx-auto max-w-3xl py-2">
+              <ToolResultsPanel
+                conversationId={conversation.id}
+                refreshKey={toolRefreshKey}
               />
-              <Button type="submit" disabled={!input.trim() || sending} loading={sending}>
-                {!sending ? <SendIcon size={16} /> : null}
-                Send
-              </Button>
             </div>
-            <p className="mt-2 text-center text-[11px] leading-relaxed text-muted">
-              Enter sends · Shift+Enter adds a line.
-              {aiStatus?.configured
-                ? " Answers are generated with academic context; review them for accuracy."
-                : null}
-            </p>
           </div>
-        </form>
+        ) : null}
+
+        <ConversationComposer
+          input={input}
+          onInputChange={setInput}
+          onSubmit={sendMessage}
+          attachments={attachments}
+          onAddAttachment={handleAddAttachment}
+          onRemoveAttachment={handleRemoveAttachment}
+          disabled={sending || uploading}
+          sending={sending}
+          onStop={handleStop}
+          showModeSelector={false}
+        />
+
+        <ToolLauncher
+          open={toolsOpen}
+          onClose={() => setToolsOpen(false)}
+          conversationId={conversation?.id ?? null}
+          onExecuted={() => setToolRefreshKey((current) => current + 1)}
+        />
+
+        {renameOpen ? (
+          <Dialog
+            open
+            onClose={() => setRenameOpen(false)}
+            title="Rename conversation"
+            description="Enter a new title for this conversation."
+            size="sm"
+          >
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void saveRename();
+              }}
+              className="space-y-3"
+            >
+              <Field id="rename-title" label="Conversation title" required>
+                {({ id, "aria-describedby": describedBy, "aria-invalid": ariaInvalid, required }) => (
+                  <input
+                    id={id}
+                    value={renameInput}
+                    onChange={(e) => setRenameInput(e.target.value)}
+                    className={inputClasses}
+                    autoComplete="off"
+                    aria-describedby={describedBy}
+                    aria-invalid={ariaInvalid}
+                    required={required}
+                  />
+                )}
+              </Field>
+              <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
+                <Button type="button" variant="secondary" onClick={() => setRenameOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={!renameInput.trim()}>
+                  Rename
+                </Button>
+              </div>
+            </form>
+          </Dialog>
+        ) : null}
       </div>
     </Shell>
   );

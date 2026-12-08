@@ -33,6 +33,7 @@ from app.models.study import (  # noqa: F401
     AssessmentAnswer,
     TopicMastery,
 )
+from app.models.tool import ToolResult  # noqa: F401
 
 __all__ = [
     "User",
@@ -66,4 +67,5 @@ __all__ = [
     "Misconception",
     "StudyRecommendation",
     "ProviderUsage",
+    "ToolResult",
 ]

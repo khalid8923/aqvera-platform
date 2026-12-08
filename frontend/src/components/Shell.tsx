@@ -10,13 +10,30 @@ export function Shell({
   children,
   padded = true,
   courseId,
+  lessonId,
+  lessonTitle,
+  aiPanelOpen,
+  onAiPanelOpenChange,
 }: {
   children: React.ReactNode;
   padded?: boolean;
   courseId?: number | null;
+  lessonId?: number | null;
+  lessonTitle?: string | null;
+  aiPanelOpen?: boolean;
+  onAiPanelOpenChange?: (open: boolean) => void;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [internalAiPanelOpen, setInternalAiPanelOpen] = useState(false);
+
+  const isAiPanelOpen = aiPanelOpen ?? internalAiPanelOpen;
+  const handleAiPanelOpen = (open: boolean) => {
+    if (onAiPanelOpenChange) {
+      onAiPanelOpenChange(open);
+    } else {
+      setInternalAiPanelOpen(open);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background text-ink md:flex">
@@ -42,9 +59,9 @@ export function Shell({
 
       <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
-      <AiLauncher onOpen={() => setAiPanelOpen(true)} />
-      {aiPanelOpen ? (
-        <AiPanel open={aiPanelOpen} onClose={() => setAiPanelOpen(false)} courseId={courseId ?? undefined} />
+      <AiLauncher onOpen={() => handleAiPanelOpen(true)} />
+      {isAiPanelOpen ? (
+        <AiPanel open={isAiPanelOpen} onClose={() => handleAiPanelOpen(false)} courseId={courseId ?? undefined} lessonId={lessonId ?? undefined} lessonTitle={lessonTitle ?? undefined} />
       ) : null}
       <ToastViewport />
     </div>

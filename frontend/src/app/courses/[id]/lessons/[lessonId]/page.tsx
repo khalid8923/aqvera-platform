@@ -20,6 +20,7 @@ import {
   ChevronRightIcon,
   CheckCircleIcon,
   PlayIcon,
+  SparkIcon,
 } from "@/components/Icons";
 
 interface ContentBlock {
@@ -106,6 +107,7 @@ export default function LessonPage() {
   const [loading, setLoading] = useState(validIds);
   const [error, setError] = useState("");
   const [completing, setCompleting] = useState(false);
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
 
   const loadLessons = useCallback(async () => {
     if (!validIds) return;
@@ -303,7 +305,13 @@ export default function LessonPage() {
   }
 
   return (
-    <Shell courseId={course.id}>
+    <Shell
+      courseId={course.id}
+      lessonId={lesson.id}
+      lessonTitle={lesson.title}
+      aiPanelOpen={aiPanelOpen}
+      onAiPanelOpenChange={setAiPanelOpen}
+    >
       <PageContainer width="5xl">
         <div className="mb-4 flex items-center justify-between gap-3">
           <Link
@@ -334,6 +342,15 @@ export default function LessonPage() {
                   Enroll in course
                 </Button>
               ) : null}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setAiPanelOpen(true)}
+                aria-label={`Ask AI tutor about ${lesson.title}`}
+              >
+                <SparkIcon size={16} />
+                Ask AI tutor
+              </Button>
             </>
           }
         />

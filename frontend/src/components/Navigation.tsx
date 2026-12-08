@@ -11,6 +11,7 @@ import { getSectionById } from "@/lib/sections";
 import { cn } from "@/lib/cn";
 import {
   BookIcon,
+  CalculatorIcon,
   CardsIcon,
   ChartIcon,
   ChevronDownIcon,
@@ -21,6 +22,7 @@ import {
   DashboardIcon,
   FolderIcon,
   GraduationIcon,
+  LibraryIcon,
   LogOutIcon,
   MenuIcon,
   NotebookIcon,
@@ -48,6 +50,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/dashboard", label: "Dashboard", icon: DashboardIcon },
       { href: "/courses", label: "Course Library", icon: BookIcon },
+      { href: "/catalog", label: "Course Catalog", icon: LibraryIcon },
       { href: "/sections", label: "Academic Sections", icon: CompassIcon },
     ],
   },
@@ -58,6 +61,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/notes", label: "Notes", icon: NotebookIcon },
       { href: "/flashcards", label: "Flashcards", icon: CardsIcon },
       { href: "/assessments", label: "Assessments", icon: ClipboardIcon },
+      { href: "/tools", label: "Academic Tools", icon: CalculatorIcon },
       { href: "/progress", label: "Progress", icon: ChartIcon },
     ],
   },
@@ -70,11 +74,13 @@ export const NAV_GROUPS: NavGroup[] = [
 const STATIC_LABELS: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/courses": "Course Library",
+  "/catalog": "Course Catalog",
   "/sections": "Academic Sections",
   "/learning": "Study overview",
   "/notes": "Notes",
   "/flashcards": "Flashcards",
   "/assessments": "Assessments",
+  "/tools": "Academic Tools",
   "/progress": "Progress",
   "/resources": "Study resources",
   "/settings": "Settings",

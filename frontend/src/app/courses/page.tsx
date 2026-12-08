@@ -22,6 +22,7 @@ import {
   ArrowRightIcon,
   BookIcon,
   EditIcon,
+  LockIcon,
   PlusIcon,
   SearchIcon,
   TrashIcon,
@@ -59,6 +60,7 @@ function CoursesContent() {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [actionError, setActionError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [publishing, setPublishing] = useState<number | null>(null);
 
   const loadCourses = useCallback(async () => {
     try {
@@ -157,6 +159,25 @@ function CoursesContent() {
       );
     } finally {
       setDeleteLoading(false);
+    }
+  }
+
+  async function handlePublish(course: Course) {
+    setPublishing(course.id);
+    setActionError("");
+    try {
+      const res = await apiFetch(
+        `/api/courses/${course.id}/${course.is_published ? "unpublish" : "publish"}`,
+        { method: "POST" }
+      );
+      if (!res.ok) throw new Error("We could not update the course visibility.");
+      await loadCourses();
+    } catch (publishError) {
+      setActionError(
+        publishError instanceof Error ? publishError.message : "We could not update the course visibility."
+      );
+    } finally {
+      setPublishing(null);
     }
   }
 
@@ -381,14 +402,34 @@ function CoursesContent() {
                         Edit
                       </Button>
                       {!course.is_archived ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => void handleArchive(course)}
-                          loading={busyId === course.id}
-                        >
-                          Archive
-                        </Button>
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void handlePublish(course)}
+                            loading={publishing === course.id}
+                          >
+                            {course.is_published ? (
+                              <>
+                                <LockIcon size={15} />
+                                Unpublish
+                              </>
+                            ) : (
+                              <>
+                                <LockIcon size={15} fill="white" />
+                                Publish
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void handleArchive(course)}
+                            loading={busyId === course.id}
+                          >
+                            Archive
+                          </Button>
+                        </>
                       ) : null}
                       <Button
                         variant="ghost"

@@ -53,6 +53,7 @@ def create_message(
     role: str,
     content: str,
     sources: Optional[List[dict[str, Any]]] = None,
+    attachments: Optional[List[dict[str, Any]]] = None,
     evidence_type: Optional[str] = None,
     provider: Optional[str] = None,
     model: Optional[str] = None,
@@ -62,6 +63,7 @@ def create_message(
         role=role,
         content=content,
         sources=sources,
+        attachments=attachments,
         evidence_type=evidence_type,
         provider=provider,
         model=model,
@@ -91,3 +93,83 @@ def get_messages(
         .limit(limit)
         .all()
     )
+
+
+def get_message(
+    db: Session, conversation_id: int, message_id: int, owner_id: int
+) -> Optional[Message]:
+    return (
+        db.query(Message)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .filter(
+            Message.id == message_id,
+            Message.conversation_id == conversation_id,
+            Conversation.owner_id == owner_id,
+        )
+        .first()
+    )
+
+
+def update_message(
+    db: Session,
+    conversation_id: int,
+    message_id: int,
+    owner_id: int,
+    content: str,
+) -> Optional[Message]:
+    message = get_message(db, conversation_id, message_id, owner_id)
+    if not message or message.role != "user":
+        return None
+    message.content = content
+    db.commit()
+    db.refresh(message)
+    return message
+
+
+def update_assistant_message(
+    db: Session,
+    conversation_id: int,
+    message_id: int,
+    owner_id: int,
+    *,
+    content: str,
+    sources: Optional[List[dict[str, Any]]] = None,
+    evidence_type: Optional[str] = None,
+    provider: Optional[str] = None,
+    model: Optional[str] = None,
+) -> Optional[Message]:
+    message = get_message(db, conversation_id, message_id, owner_id)
+    if not message or message.role != "assistant":
+        return None
+    message.content = content
+    message.sources = sources
+    message.evidence_type = evidence_type
+    message.provider = provider
+    message.model = model
+    db.commit()
+    db.refresh(message)
+    return message
+
+
+def delete_messages_after(
+    db: Session,
+    conversation_id: int,
+    message_id: int,
+    owner_id: int,
+) -> bool:
+    conversation = get_conversation(db, conversation_id, owner_id)
+    if not conversation:
+        return False
+    message = get_message(db, conversation_id, message_id, owner_id)
+    if not message:
+        return False
+    (
+        db.query(Message)
+        .filter(
+            Message.conversation_id == conversation_id,
+            Message.id > message_id,
+        )
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+    return True

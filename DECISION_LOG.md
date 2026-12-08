@@ -233,3 +233,45 @@ All architectural decisions are recorded here with a status:
 | PJ-3 | Lesson content stored as lightweight structured text (headings, fenced code blocks, blockquotes, paragraphs) rendered client-side | DECIDED | Avoids introducing a rich-text editor or new dependency. A small parser renders the lesson body into readable headings, paragraphs, code blocks, and blockquotes. |
 | PJ-4 | Progress persists via LessonProgress + Enrollment.last_accessed_at/last_lesson_id; "Continue learning" on /progress and course workspace | DECIDED | Connected actual student activity (marking a lesson complete) to persistent DB records. Progress restores after refresh/login. No hardcoded percentages. |
 | PJ-5 | Assessments already connected to TopicMastery via complete_attempt; no new adaptive logic added | DECIDED | Existing assessment → mastery path was preserved and surfaced in the journey; no fake mastery claims or fabricated recommendations. |
+
+---
+
+## Phase 2: Complete User Experience & AI-Powered Learning (this continuation)
+
+| # | Decision | Status | Rationale |
+|---|----------|--------|-----------|
+| PX-1 | AiPanel is context-aware: accepts courseId + lessonId + lessonTitle, passes lesson_id + mode to /ai/tutor/ask | DECIDED | The existing Tutor service already supported modes (explain/simplify/step_by_step/examples/practice/summary/misconception) and lesson_id, but the frontend hardcoded lesson_id=null and offered no explanation choices. Wired lesson context through Shell → AiPanel and added a real mode selector with distinct default questions per mode. No new backend needed. |
+| PX-2 | Explanation modes are functional (distinct `mode` + prefilled question), not decorative | DECIDED | Each mode chip sets the tutor `mode` and prefill the input with a mode-appropriate question, so the tutor actually behaves differently (per Tutor.mode_instructions). Student can change approach at any time. |
+| PX-3 | Lesson page connects to AI Tutor via "Ask AI tutor" button opening AiPanel with lesson context | DECIDED | Shell's AiPanel is now controllable (aiPanelOpen/onAiPanelOpenChange) so the lesson page can open the companion pre-bound to the current course + lesson. Lesson and tutor feel connected. |
+| PX-4 | Dashboard adds "What should I learn next?" recommendations from /api/student/recommendations (real mastery evidence) | DECIDED | Existing adaptive.get_next_best_actions endpoint already produced evidence-grounded next-best actions; surface them on the home screen so students understand what to learn next and why. No fabricated stats. |
+| PX-5 | Multimodal (audio/image generation) left unavailable | DECIDED | The ai/multimodal directory is empty and no zero-cost speech/image capability is verified. Per zero-cost policy, no paid calls and no simulated features; capability honestly left unavailable rather than simulated. |
+| PX-6 | Navigation, course detail, and progress pages preserved from Phase 1; no rewrite | DECIDED | These already satisfied navigation, active states, empty/error/loading states, and ownership. Phase 2 polishes rather than replaces stable systems. |
+
+---
+
+## Final Gap Closure: Public Course Catalog
+
+| # | Decision | Status | Rationale |
+|---|----------|--------|-----------|
+| FG-1 | Add `is_published` (default `False`) to the `courses` table via Alembic migration `c3a7f9e2b1d4_publish_flag_on_courses.py`; existing courses remain private by default | DECIDED | The Course model was owner-scoped with no publishing flag, so no course could be discovered by other students. Additive column only; also registered in `app/db/schema_compat.py` for backward-compatible existing databases. |
+| FG-2 | Course owners can publish/unpublish their own courses via `POST /courses/{id}/publish` and `/unpublish`; published courses discoverable by any authenticated student via `GET /courses/public` and `GET /courses/public/{id}` | DECIDED | Implements the missing public catalog while preserving ownership: draft/unpublished courses stay private, and only the owner may toggle publishing. |
+| FG-3 | Enrollment and lesson/course-content access restricted to published courses (or courses the user owns); students cannot edit another owner's courses | DECIDED | `create_enrollment` rejects enrollment in unpublished non-owned courses; `get_course_for_student` / `get_course_for_content` gate details, lessons, and progress behind publication + enrollment. Frontend authoring UI (topics, lessons, content) is owner-only. |
+| FG-4 | Frontend: public catalog page (`/catalog`), publish/unpublish + authoring fields in CourseFormDialog, course detail supports public student view and owner authoring | DECIDED | Delivers the student-facing discovery + creator publishing workflow end to end, validated by E2E two-user tests. |
+
+---
+
+## Deterministic Academic Tools and Chat Integrity (this continuation)
+
+| # | Decision | Status | Rationale |
+|---|----------|--------|-----------|
+| DT-1 | Implement 240 deterministic tools in `backend/app/tools/` (40 per domain; 20 Core, 10 Advanced, 10 Expert) with stable namespaced IDs | DECIDED | Each tool performs its advertised primary computation with validated inputs. The registry is the source of truth for catalog counts, level splits, and availability. |
+| DT-2 | Expose `GET /tools/catalog`, `POST /tools/execute`, and owner-scoped `GET /tools/results`; persist results in `tool_results` only when a `conversation_id` is supplied | DECIDED | Keeps standalone calculations stateless while allowing exam-relevant results to remain attached to the conversation that produced them. |
+| DT-3 | Execute student code only inside an approved Docker sandbox; report `unavailable` when no daemon/image exists | DECIDED | Never execute untrusted student code in the FastAPI host process. The three sandbox tools have no host fallback. |
+| DT-4 | Label simplified scientific models with explicit assumptions and warnings | DECIDED | VSEPR, crystal-field, Hückel, DNA-melting, hydropathy, and clinical calculators are educational approximations, not experimental validations or diagnoses. |
+| DT-5 | Persist the user message once via the conversations endpoint and the assistant message once via `/ai/tutor/ask`; regenerate through `/ai/tutor/regenerate` which replaces the existing row | DECIDED | Eliminates duplicate messages and stale branches. Regeneration truncates later turns only after generation succeeds, so provider failure preserves the existing conversation. |
+| DT-6 | Store chat attachments as JSON metadata on the message with `material_id`, and forward those IDs to tutor retrieval | DECIDED | Supports attachment-only and mixed messages without a separate attachment table, while preserving a link to the processed material. |
+| DT-7 | Use one reusable `ToolBrowser`/`ToolLauncher`/`ToolResultsPanel` surface on `/tools` and inside chat | DECIDED | Avoids duplicate tool UIs, keeps filtering and result rendering consistent, and connects saved results to the conversation. Existing AQVERA tokens and components are reused; no new design language. |
+| DT-8 | Scope the cached AI runtime to the running event loop | DECIDED | `httpx.AsyncClient` connection pools are loop-bound. Caching a runtime across `TestClient` loops produced `Event loop is closed` failures; loop-scoped caching fixes the order-dependent test failure without changing provider behavior. |
+| DT-9 | Keep the retired external diagnostic probe as a skipped test and replace `networkidle` waits in audit specs with `load` plus a short settle | DECIDED | The probe targets a retired Cloudflare tunnel and is not a product assertion. `networkidle` never settles reliably under the Next.js dev server, causing false timeouts in screenshot and axe audits. |
+| DT-10 | Report tool status as 237 successful executions and 3 Docker-unavailable executions, not as 240/240 product acceptance | DECIDED | Honest evidence: implementation and default-input verification are complete, but sandbox execution and owner product sign-off remain outstanding. |
+

@@ -142,6 +142,18 @@ test.describe("AQVERA Learning Journey (E2E)", () => {
       page.locator("main").getByRole("button", { name: /Marked complete/ })
     ).toBeVisible();
 
+    // AI Tutor: open the companion with lesson context and choose an explanation style.
+    await page.locator("main").getByRole("button", { name: /Ask AI tutor/ }).click();
+    await expect(page.getByText("About this lesson: First lesson")).toBeVisible();
+    // The lesson page and the companion panel both offer prompt chips; the
+    // companion renders last and is the one wired to #ai-companion-input.
+    const explainSimply = page.getByRole("button", { name: /Explain simply/ }).last();
+    await expect(explainSimply).toBeVisible();
+    await explainSimply.click();
+    await expect(page.locator("#ai-companion-input")).toHaveValue(
+      "Explain this lesson in simple terms, as if I'm new to the topic."
+    );
+
     // Refresh to confirm progress persists and resume works.
     await page.reload();
     await page.waitForLoadState("networkidle");

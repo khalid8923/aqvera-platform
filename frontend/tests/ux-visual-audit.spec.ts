@@ -22,6 +22,7 @@ test.describe("AQVERA Visual Audit", () => {
       { path: "/notes", label: "notes" },
       { path: "/flashcards", label: "flashcards" },
       { path: "/assessments", label: "assessments" },
+      { path: "/tools", label: "academic-tools" },
       { path: "/progress", label: "progress" },
       { path: "/resources", label: "resources" },
       { path: "/settings", label: "settings" },
@@ -40,8 +41,8 @@ test.describe("AQVERA Visual Audit", () => {
       for (const { name, width, height } of breakpoints) {
         await page.setViewportSize({ width, height });
         await page.goto(path);
-        await page.waitForLoadState("networkidle");
-        await page.waitForTimeout(350);
+        await page.waitForLoadState("load");
+        await page.waitForTimeout(500);
         await page.screenshot({
           path: `${AUDIT_DIR}/${label}-${name}.png`,
           fullPage: true,

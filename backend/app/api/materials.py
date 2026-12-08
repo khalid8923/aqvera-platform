@@ -7,10 +7,10 @@ import shutil
 import threading
 from typing import List, Optional
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File, Form
 from sqlalchemy.orm import Session
 from app.core.deps import get_db_session, get_current_user
-from app.models.course import User
+from app.models.course import Course, User
 from app.models.material import UploadedMaterial, ProcessingJob, MaterialChunk
 from app.schemas.material import (
     MaterialUploadResponse,
@@ -45,6 +45,7 @@ def ensure_worker() -> ProcessingWorker:
 @router.post("/upload", response_model=MaterialUploadResponse, status_code=status.HTTP_201_CREATED)
 async def upload_material(
     file: UploadFile = File(...),
+    course_id: Optional[int] = Form(None),
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
@@ -60,6 +61,15 @@ async def upload_material(
     error = material_service.validate_file(file.filename or "unknown", content_type, file_size)
     if error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
+
+    if course_id is not None:
+        course = (
+            db.query(Course)
+            .filter(Course.id == course_id, Course.owner_id == current_user.id)
+            .first()
+        )
+        if not course:
+            raise HTTPException(status_code=404, detail="Course not found")
 
     # Check for duplicate by sha256 (computed in memory from uploaded bytes)
     sha256 = material_service.compute_sha256_from_bytes(contents)
@@ -91,6 +101,7 @@ async def upload_material(
         sha256,
         stored_filename,
         storage_path,
+        course_id=course_id,
     )
 
     # Create extraction processing job

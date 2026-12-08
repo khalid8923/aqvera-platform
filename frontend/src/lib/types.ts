@@ -15,6 +15,7 @@ export interface Course {
   teaching_format: string | null;
   resources: string | null;
   is_archived: boolean;
+  is_published: boolean;
   owner_id?: number;
   created_at: string;
   updated_at: string;
@@ -30,15 +31,6 @@ export interface Conversation {
   messages?: ChatMessage[];
 }
 
-export interface ChatMessage {
-  id: number | string;
-  role: "user" | "assistant";
-  content: string;
-  conversation_id: number;
-  sources?: Array<{ document_title: string; section?: string; page?: number; slide?: number }>;
-  evidence_type?: string;
-}
-
 export interface Material {
   id: number;
   original_filename: string;
@@ -46,6 +38,35 @@ export interface Material {
   file_size_bytes: number;
   status: string;
   created_at: string;
+}
+
+export interface Attachment {
+  id: string;
+  material_id?: number;
+  original_filename: string;
+  content_type: string;
+  file_size_bytes: number;
+  status: "uploading" | "uploaded" | "failed";
+  preview_url?: string | null;
+  error?: string | null;
+}
+
+export type MessageStatus = "sending" | "sending_error" | "stopped" | "complete";
+
+export interface ChatMessage {
+  id: number | string;
+  role: "user" | "assistant";
+  content: string;
+  conversation_id: number;
+  sources?: Array<{ document_title: string; section?: string; page?: number; slide?: number }>;
+  evidence_type?: string;
+  provider?: string | null;
+  model?: string | null;
+  status?: MessageStatus;
+  attachments?: Attachment[];
+  tool_result_id?: string | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface Note {
@@ -106,6 +127,21 @@ export interface TopicMastery {
   last_interaction_at: string | null;
 }
 
+export interface StudyRecommendation {
+  id: number;
+  user_id: number;
+  course_id: number | null;
+  topic_id: number | null;
+  type: string;
+  reason: string;
+  evidence: string | null;
+  priority: string | null;
+  suggested_action: string | null;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Topic {
   id: number;
   title: string;
@@ -158,4 +194,128 @@ export interface CourseProgress {
   last_lesson_id: number | null;
   last_accessed_at: string | null;
   lessons: LessonProgressSummary[];
+}
+
+/* ============================================================
+   Specialized educational tools (six academic domains)
+   ============================================================ */
+
+export type ToolDomain =
+  | "programming"
+  | "statistics"
+  | "mathematics"
+  | "physics"
+  | "chemistry"
+  | "biology";
+
+export type ToolLevel = "core" | "advanced" | "expert";
+
+export type ToolFieldType =
+  | "code"
+  | "text"
+  | "textarea"
+  | "number"
+  | "select"
+  | "multiselect"
+  | "boolean"
+  | "dataset"
+  | "sql"
+  | "json";
+
+export interface ToolField {
+  name: string;
+  label: string;
+  type: ToolFieldType;
+  required?: boolean;
+  placeholder?: string;
+  options?: Array<{ value: string; label: string }>;
+  default?: string | number | boolean | string[] | null;
+  min?: number;
+  max?: number;
+  step?: number;
+  rows?: number;
+  description?: string;
+}
+
+export interface ToolCapability {
+  id: string;
+  name: string;
+  description: string;
+  domain: ToolDomain;
+  category: string;
+  difficulty: ToolLevel;
+  fields: ToolField[];
+  available: boolean;
+  unavailable_reason?: string | null;
+  has_visualization: boolean;
+  supports_save: boolean;
+  requires_sandbox?: boolean;
+}
+
+export interface ToolResult {
+  id: string;
+  tool_id: string;
+  conversation_id: number;
+  user_id?: number;
+  input: Record<string, unknown> | null;
+  output: Record<string, unknown> | null;
+  status: "success" | "error" | "unavailable";
+  error_message?: string | null;
+  visualization_data?: Record<string, unknown> | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface ToolTable {
+  columns?: Array<string | number>;
+  rows?: Array<Array<unknown>>;
+}
+
+export interface ToolOutput {
+  summary?: string;
+  formula?: string | null;
+  steps?: string[];
+  table?: ToolTable | null;
+  data?: Record<string, unknown>;
+  assumptions?: string[];
+  warnings?: string[];
+  visualization?: Record<string, unknown> | null;
+}
+
+export interface ToolCatalogResponse {
+  tools: ToolCapability[];
+  domains: Array<{ id: ToolDomain; label: string }>;
+  levels: ToolLevel[];
+  categories: Array<{ domain: string; category: string; label: string; count: number }>;
+}
+
+export interface ToolExecuteRequest {
+  tool_id: string;
+  input: Record<string, unknown>;
+  conversation_id?: number | null;
+}
+
+export interface ToolExecuteResponse {
+  result_id: string;
+  tool_id: string;
+  status: "success" | "error" | "unavailable";
+  output: ToolOutput;
+  error_message?: string | null;
+  visualization_data?: Record<string, unknown> | null;
+  available: boolean;
+  unavailable_reason?: string | null;
+  execution_time_ms?: number;
+  persisted: boolean;
+}
+
+export interface ToolResultRead {
+  id: string;
+  tool_id: string;
+  conversation_id: number;
+  input: Record<string, unknown> | null;
+  output: ToolOutput | null;
+  status: "success" | "error" | "unavailable";
+  error_message?: string | null;
+  visualization_data?: Record<string, unknown> | null;
+  created_at: string;
 }

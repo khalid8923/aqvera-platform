@@ -16,7 +16,7 @@
       "url": "/dashboard",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nDashboard\nLoading account…",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nDashboard\nLoading account…",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",
@@ -47,7 +47,7 @@
       "url": "/courses",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nCourse Library\nLoading account…",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nCourse Library\nLoading account…",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",
@@ -78,7 +78,7 @@
       "url": "/courses/1",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nCourse Library\nCourse workspace\nLoading account…",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nCourse Library\nCourse workspace\nLoading account…",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",
@@ -109,7 +109,7 @@
       "url": "/sections",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nAcademic Sections\nLoading account…\n\nACADEMIC LIBRARY\n\nAcademic Sections\n\nAQVERA's academic domains. Choose a section to see its courses, or use the library search to find a subject quickly",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nAcademic Sections\nLoading account…\n\nACADEMIC LIBRARY\n\nAcademic Sections\n\nAQVERA's academic domains. Choose a section to see its courses, or use the library se",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",
@@ -140,7 +140,7 @@
       "url": "/sections/mathematics",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nAcademic Sections\nMathematics & Statistics\nLoading account…\nAcademic sections\n\nACADEMIC SECTION\n\nMathematics & Statistics\n\nFoundations of mathematics, calculus, algebra, statistics, and qu",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nAcademic Sections\nMathematics & Statistics\nLoading account…\nAcademic sections\n\nACADEMIC SECTION\n\nMathematics & Statistics\n\nFoundations of mathematics, calculu",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",
@@ -171,7 +171,7 @@
       "url": "/learning",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nStudy overview\nLoading account…",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nStudy overview\nLoading account…",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",
@@ -202,7 +202,7 @@
       "url": "/resources",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nStudy resources\nLoading account…",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nStudy resources\nLoading account…",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",
@@ -233,7 +233,7 @@
       "url": "/settings",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nSettings\nLoading account…",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nSettings\nLoading account…",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",
@@ -268,7 +268,7 @@
       "url": "/chat/1?course=11",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nDashboard\nConversation\nLoading account…\n\nLoading conversation…",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nDashboard\nConversation\nLoading account…\n\nLoading conversation…",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",

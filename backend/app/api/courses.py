@@ -2,7 +2,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from app.core.deps import get_db_session, get_current_user
-from app.models.course import User, Course
+from app.models.course import User
 from app.schemas.course import (
     CourseCreate, CourseUpdate, CourseRead,
     LessonCreate, LessonUpdate, LessonRead,
@@ -73,13 +73,69 @@ def get_enrollment(
     return enrollment
 
 
+# ============================================================
+# Public course catalog (discovery for enrolled students)
+# ============================================================
+
+@router.get("/public", response_model=List[CourseRead])
+def list_public_courses(
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+):
+    """List published, non-archived courses available for discovery and enrollment."""
+    return course_service.list_published_courses(db, skip=skip, limit=limit)
+
+
+@router.get("/public/{course_id}", response_model=CourseRead)
+def get_public_course(
+    course_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """View a published course's details (syllabus-visible) as any authenticated student."""
+    course = course_service.get_course_for_student(db, course_id, current_user.id)
+    if not course or not course.is_published:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return course
+
+
+# ============================================================
+# Publishing (course owners only)
+# ============================================================
+
+@router.post("/{course_id}/publish", response_model=CourseRead)
+def publish_course_route(
+    course_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    db_course = course_service.publish_course(db, course_id, current_user.id)
+    if not db_course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return db_course
+
+
+@router.post("/{course_id}/unpublish", response_model=CourseRead)
+def unpublish_course_route(
+    course_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    db_course = course_service.unpublish_course(db, course_id, current_user.id)
+    if not db_course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return db_course
+
+
 @router.get("/{course_id}", response_model=CourseRead)
 def get_course(
     course_id: int,
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
-    db_course = course_service.get_course(db, course_id, current_user.id)
+    db_course = course_service.get_course_for_student(db, course_id, current_user.id)
     if not db_course:
         raise HTTPException(status_code=404, detail="Course not found")
     return db_course
@@ -133,9 +189,12 @@ def list_course_lessons(
     current_user: User = Depends(get_current_user),
     include_unpublished: bool = Query(False),
 ):
-    course = course_service.get_course(db, course_id, current_user.id)
+    course = course_service.get_course_for_content(db, course_id, current_user.id)
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
+    # Only the course owner may list unpublished lessons.
+    if not include_unpublished or course.owner_id != current_user.id:
+        include_unpublished = False
     return course_service.list_lessons_for_course(
         db, course_id, include_unpublished=include_unpublished
     )
@@ -148,11 +207,13 @@ def get_course_lesson(
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
-    course = course_service.get_course(db, course_id, current_user.id)
+    course = course_service.get_course_for_content(db, course_id, current_user.id)
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
     lesson = course_service.get_lesson_with_topic(db, lesson_id)
     if not lesson or lesson.topic.course_id != course_id:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    if not lesson.is_published and course.owner_id != current_user.id:
         raise HTTPException(status_code=404, detail="Lesson not found")
     return lesson
 
@@ -236,7 +297,7 @@ def get_course_progress(
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
-    course = course_service.get_course(db, course_id, current_user.id)
+    course = course_service.get_course_for_student(db, course_id, current_user.id)
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
     progress = course_service.get_course_progress(db, current_user.id, course_id)

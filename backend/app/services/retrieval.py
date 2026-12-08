@@ -81,6 +81,7 @@ async def retrieve_chunks(
     course_id: Optional[int],
     query: str,
     top_k: int = 5,
+    material_ids: Optional[list[int]] = None,
 ) -> RetrievalResult:
     query_text = (query or "").strip()
     if not query_text:
@@ -94,7 +95,9 @@ async def retrieve_chunks(
             UploadedMaterial.status == "completed",
         )
     )
-    if course_id is not None:
+    if material_ids:
+        chunk_query = chunk_query.filter(MaterialChunk.material_id.in_(material_ids))
+    elif course_id is not None:
         chunk_query = chunk_query.filter(UploadedMaterial.course_id == course_id)
     chunks = chunk_query.all()
 

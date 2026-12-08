@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { writeFileSync } from "node:fs";
+import { test } from "@playwright/test";
 
 test.setTimeout(300000);
 
@@ -23,9 +24,33 @@ const PAGES = [
 
 const SCREENSHOT_ROOT = "D:/AQVERA/artifacts/user-walkthrough/screenshots";
 
-const allResults: any[] = [];
-const allConsoleErrors: any[] = [];
-const allFailedRequests: any[] = [];
+interface WalkthroughEntry {
+  breakpoint: string;
+  page: string;
+  url: string;
+  title: string | null;
+  status: number | undefined;
+  bodyText: string | null;
+  interactions: Array<Record<string, unknown>>;
+  errors: string[];
+}
+
+interface ConsoleError {
+  breakpoint: string;
+  type?: string;
+  text?: string;
+  message?: string;
+}
+
+interface FailedRequest {
+  breakpoint: string;
+  method: string;
+  url: string;
+}
+
+const allResults: WalkthroughEntry[] = [];
+const allConsoleErrors: ConsoleError[] = [];
+const allFailedRequests: FailedRequest[] = [];
 
 for (const bp of BREAKPOINTS) {
   test(`walkthrough ${bp.name}`, async ({ browser }) => {
@@ -47,12 +72,12 @@ for (const bp of BREAKPOINTS) {
     );
 
     for (const pg of PAGES) {
-      const entry: any = {
+      const entry: WalkthroughEntry = {
         breakpoint: bp.name,
         page: pg.label,
         url: pg.path,
         title: null,
-        status: null,
+        status: undefined,
         bodyText: null,
         interactions: [],
         errors: [],
@@ -168,8 +193,7 @@ for (const bp of BREAKPOINTS) {
 
     await context.close();
 
-    const fs = require("fs");
-    fs.writeFileSync(
+    writeFileSync(
       `D:/AQVERA/artifacts/user-walkthrough/results-${bp.name}.json`,
       JSON.stringify(
         { results: allResults.filter((r) => r.breakpoint === bp.name), consoleErrors: allConsoleErrors.filter((c) => c.breakpoint === bp.name), failedRequests: allFailedRequests.filter((f) => f.breakpoint === bp.name) },
@@ -181,8 +205,7 @@ for (const bp of BREAKPOINTS) {
 }
 
 test("report results", async () => {
-  const fs = require("fs");
-  fs.writeFileSync(
+  writeFileSync(
     "D:/AQVERA/artifacts/user-walkthrough/walkthrough-results.json",
     JSON.stringify(
       { results: allResults, consoleErrors: allConsoleErrors, failedRequests: allFailedRequests },

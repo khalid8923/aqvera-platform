@@ -56,7 +56,6 @@ test.describe("AQVERA Core Journeys (E2E)", () => {
   test("settings page renders account settings", async ({ page }) => {
     await signIn(page);
     await page.goto("/settings");
-    await page.waitForLoadState("networkidle");
     await expect(page.locator("main").getByRole("heading", { name: "Settings" })).toBeVisible();
   });
 

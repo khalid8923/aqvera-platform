@@ -43,10 +43,10 @@ test.describe("AQVERA AI Companion", () => {
 
       // Record whether the panel heading ever appears
       const panelOpened = await page
-        .getByRole("heading", { name: "AI study companion" })
+        .getByText("AI study companion", { exact: true })
+        .last()
         .isVisible()
         .catch(() => false);
-      // eslint-disable-next-line no-console
       console.log(`AI_COMPANION_${name.toUpperCase()}: launcherVisible=${launcherVisible} panelOpened=${panelOpened}`);
     }
   });

@@ -6,7 +6,7 @@ import { Shell } from "@/components/Shell";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { AuthRequired } from "@/components/AuthRequired";
 import { StartConversationButton } from "@/components/StartConversationButton";
-import { Button } from "@/components/Button";
+import { Button, LinkButton } from "@/components/Button";
 import { Alert } from "@/components/Alert";
 import { CardSkeletonGrid, ListSkeleton, Skeleton } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
@@ -15,13 +15,14 @@ import { CourseFormDialog } from "@/components/CourseFormDialog";
 import { useAuth } from "@/components/AuthContext";
 import { FEATURED_SECTIONS, ACADEMIC_SECTIONS, getSectionByDomain } from "@/lib/sections";
 import { formatRelativeTime } from "@/lib/format";
-import type { Conversation, Course } from "@/lib/types";
+import type { Conversation, Course, StudyRecommendation } from "@/lib/types";
 import {
   ArrowRightIcon,
   BookIcon,
   CardsIcon,
   ChartIcon,
   ClipboardIcon,
+  CompassIcon,
   FolderIcon,
   MessageIcon,
   NotebookIcon,
@@ -43,14 +44,18 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [conversationError, setConversationError] = useState("");
+  const [recommendations, setRecommendations] = useState<StudyRecommendation[]>([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
 
   const loadDashboard = useCallback(async () => {
     try {
       setLoading(true);
+      setRecommendationsLoading(true);
       setError(null);
-      const [courseRes, chatRes] = await Promise.all([
+      const [courseRes, chatRes, recRes] = await Promise.all([
         apiFetch("/api/courses"),
         apiFetch("/api/conversations?limit=5"),
+        apiFetch("/api/student/recommendations?limit=3"),
       ]);
 
       if (!courseRes.ok) throw new Error("We could not load your courses.");
@@ -60,49 +65,59 @@ export default function DashboardPage() {
       if (chatRes.ok) {
         setRecentChats((await chatRes.json()) as Conversation[]);
       }
+
+      if (recRes.ok) {
+        setRecommendations((await recRes.json()) as StudyRecommendation[]);
+      }
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "We could not load your dashboard.");
     } finally {
       setLoading(false);
+      setRecommendationsLoading(false);
     }
   }, [apiFetch]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const [courseRes, chatRes] = await Promise.all([
-          apiFetch("/api/courses"),
-          apiFetch("/api/conversations?limit=5"),
-        ]);
+        if (!isAuthenticated) return;
+        let cancelled = false;
+        void (async () => {
+          try {
+            setLoading(true);
+            setError(null);
+            const [courseRes, chatRes, recRes] = await Promise.all([
+              apiFetch("/api/courses"),
+              apiFetch("/api/conversations?limit=5"),
+              apiFetch("/api/student/recommendations?limit=3"),
+            ]);
 
-        if (!courseRes.ok) throw new Error("We could not load your courses.");
-        const courseData = (await courseRes.json()) as Course[];
-        if (cancelled) return;
-        setCourses(courseData);
+            if (!courseRes.ok) throw new Error("We could not load your courses.");
+            const courseData = (await courseRes.json()) as Course[];
+            if (cancelled) return;
+            setCourses(courseData);
 
-        if (chatRes.ok) {
-          const chatData = (await chatRes.json()) as Conversation[];
-          if (!cancelled) setRecentChats(chatData);
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error ? loadError.message : "We could not load your dashboard."
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
+            if (chatRes.ok) {
+              const chatData = (await chatRes.json()) as Conversation[];
+              if (!cancelled) setRecentChats(chatData);
+            }
 
-    return () => {
-      cancelled = true;
-    };
-  }, [apiFetch, isAuthenticated]);
+            if (recRes.ok) {
+              if (!cancelled) setRecommendations((await recRes.json()) as StudyRecommendation[]);
+            }
+          } catch (loadError) {
+            if (!cancelled) {
+              setError(
+                loadError instanceof Error ? loadError.message : "We could not load your dashboard."
+              );
+            }
+          } finally {
+            if (!cancelled) setLoading(false);
+          }
+        })();
+
+        return () => {
+          cancelled = true;
+        };
+      }, [apiFetch, isAuthenticated]);
 
   if (isLoading) {
     return (
@@ -172,6 +187,72 @@ export default function DashboardPage() {
             {conversationError}
           </Alert>
         ) : null}
+
+        {/* What should I learn next? */}
+        <section aria-labelledby="recommendations-heading" className="mb-8">
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <h2 id="recommendations-heading" className="font-editorial text-xl font-semibold text-ink">
+                What should I learn next?
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Based on your actual study evidence and mastery records.
+              </p>
+            </div>
+          </div>
+
+          {recommendationsLoading ? (
+            <ListSkeleton count={3} />
+          ) : recommendations.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border bg-white px-6 py-12 text-center">
+              <CompassIcon size={22} />
+              <p className="mt-3 text-sm font-medium text-ink">No recommendations yet</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted">
+                Complete an assessment or review flashcards so AQVERA can suggest useful next steps
+                from your own mastery evidence.
+              </p>
+              <div className="mt-6">
+                <LinkButton href="/assessments">Open assessments</LinkButton>
+              </div>
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {recommendations.map((rec) => (
+                <li key={rec.id} className="rounded-xl border border-border bg-white p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
+                            rec.priority === "high"
+                              ? "bg-orange-light text-orange-deep border border-orange/20"
+                              : "bg-surface-secondary text-muted border border-border"
+                          }`}
+                        >
+                          {rec.priority === "high" ? "High priority" : "Suggested"}
+                        </span>
+                        <span className="text-xs text-muted">{rec.type}</span>
+                      </div>
+                      <h3 className="font-editorial text-lg font-semibold text-ink">{rec.suggested_action}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-ink">{rec.reason}</p>
+                      <p className="mt-2 text-xs text-muted">
+                        {rec.evidence}
+                      </p>
+                    </div>
+                    <LinkButton
+                      href={rec.topic_id ? `/courses/${rec.topic_id}` : "/courses"}
+                      variant="secondary"
+                      size="sm"
+                    >
+                      Open
+                      <ArrowRightIcon size={14} />
+                    </LinkButton>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-10">

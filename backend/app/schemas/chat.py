@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional, List
+from typing import Any, Optional, List
 from datetime import datetime
 
 
@@ -10,6 +10,10 @@ class ConversationBase(BaseModel):
 
 class ConversationCreate(ConversationBase):
     pass
+
+
+class ConversationUpdate(BaseModel):
+    title: str
 
 
 class ConversationRead(ConversationBase):
@@ -31,6 +35,7 @@ class MessageRead(MessageBase):
     id: int
     conversation_id: int
     sources: Optional[List[SourceReference]] = None
+    attachments: Optional[List[dict[str, Any]]] = None
     evidence_type: Optional[str] = None
     provider: Optional[str] = None
     model: Optional[str] = None
@@ -41,7 +46,12 @@ class MessageRead(MessageBase):
 
 
 class MessageCreate(BaseModel):
-    role: str
+    role: str = "user"
+    content: str
+    attachments: Optional[List[dict[str, Any]]] = None
+
+
+class MessageUpdate(BaseModel):
     content: str
 
 

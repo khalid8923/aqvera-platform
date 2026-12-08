@@ -15,6 +15,7 @@ from app.db.session import engine
 _ADDITIVE_COLUMNS: dict[str, dict[str, str]] = {
     "messages": {
         "sources": "JSON",
+        "attachments": "JSON",
         "evidence_type": "VARCHAR(32)",
         "provider": "VARCHAR(64)",
         "model": "VARCHAR(128)",
@@ -36,6 +37,7 @@ _ADDITIVE_COLUMNS: dict[str, dict[str, str]] = {
         "learning_outcomes": "TEXT",
         "teaching_format": "VARCHAR(64)",
         "resources": "TEXT",
+        "is_published": "BOOLEAN DEFAULT 0",
     },
 }
 

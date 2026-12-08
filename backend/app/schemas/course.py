@@ -34,6 +34,7 @@ class CourseBase(BaseModel):
     learning_outcomes: Optional[str] = None
     teaching_format: Optional[str] = None
     resources: Optional[str] = None
+    is_published: Optional[bool] = False
 
 
 class CourseCreate(CourseBase):
@@ -56,12 +57,14 @@ class CourseUpdate(BaseModel):
     teaching_format: Optional[str] = None
     resources: Optional[str] = None
     is_archived: Optional[bool] = None
+    is_published: Optional[bool] = None
 
 
 class CourseRead(CourseBase):
     id: int
     owner_id: int
     is_archived: bool
+    is_published: bool
     created_at: datetime
     updated_at: datetime
 

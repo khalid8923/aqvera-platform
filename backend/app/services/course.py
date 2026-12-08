@@ -19,8 +19,53 @@ def get_course(db: Session, course_id: int, owner_id: int) -> Optional[Course]:
     )
 
 
+def get_course_public(db: Session, course_id: int) -> Optional[Course]:
+    """Return a course by id regardless of ownership (for public discovery)."""
+    return db.query(Course).filter(Course.id == course_id).first()
+
+
 def get_course_by_id(db: Session, course_id: int) -> Optional[Course]:
     return db.query(Course).filter(Course.id == course_id).first()
+
+
+def get_course_for_student(db: Session, course_id: int, user_id: int) -> Optional[Course]:
+    """Return a course viewable by a student: owned by them, or published and not archived."""
+    course = (
+        db.query(Course)
+        .filter(Course.id == course_id)
+        .filter(Course.is_archived == False)  # noqa: E712
+        .filter(
+            (Course.owner_id == user_id) | (Course.is_published == True)  # noqa: E712
+        )
+        .first()
+    )
+    return course
+
+
+def get_course_for_content(db: Session, course_id: int, user_id: int) -> Optional[Course]:
+    """Return a course whose lessons a user may access: owned, or published and enrolled."""
+    course = (
+        db.query(Course)
+        .filter(Course.id == course_id)
+        .filter(Course.is_archived == False)  # noqa: E712
+        .filter(Course.owner_id == user_id)
+        .first()
+    )
+    if course:
+        return course
+    course = (
+        db.query(Course)
+        .filter(Course.id == course_id)
+        .filter(Course.is_archived == False)  # noqa: E712
+        .filter(Course.is_published == True)  # noqa: E712
+        .first()
+    )
+    if not course:
+        return None
+    enrollment = get_enrollment_for_course(db, user_id, course_id)
+    if not enrollment:
+        return None
+    return course
 
 
 def get_courses(
@@ -32,8 +77,25 @@ def get_courses(
     return query.offset(skip).limit(limit).all()
 
 
+def list_published_courses(
+    db: Session, skip: int = 0, limit: int = 100
+) -> list[Course]:
+    """Return published, non-archived courses for public discovery."""
+    return (
+        db.query(Course)
+        .filter(Course.is_archived == False)  # noqa: E712
+        .filter(Course.is_published == True)  # noqa: E712
+        .order_by(Course.updated_at.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+
+
 def create_course(db: Session, course_in: CourseCreate, owner_id: int) -> Course:
-    db_course = Course(**course_in.model_dump(), owner_id=owner_id)
+    data = course_in.model_dump()
+    data.setdefault("is_published", False)
+    db_course = Course(**data, owner_id=owner_id)
     db.add(db_course)
     db.commit()
     db.refresh(db_course)
@@ -57,6 +119,26 @@ def archive_course(db: Session, course_id: int, owner_id: int) -> Optional[Cours
     if not db_course:
         return None
     db_course.is_archived = True
+    db.commit()
+    db.refresh(db_course)
+    return db_course
+
+
+def publish_course(db: Session, course_id: int, owner_id: int) -> Optional[Course]:
+    db_course = get_course(db, course_id, owner_id)
+    if not db_course:
+        return None
+    db_course.is_published = True
+    db.commit()
+    db.refresh(db_course)
+    return db_course
+
+
+def unpublish_course(db: Session, course_id: int, owner_id: int) -> Optional[Course]:
+    db_course = get_course(db, course_id, owner_id)
+    if not db_course:
+        return None
+    db_course.is_published = False
     db.commit()
     db.refresh(db_course)
     return db_course
@@ -190,6 +272,9 @@ def list_enrollments(db: Session, user_id: int) -> list[Enrollment]:
 def create_enrollment(db: Session, enrollment_in: EnrollmentCreate, user_id: int) -> Optional[Enrollment]:
     course = get_course_by_id(db, enrollment_in.course_id)
     if not course:
+        return None
+    # Enrollment is only allowed in published courses, unless the user owns the course.
+    if not course.is_published and course.owner_id != user_id:
         return None
     existing = get_enrollment_for_course(db, user_id, enrollment_in.course_id)
     if existing:

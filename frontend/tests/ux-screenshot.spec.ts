@@ -27,8 +27,8 @@ test.describe("AQVERA UX Screenshot Audit", () => {
       for (const { name, width, height } of BREAKPOINTS) {
         await page.setViewportSize({ width, height });
         await page.goto(path);
-        await page.waitForLoadState("networkidle");
-        await page.waitForTimeout(350);
+        await page.waitForLoadState("load");
+        await page.waitForTimeout(500);
         await page.screenshot({
           path: `${AUDIT_DIR}/${label}-${name}.png`,
           fullPage: true,
@@ -40,13 +40,16 @@ test.describe("AQVERA UX Screenshot Audit", () => {
     for (const { name, width, height } of BREAKPOINTS) {
       await page.setViewportSize({ width, height });
       await page.goto("/dashboard");
-      await page.waitForLoadState("networkidle");
-      await page.waitForTimeout(350);
+      await page.waitForLoadState("load");
+      await page.waitForTimeout(500);
 
       const launcher = page.getByRole("button", { name: "Open AI study companion" });
       if (await launcher.isVisible()) {
         await launcher.click();
-        await page.getByRole("heading", { name: "AI study companion" }).waitFor();
+        await page
+          .getByText("AI study companion", { exact: true })
+          .last()
+          .waitFor();
         await page.waitForTimeout(350);
       }
 

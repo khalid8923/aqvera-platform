@@ -45,6 +45,35 @@ export async function signIn(page: Page): Promise<void> {
   );
 }
 
+export async function signInAs(
+  page: Page,
+  email: string,
+  password: string
+): Promise<void> {
+  const api = await request.newContext({ baseURL: BASE_URL });
+  try {
+    await api.post("/api/auth/register", {
+      data: { email, password, full_name: "E2E User" },
+    });
+    const res = await api.post("/api/auth/login", {
+      data: { email, password },
+    });
+    if (!res.ok()) {
+      throw new Error(`Could not authenticate ${email} (${res.status()}): ${await res.text()}`);
+    }
+    const tokens = (await res.json()) as Tokens;
+    await page.addInitScript(
+      ([accessToken, refreshToken]) => {
+        localStorage.setItem("aqvera_access_token", accessToken);
+        localStorage.setItem("aqvera_refresh_token", refreshToken);
+      },
+      [tokens.access_token, tokens.refresh_token]
+    );
+  } finally {
+    await api.dispose();
+  }
+}
+
 export async function getAuditCourse(): Promise<AuditCourse> {
   const tokens = await getTokens();
   const api = await request.newContext({

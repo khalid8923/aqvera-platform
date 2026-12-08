@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Shell } from "@/components/Shell";
@@ -18,8 +18,13 @@ import {
   BookIcon,
   ChevronRightIcon,
   ClockIcon,
+  LockIcon,
   PlayIcon,
+  PlusIcon,
 } from "@/components/Icons";
+import { CourseFormDialog } from "@/components/CourseFormDialog";
+import { TopicFormDialog } from "@/components/TopicFormDialog";
+import { LessonFormDialog } from "@/components/LessonFormDialog";
 
 interface SyllabusTopic {
   topic: Topic;
@@ -31,54 +36,80 @@ export default function CourseWorkspacePage() {
   const router = useRouter();
   const courseId = Number(typeof params.id === "string" ? params.id : "");
   const validId = Number.isInteger(courseId) && courseId > 0;
-  const { apiFetch, isAuthenticated, isLoading } = useAuth();
+  const { apiFetch, isAuthenticated, isLoading, user } = useAuth();
+  const userId = user?.id ?? null;
   const [course, setCourse] = useState<Course | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
-  const [lessons, setLessons] = useState<Lesson[]>([]);
-  const [progress, setProgress] = useState<{ status: string } | null>(null);
+  const [allLessons, setAllLessons] = useState<Lesson[]>([]);
+  const [progress, setProgress] = useState<{
+    status: string;
+    enrollmentId: number | null;
+    lessons: Array<{ lesson_id: number; status: string; completed_at: string | null }>;
+  } | null>(null);
   const [loading, setLoading] = useState(validId);
   const [error, setError] = useState("");
   const [enrolling, setEnrolling] = useState(false);
+  const [publishing, setPublishing] = useState<number | null>(null);
+
+  // Authoring dialogs (owner only)
+  const [courseFormOpen, setCourseFormOpen] = useState(false);
+  const [topicFormOpen, setTopicFormOpen] = useState(false);
+  const [lessonFormOpen, setLessonFormOpen] = useState(false);
+  const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
+  const [lessonTopicId, setLessonTopicId] = useState<number | null>(null);
+
+  const isOwner = course ? course.owner_id === userId : false;
+
+  const load = useCallback(async () => {
+    if (!validId) return;
+    try {
+      const courseRes = await apiFetch(`/api/courses/${courseId}`);
+      if (!courseRes.ok) {
+        throw new Error(
+          courseRes.status === 404
+            ? "This course could not be found. It may have been deleted."
+            : "We could not load this course."
+        );
+      }
+      const courseData = (await courseRes.json()) as Course;
+      setCourse(courseData);
+
+      const includeUnpublished = Boolean(courseData.owner_id === userId);
+      const [topicsRes, lessonsRes, progressRes] = await Promise.all([
+        apiFetch(`/api/study/courses/${courseId}/topics`),
+        apiFetch(`/api/courses/${courseId}/lessons?include_unpublished=${includeUnpublished}`),
+        apiFetch(`/api/courses/${courseId}/progress`),
+      ]);
+      setTopics(topicsRes.ok ? ((await topicsRes.json()) as Topic[]) : []);
+      setAllLessons(
+        lessonsRes.ok ? ((await lessonsRes.json()) as Lesson[]) : []
+      );
+      if (progressRes.ok) {
+        const data = await progressRes.json();
+        setProgress({
+          status: data.status,
+          enrollmentId: data.enrollment_id ?? null,
+          lessons: data.lessons ?? [],
+        });
+      } else {
+        setProgress({ status: "not_enrolled", enrollmentId: null, lessons: [] });
+      }
+      setError("");
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "We could not load this course.");
+    } finally {
+      setLoading(false);
+    }
+  }, [apiFetch, courseId, userId, validId]);
 
   useEffect(() => {
     if (!isAuthenticated || !validId) return;
     let cancelled = false;
     void (async () => {
-      setLoading(true);
       try {
-        const courseRes = await apiFetch(`/api/courses/${courseId}`);
-        if (!courseRes.ok) {
-          throw new Error(
-            courseRes.status === 404
-              ? "This course could not be found. It may have been deleted."
-              : "We could not load this course."
-          );
-        }
-        const courseData = (await courseRes.json()) as Course;
-        if (cancelled) return;
-        setCourse(courseData);
-
-        const [topicsRes, lessonsRes, progressRes] = await Promise.all([
-          apiFetch(`/api/study/courses/${courseId}/topics`),
-          apiFetch(`/api/courses/${courseId}/lessons`),
-          apiFetch(`/api/courses/${courseId}/progress`),
-        ]);
-        if (cancelled) return;
-        setTopics(topicsRes.ok ? ((await topicsRes.json()) as Topic[]) : []);
-        setLessons(lessonsRes.ok ? ((await lessonsRes.json()) as Lesson[]) : []);
-        if (progressRes.ok) {
-          const data = await progressRes.json();
-          setProgress({ status: data.status });
-        } else {
-          setProgress({ status: "not_enrolled" });
-        }
-        setError("");
-      } catch (loadError) {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error ? loadError.message : "We could not load this course."
-          );
-        }
+        await load();
+      } catch {
+        // load() already sets error state.
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -86,46 +117,17 @@ export default function CourseWorkspacePage() {
     return () => {
       cancelled = true;
     };
-  }, [apiFetch, courseId, isAuthenticated, validId]);
+  }, [apiFetch, courseId, isAuthenticated, load, userId, validId]);
 
   function retryLoad() {
     setLoading(true);
     void load();
   }
 
-  function load() {
-    void (async () => {
-      try {
-        const courseRes = await apiFetch(`/api/courses/${courseId}`);
-        if (!courseRes.ok) throw new Error("We could not reload this course.");
-        const courseData = (await courseRes.json()) as Course;
-        setCourse(courseData);
-        const [topicsRes, lessonsRes, progressRes] = await Promise.all([
-          apiFetch(`/api/study/courses/${courseId}/topics`),
-          apiFetch(`/api/courses/${courseId}/lessons`),
-          apiFetch(`/api/courses/${courseId}/progress`),
-        ]);
-        setTopics(topicsRes.ok ? ((await topicsRes.json()) as Topic[]) : []);
-        setLessons(lessonsRes.ok ? ((await lessonsRes.json()) as Lesson[]) : []);
-        if (progressRes.ok) {
-          const data = await progressRes.json();
-          setProgress({ status: data.status });
-        } else {
-          setProgress({ status: "not_enrolled" });
-        }
-        setError("");
-      } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "We could not reload this course.");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }
-
   const syllabus = useMemo<SyllabusTopic[]>(() => {
     const byTopic = new Map<number, Lesson[]>();
-    for (const lesson of lessons) {
-      if (!lesson.is_published) continue;
+    const visibleLessons = isOwner ? allLessons : allLessons.filter((l) => l.is_published);
+    for (const lesson of visibleLessons) {
       const list = byTopic.get(lesson.topic_id) ?? [];
       list.push(lesson);
       byTopic.set(lesson.topic_id, list);
@@ -137,7 +139,15 @@ export default function CourseWorkspacePage() {
       .filter((topic) => byTopic.has(topic.id))
       .sort((a, b) => a.order_index - b.order_index || a.id - b.id)
       .map((topic) => ({ topic, lessons: byTopic.get(topic.id)! }));
-  }, [topics, lessons]);
+  }, [topics, allLessons, isOwner]);
+
+  const allLessonList = useMemo(() => {
+    return isOwner ? allLessons : allLessons.filter((l) => l.is_published);
+  }, [allLessons, isOwner]);
+  const firstLesson = allLessonList[0];
+
+  const enrolled = progress?.status === "active";
+  const totalLessons = allLessonList.length;
 
   async function handleEnroll() {
     if (!course) return;
@@ -149,20 +159,41 @@ export default function CourseWorkspacePage() {
         body: JSON.stringify({ course_id: course.id }),
       });
       if (!res.ok) throw new Error("We could not enroll you in this course.");
-      const firstLesson = syllabus.flatMap((s) => s.lessons)[0];
-      if (firstLesson) {
-        void router.push(`/courses/${course.id}/lessons/${firstLesson.id}`);
-      } else {
-        void router.push(`/courses/${course.id}`);
-      }
+      const enrolled = (await res.json()) as { id: number };
+      setProgress((current) => ({
+        ...(current ?? { status: "not_enrolled", enrollmentId: null, lessons: [] }),
+        status: "active",
+        enrollmentId: enrolled.id,
+      }));
+      setError("");
+      await load();
+      const target = firstLesson ? `/courses/${course.id}/lessons/${firstLesson.id}` : `/courses/${course.id}`;
+      void router.push(target);
     } catch (enrollError) {
       setError(
-        enrollError instanceof Error
-          ? enrollError.message
-          : "We could not enroll you in this course."
+        enrollError instanceof Error ? enrollError.message : "We could not enroll you in this course."
       );
     } finally {
       setEnrolling(false);
+    }
+  }
+
+  async function handlePublish() {
+    if (!course) return;
+    setPublishing(course.id);
+    try {
+      const res = await apiFetch(
+        `/api/courses/${course.id}/${course.is_published ? "unpublish" : "publish"}`,
+        { method: "POST" }
+      );
+      if (!res.ok) throw new Error("We could not update the course visibility.");
+      await load();
+    } catch (publishError) {
+      setError(
+        publishError instanceof Error ? publishError.message : "We could not update the course visibility."
+      );
+    } finally {
+      setPublishing(null);
     }
   }
 
@@ -238,10 +269,6 @@ export default function CourseWorkspacePage() {
   }
 
   const section = getSectionByDomain(course.subject_domain ?? "");
-  const allLessons = syllabus.flatMap((s) => s.lessons);
-  const firstLesson = allLessons[0];
-  const enrolled = progress?.status === "active";
-  const totalLessons = allLessons.length;
 
   return (
     <Shell>
@@ -273,11 +300,23 @@ export default function CourseWorkspacePage() {
                   .join(" · ") || "No course details yet"}
               </span>
               {course.is_archived ? <Badge tone="warm">Archived</Badge> : null}
+              {!course.is_archived && isOwner ? (
+                <Badge
+                  tone={course.is_published ? "neutral" : "warm"}
+                >
+                  {course.is_published ? "Published" : "Draft"}
+                </Badge>
+              ) : null}
             </div>
           }
           actions={
             <>
-              {enrolled ? (
+              {!enrolled ? (
+                <Button onClick={handleEnroll} loading={enrolling} disabled={enrolling}>
+                  <PlayIcon size={16} />
+                  Start learning
+                </Button>
+              ) : (
                 <Button
                   onClick={() => {
                     const target = firstLesson ? `/courses/${course.id}/lessons/${firstLesson.id}` : `/courses/${course.id}`;
@@ -287,16 +326,41 @@ export default function CourseWorkspacePage() {
                   <PlayIcon size={16} />
                   Continue learning
                 </Button>
-              ) : (
-                <Button onClick={handleEnroll} loading={enrolling} disabled={enrolling}>
-                  <PlayIcon size={16} />
-                  Start learning
-                </Button>
               )}
               <LinkButton href="/notes" variant="secondary" size="sm">
                 <BookIcon size={16} />
                 Notes
               </LinkButton>
+              {!course.is_archived && isOwner ? (
+                <>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setCourseFormOpen(true);
+                    }}
+                  >
+                    <span>Edit course</span>
+                  </Button>
+                  <Button
+                    onClick={handlePublish}
+                    loading={publishing === course.id}
+                    disabled={publishing === course.id}
+                  >
+                    {course.is_published ? (
+                      <>
+                        <LockIcon size={15} />
+                        Unpublish
+                      </>
+                    ) : (
+                      <>
+                        <LockIcon size={15} fill="white" />
+                        Publish
+                      </>
+                    )}
+                  </Button>
+                </>
+              ) : null}
             </>
           }
         />
@@ -377,7 +441,72 @@ export default function CourseWorkspacePage() {
           ) : null}
         </section>
 
-        <section aria-labelledby="syllabus-heading" className="mt-10">
+        {/* Course authoring (owners only) */}
+        {isOwner && !course.is_archived ? (
+          <section aria-labelledby="course-authoring-heading" className="mt-10">
+            <div className="mb-4 flex items-end justify-between gap-3">
+              <div>
+                <h2 id="course-authoring-heading" className="font-editorial text-xl font-semibold text-ink">
+                  Course authoring
+                </h2>
+                <p className="mt-1 text-sm text-muted">
+                  Organize topics and lessons, and write actual lesson content.
+                </p>
+              </div>
+              <Button onClick={() => setTopicFormOpen(true)}>
+                <PlusIcon size={16} />
+                Add topic
+              </Button>
+            </div>
+            <div className="space-y-4">
+              {topics.map((topic) => {
+                return (
+                  <div key={topic.id} className="rounded-xl border border-border bg-white overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-border bg-surface px-5 py-3">
+                      <div>
+                        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                          {topic.title}
+                        </span>
+                        {topic.description ? (
+                          <p className="mt-1 text-sm text-muted">{topic.description}</p>
+                        ) : null}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setLessonTopicId(topic.id);
+                            setEditingLesson(null);
+                            setLessonFormOpen(true);
+                          }}
+                        >
+                          <PlusIcon size={14} />
+                          Add lesson
+                        </Button>
+                      </div>
+                    </div>
+                    <ul className="divide-y divide-border">
+                      <li className="px-5 py-4 text-sm text-muted">
+                        No lessons in this topic yet. Add the first lesson to start building it.
+                      </li>
+                    </ul>
+                  </div>
+                );
+              })}
+              {topics.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border bg-white px-6 py-12 text-center">
+                  <p className="text-sm font-medium text-ink">No topics yet</p>
+                  <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted">
+                    Add a topic to begin organizing lessons for this course.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        <section aria-labelledby="syllabus-heading" className={isOwner ? "mt-10" : "mt-6"}>
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
               <h2 id="syllabus-heading" className="font-editorial text-2xl font-semibold text-ink">
@@ -428,6 +557,11 @@ export default function CourseWorkspacePage() {
                             className="min-w-0 flex items-center gap-3 text-sm font-medium text-ink underline-offset-4 hover:text-ink hover:underline sm:group"
                           >
                             <span className="min-w-0 truncate">{lesson.title}</span>
+                            {!lesson.is_published && isOwner ? (
+                              <Badge tone="neutral">
+                                Draft
+                              </Badge>
+                            ) : null}
                             {lesson.estimated_minutes != null ? (
                               <span className="flex items-center gap-1 text-xs text-muted">
                                 <ClockIcon size={12} />
@@ -435,6 +569,20 @@ export default function CourseWorkspacePage() {
                               </span>
                             ) : null}
                           </Link>
+                          {isOwner ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setLessonTopicId(lesson.topic_id);
+                                setEditingLesson(lesson);
+                                setLessonFormOpen(true);
+                              }}
+                              aria-label={`Edit ${lesson.title}`}
+                            >
+                              Edit
+                            </Button>
+                          ) : null}
                           <ChevronRightIcon size={14} className="shrink-0 text-muted/50 group-hover:text-blue-deep" />
                         </div>
                       </li>
@@ -445,6 +593,60 @@ export default function CourseWorkspacePage() {
             </div>
           )}
         </section>
+
+        {courseFormOpen ? (
+          <CourseFormDialog
+            initial={course}
+            onClose={() => {
+              setCourseFormOpen(false);
+              void load();
+            }}
+            onSaved={(updated) => {
+              setCourse(updated);
+              setCourseFormOpen(false);
+            }}
+          />
+        ) : null}
+
+        {topicFormOpen ? (
+          <TopicFormDialog
+            courseId={course.id}
+            onClose={() => setTopicFormOpen(false)}
+            onSaved={(topic) => {
+              setTopicFormOpen(false);
+              setTopics((current) => [...current, topic]);
+              void load();
+            }}
+          />
+        ) : null}
+
+        {lessonFormOpen ? (
+          <LessonFormDialog
+            courseId={course.id}
+            topicId={lessonTopicId ?? undefined}
+            initial={editingLesson}
+            onClose={() => {
+              setLessonFormOpen(false);
+              setEditingLesson(null);
+              setLessonTopicId(null);
+            }}
+            onSaved={(lesson) => {
+              setLessonFormOpen(false);
+              setEditingLesson(null);
+              setLessonTopicId(null);
+              setAllLessons((current) => {
+                const existing = current.findIndex((l) => l.id === lesson.id);
+                if (existing >= 0) {
+                  const next = [...current];
+                  next[existing] = lesson;
+                  return next;
+                }
+                return [...current, lesson];
+              });
+              void load();
+            }}
+          />
+        ) : null}
       </PageContainer>
     </Shell>
   );

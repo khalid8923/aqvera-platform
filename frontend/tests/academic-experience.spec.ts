@@ -61,7 +61,7 @@ test.describe("AI Chat", () => {
     await expect(page.getByText(/AQVERA AI learning companion/)).toBeVisible();
   });
 
-  test("sending a message saves it and reports provider status honestly", async ({ page }) => {
+  test("sending a message persists it exactly once across refresh", async ({ page }) => {
     await signIn(page);
     await page.goto("/chat/general-calculus");
     await page.waitForLoadState("networkidle");
@@ -69,9 +69,11 @@ test.describe("AI Chat", () => {
     await page.getByPlaceholder(/Ask anything about your courses/).fill("hello");
     await page.getByRole("button", { name: "Send", exact: true }).click();
 
-    await expect(page.getByRole("log", { name: "Conversation messages" }).getByText("hello")).toBeVisible();
-    await expect(page.getByText(/Your message was saved to this conversation/)).toBeVisible();
-    await expect(page.getByText(/No live AI provider is configured/).first()).toBeVisible();
+    const log = page.getByRole("log", { name: "Conversation messages" });
+    await expect(log.getByText("hello", { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/chat\/\d+/);
+
+    await page.reload();
+    await expect(log.getByText("hello", { exact: true })).toHaveCount(1);
   });
 });

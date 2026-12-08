@@ -31,6 +31,14 @@ export function CourseFormDialog({
     initial?.subject_domain ?? defaultDomain ?? ""
   );
   const [primaryLanguage, setPrimaryLanguage] = useState(initial?.primary_language ?? "en");
+  const [difficultyLevel, setDifficultyLevel] = useState(initial?.difficulty_level ?? "");
+  const [estimatedHours, setEstimatedHours] = useState(
+    initial?.estimated_hours != null ? String(initial.estimated_hours) : ""
+  );
+  const [prerequisites, setPrerequisites] = useState(initial?.prerequisites ?? "");
+  const [learningOutcomes, setLearningOutcomes] = useState(initial?.learning_outcomes ?? "");
+  const [teachingFormat, setTeachingFormat] = useState(initial?.teaching_format ?? "");
+  const [resources, setResources] = useState(initial?.resources ?? "");
   const [titleError, setTitleError] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -58,6 +66,13 @@ export function CourseFormDialog({
       description: isEditing ? description.trim() : description.trim() || undefined,
       subject_domain: isEditing ? subjectDomain : subjectDomain || undefined,
       primary_language: primaryLanguage,
+      difficulty_level: isEditing ? difficultyLevel : difficultyLevel || undefined,
+      estimated_hours: estimatedHours.trim() !== "" ? Number(estimatedHours) : undefined,
+      prerequisites: isEditing ? prerequisites.trim() : prerequisites.trim() || undefined,
+      learning_outcomes:
+        isEditing ? learningOutcomes.trim() : learningOutcomes.trim() || undefined,
+      teaching_format: isEditing ? teachingFormat : teachingFormat || undefined,
+      resources: isEditing ? resources.trim() : resources.trim() || undefined,
     };
 
     try {
@@ -224,6 +239,107 @@ export function CourseFormDialog({
               onChange={(event) => setDescription(event.target.value)}
               rows={3}
               className={inputClasses}
+            />
+          )}
+        </Field>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field id="course-difficulty" label="Difficulty level">
+            {(props) => (
+              <select
+                {...props}
+                value={difficultyLevel}
+                onChange={(event) => setDifficultyLevel(event.target.value)}
+                className={inputClasses}
+              >
+                <option value="">Not specified</option>
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+              </select>
+            )}
+          </Field>
+          <Field id="course-hours" label="Estimated duration (hours)" hint="Optional.">
+            {(props) => (
+              <input
+                {...props}
+                type="number"
+                value={estimatedHours}
+                onChange={(event) => setEstimatedHours(event.target.value)}
+                className={inputClasses}
+                min="0"
+                step="0.5"
+              />
+            )}
+          </Field>
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field id="course-format" label="Teaching format">
+            {(props) => (
+              <select
+                {...props}
+                value={teachingFormat}
+                onChange={(event) => setTeachingFormat(event.target.value)}
+                className={inputClasses}
+              >
+                <option value="">Not specified</option>
+                <option value="self_paced">Self-paced</option>
+                <option value="instructor_led">Instructor-led</option>
+                <option value="hybrid">Hybrid</option>
+              </select>
+            )}
+          </Field>
+          <Field id="course-language" label="Course language" hint="The language of the course materials.">
+            {(props) => (
+              <select
+                {...props}
+                value={primaryLanguage}
+                onChange={(event) => setPrimaryLanguage(event.target.value)}
+                className={inputClasses}
+              >
+                <option value="en">English</option>
+                <option value="ar">Arabic</option>
+              </select>
+            )}
+          </Field>
+        </div>
+
+        <Field id="course-prerequisites" label="Prerequisites">
+          {(props) => (
+            <textarea
+              {...props}
+              value={prerequisites}
+              onChange={(event) => setPrerequisites(event.target.value)}
+              rows={3}
+              className={inputClasses}
+              placeholder="e.g. Introductory algebra"
+            />
+          )}
+        </Field>
+
+        <Field id="course-outcomes" label="Learning outcomes">
+          {(props) => (
+            <textarea
+              {...props}
+              value={learningOutcomes}
+              onChange={(event) => setLearningOutcomes(event.target.value)}
+              rows={4}
+              className={inputClasses}
+              placeholder="What students will be able to do after this course."
+            />
+          )}
+        </Field>
+
+        <Field id="course-resources" label="Resources and references">
+          {(props) => (
+            <textarea
+              {...props}
+              value={resources}
+              onChange={(event) => setResources(event.target.value)}
+              rows={3}
+              className={inputClasses}
+              placeholder="Reading list and supplementary materials."
             />
           )}
         </Field>

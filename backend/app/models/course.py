@@ -38,6 +38,7 @@ class Course(Base):
     teaching_format: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)  # self_paced | instructor_led | hybrid
     resources: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # references / reading list
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_published: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
     owner: Mapped["User"] = relationship("User", back_populates="courses")
