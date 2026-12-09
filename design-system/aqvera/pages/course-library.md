@@ -13,8 +13,8 @@ None. Follows master design system exactly.
 - Max-width `max-w-6xl mx-auto`.
 - Page heading: Crimson Text `text-2xl font-semibold tracking-tight`.
 - Course table: master table variant with `overflow-x-auto` wrapper on narrow screens.
-- Status badges: master badge variant (active: sage; archived: terracotta).
-- Action buttons (Open, Edit, Archive, Delete): secondary button variant at small size; Delete text-terracotta.
+- Status badges: master badge variant (active: baby-blue; archived: orange-deep).
+- Action buttons (Open, Edit, Archive, Delete): secondary button variant at small size; Delete text-orange-deep.
 - Create course button: primary button variant.
 - Dialogs: master create/edit dialog variant.
 

@@ -16,6 +16,8 @@ from app.api import tutor
 from app.api import study
 from app.api import student
 from app.api import tools
+from app.api import agent
+from app.api import voice
 from app.api.materials import ensure_worker
 from app.db.session import engine
 from app.db.schema_compat import ensure_schema_compat
@@ -56,6 +58,8 @@ app.include_router(tutor.router)
 app.include_router(study.router)
 app.include_router(student.router)
 app.include_router(tools.router)
+app.include_router(agent.router)
+app.include_router(voice.router)
 
 
 @app.get("/health")

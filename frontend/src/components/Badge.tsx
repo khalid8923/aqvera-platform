@@ -1,12 +1,13 @@
 import * as React from "react";
 import { cn } from "@/lib/cn";
 
-type BadgeTone = "neutral" | "warm" | "outline";
+type BadgeTone = "neutral" | "warm" | "outline" | "baby-blue";
 
 const TONES: Record<BadgeTone, string> = {
   neutral: "bg-white text-ink border border-border",
   warm: "bg-orange-light text-orange-deep border border-orange/40",
   outline: "bg-transparent text-muted border border-border",
+  "baby-blue": "bg-baby-blue text-baby-blue-text border border-baby-blue/40",
 };
 
 export function Badge({
@@ -33,7 +34,7 @@ export function Badge({
           aria-hidden="true"
           className={cn(
             "h-1.5 w-1.5 rounded-full",
-            tone === "warm" ? "bg-orange-deep" : "bg-muted"
+            tone === "warm" ? "bg-orange-deep" : tone === "baby-blue" ? "bg-baby-blue-text" : "bg-muted"
           )}
         />
       ) : null}

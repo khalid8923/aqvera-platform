@@ -13,7 +13,7 @@ None. Follows master design system exactly.
 - Max-width `max-w-5xl mx-auto`.
 - Page heading: Crimson Text `text-2xl font-semibold tracking-tight`.
 - Course grid: `grid md:grid-cols-2 lg:grid-cols-3 gap-6`.
-- Course card: `bg-white border border-border rounded-xl p-6 hover:border-sage-dark/50 transition-colors`.
+- Course card: `bg-white border border-border rounded-xl p-6 hover:border-blue/50 transition-colors`.
 - Empty state: master empty-state pattern + "Create your first course" primary button.
 - Create course dialog: master dialog variant; master form fields.
 

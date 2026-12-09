@@ -17,6 +17,10 @@ DOMAINS = [
     {"id": "physics", "label": "Physics"},
     {"id": "chemistry", "label": "Chemistry"},
     {"id": "biology", "label": "Biology"},
+    {"id": "engineering", "label": "Engineering & Applied Technology"},
+    {"id": "economics", "label": "Economics, Business & Finance"},
+    {"id": "earth_sciences", "label": "Earth & Environmental Sciences"},
+    {"id": "linguistics", "label": "Linguistics & Language Sciences"},
 ]
 
 LEVELS = ["core", "advanced", "expert"]

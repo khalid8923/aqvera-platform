@@ -15,7 +15,7 @@ export function AiLauncher({ className, onOpen }: { className?: string; onOpen?:
       onClick={onOpen}
       aria-label="Open AI study companion"
       className={cn(
-        "fixed bottom-6 right-6 z-[100] flex h-12 w-12 items-center justify-center rounded-full bg-blue text-white shadow-lg transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2 active:scale-95 motion-reduce:animate-none",
+        "fixed bottom-6 right-6 z-[100] flex h-12 w-12 items-center justify-center rounded-full bg-orange text-white shadow-lg shadow-orange/30 transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange focus-visible:ring-offset-2 active:scale-95 motion-reduce:animate-none",
         className,
       )}
     >

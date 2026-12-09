@@ -99,7 +99,7 @@ export function ConversationComposer({
               className={cn(
                 "flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue",
                 mode === m.id
-                  ? "bg-blue text-white border-blue"
+                  ? "bg-orange text-white border-orange"
                   : "bg-white border-border text-ink hover:bg-surface-secondary hover:border-border/40",
               )}
             >
@@ -147,7 +147,7 @@ export function ConversationComposer({
             ))}
             <label
               htmlFor="composer-attach"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-white text-blue hover:bg-blue hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-white text-ink hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
               aria-label="Add attachment"
             >
               <AttachIcon size={16} />
@@ -162,11 +162,11 @@ export function ConversationComposer({
             </label>
           </div>
         ) : (
-          <label
-            htmlFor="composer-attach"
-            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-white text-blue hover:bg-blue hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
-            aria-label="Add attachment"
-          >
+            <label
+              htmlFor="composer-attach"
+              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-white text-ink hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+              aria-label="Add attachment"
+            >
             <AttachIcon size={16} />
             <input
               id="composer-attach"

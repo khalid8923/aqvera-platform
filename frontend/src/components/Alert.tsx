@@ -11,13 +11,13 @@ const TONES: Record<AlertTone, { wrap: string; icon: string; Icon: React.Compone
     Icon: AlertIcon,
   },
   success: {
-    wrap: "border-blue/40 bg-blue-light/60",
-    icon: "bg-blue text-white",
+    wrap: "border-success/40 bg-success-light/60",
+    icon: "bg-success text-white",
     Icon: CheckCircleIcon,
   },
   info: {
     wrap: "border-border bg-surface-secondary",
-    icon: "bg-white text-blue border border-border",
+    icon: "bg-white text-ink border border-border",
     Icon: InfoIcon,
   },
 };

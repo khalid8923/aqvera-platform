@@ -76,8 +76,8 @@ def test_every_tool_executes_with_documented_inputs(tool):
 
 
 def test_catalog_shape_is_exact():
-    assert len(TOOLS) == 240
-    assert len({tool.id for tool in TOOLS}) == 240
+    assert len(TOOLS) == 320
+    assert len({tool.id for tool in TOOLS}) == 320
 
     expected_prefix = {
         "programming": "prog-",
@@ -86,12 +86,20 @@ def test_catalog_shape_is_exact():
         "physics": "phys-",
         "chemistry": "chem-",
         "biology": "bio-",
+        "engineering": "eng-",
+        "economics": "econ-",
+        "earth_sciences": "earth-",
+        "linguistics": "ling-",
     }
+    # Original six domains: 20 core / 10 advanced / 10 expert (40 each, 240 total)
+    original_levels = {"core": 20, "advanced": 10, "expert": 10}
+    # New four domains: 10 core / 6 advanced / 4 expert (20 each, 80 total)
+    new_levels = {"core": 10, "advanced": 6, "expert": 4}
     counts = Counter((tool.domain, tool.level) for tool in TOOLS)
     for domain, prefix in expected_prefix.items():
-        assert counts[(domain, "core")] == 20
-        assert counts[(domain, "advanced")] == 10
-        assert counts[(domain, "expert")] == 10
+        levels = original_levels if domain in ("programming", "statistics", "mathematics", "physics", "chemistry", "biology") else new_levels
+        for level_name, expected_count in levels.items():
+            assert counts[(domain, level_name)] == expected_count, f"{domain}/{level_name}: got {counts[(domain, level_name)]}, expected {expected_count}"
         for tool in (item for item in TOOLS if item.domain == domain):
             assert tool.id.startswith(prefix)
             assert tool.category
@@ -189,6 +197,20 @@ def test_chemistry_exact_values():
     vsepr = _data("chem-vsepr", {"steric_number": 4, "lone_pairs": 0})
     assert vsepr["geometry"] == "tetrahedral"
 
+    bomb = _data("chem-bomb-calorimetry", {"heat_capacity": 10, "delta_t": 2.5, "sample_mass": 1, "molar_mass": 180.16})
+    assert bomb["heat_released_kj"] == pytest.approx(25.0)
+    assert bomb["moles"] == pytest.approx(1 / 180.16, rel=1e-6)
+    assert bomb["molar_internal_energy_kj"] == pytest.approx(-25 / (1 / 180.16), rel=1e-6)
+
+    bomb_result = execute_tool(
+        "chem-bomb-calorimetry",
+        {"heat_capacity": 10, "delta_t": 2.5, "sample_mass": 1, "molar_mass": 180.16},
+    )
+    assert bomb_result["status"] == "success"
+    assert "ΔU_comb" in bomb_result["output"]["formula"]
+    assert "constant volume" in bomb_result["output"]["assumptions"][0]
+    assert "ΔH" not in bomb_result["output"]["formula"]
+
 
 def test_biology_exact_values():
     complement = _data(
@@ -230,3 +252,59 @@ def test_programming_exact_values():
     )
     assert sql["row_count"] == 5
     assert sql["columns"] == ["name", "gpa"]
+
+
+def test_engineering_exact_values():
+    v = _data("eng-ohms-law", {"mode": "voltage", "current": 2, "resistance": 6})
+    assert v["voltage"] == pytest.approx(12.0)
+    assert v["power"] == pytest.approx(24.0)
+
+    re = _data("eng-reynolds-number", {"density": 1000, "velocity": 1, "diameter": 0.1, "viscosity": 0.001})
+    assert re["reynolds"] == pytest.approx(100000.0)
+    assert re["regime"] == "Turbulent"
+
+    beam = _data("eng-beam-analysis", {"length": 6, "loads": '[{"position":3,"force":10000,"downward":true}]'})
+    assert beam["reactions"]["ra"] == pytest.approx(5000.0)
+    assert beam["reactions"]["rb"] == pytest.approx(5000.0)
+
+    bridge = _data("eng-wheatstone-bridge", {"r1": 1000, "r2": 1000, "r3": 1000})
+    assert bridge["rx"] == pytest.approx(1000.0)
+
+
+def test_economics_exact_values():
+    be = _data("econ-breakeven", {"price": 50, "fixed_cost": 10000, "variable_cost": 20})
+    assert be["breakeven_quantity"] == pytest.approx(333.333333, rel=1e-4)
+    assert be["breakeven_revenue"] == pytest.approx(16666.666667, rel=1e-4)
+
+    npv = _data("econ-npv", {"initial_investment": 100000, "discount_rate": 0.1, "cash_flows": '[30000, 35000, 40000, 45000, 50000]'})
+    assert npv["npv"] == pytest.approx(48032.61, abs=1)
+
+    sharpe = _data("econ-sharpe-ratio", {"portfolio_return": 0.08, "risk_free_rate": 0.03, "volatility": 0.15})
+    assert sharpe["sharpe_ratio"] == pytest.approx(0.333333, rel=1e-4)
+
+
+def test_earth_sciences_exact_values():
+    slope = _data("earth-slope-gradient", {"rise": 10, "run": 100})
+    assert slope["gradient_pct"] == pytest.approx(10.0)
+    assert slope["angle_deg"] == pytest.approx(5.71, abs=0.01)
+
+    discharge = _data("earth-stream-discharge", {"width": 10, "depth": 1.5, "velocity": 0.8})
+    assert discharge["area"] == pytest.approx(15.0)
+    assert discharge["discharge"] == pytest.approx(12.0)
+
+    quake = _data("earth-earthquake-magnitude", {"magnitude1": 5.0, "magnitude2": 7.0})
+    assert quake["energy_ratio"] == pytest.approx(1000.0)
+
+
+def test_linguistics_exact_values():
+    syll = _data("ling-syllable-analyzer", {"word": "syllable"})
+    assert syll["syllables"] == 2
+
+    div = _data("ling-lexical-diversity", {"text": "the cat sat on the mat the dog sat on the log"})
+    assert div["types"] == 7
+    assert div["total_tokens"] == 12
+    assert div["ttr"] == pytest.approx(7 / 12, rel=1e-4)
+
+    read = _data("ling-readability", {"text": "The cat sat on the mat. The dog ran fast."})
+    assert read["sentences"] == 2
+    assert read["words"] == 10

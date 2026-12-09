@@ -28,13 +28,13 @@ def _create_conversation(headers: dict) -> int:
     return response.json()["id"]
 
 
-def test_catalog_contains_240_unique_tools():
+def test_catalog_contains_320_unique_tools():
     response = client.get("/tools/catalog")
     assert response.status_code == 200, response.text
     data = response.json()
     tools = data["tools"]
-    assert len(tools) == 240
-    assert len({tool["id"] for tool in tools}) == 240
+    assert len(tools) == 320
+    assert len({tool["id"] for tool in tools}) == 320
     assert data["levels"] == ["core", "advanced", "expert"]
     counts = {}
     for tool in tools:
@@ -43,6 +43,10 @@ def test_catalog_contains_240_unique_tools():
         assert counts[(domain, "core")] == 20
         assert counts[(domain, "advanced")] == 10
         assert counts[(domain, "expert")] == 10
+    for domain in ("engineering", "economics", "earth_sciences", "linguistics"):
+        assert counts[(domain, "core")] == 10
+        assert counts[(domain, "advanced")] == 6
+        assert counts[(domain, "expert")] == 4
     sandbox_tools = [tool for tool in tools if tool["requires_sandbox"]]
     assert sandbox_tools
     assert all(not tool["available"] for tool in sandbox_tools)

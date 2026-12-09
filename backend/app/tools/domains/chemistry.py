@@ -1993,13 +1993,13 @@ def bomb_calorimetry(data: dict) -> dict:
     heat_released = heat_capacity * delta_t
     heat_per_gram = heat_released / sample_mass
     moles = sample_mass / molar_mass
-    molar_enthalpy = heat_released / moles
+    molar_delta_u = -heat_released / moles
     return result(
-        f"Heat released = {fmt(heat_released, 6)} kJ; ΔH_combustion = −{fmt(molar_enthalpy, 6)} kJ/mol.",
-        formula="q = C_cal·ΔT; ΔH_comb = −q/n; n = m/M",
-        table={"columns": ["Quantity", "Value"], "rows": [["Heat released (kJ)", fmt(heat_released, 6)], ["Heat per gram (kJ/g)", fmt(heat_per_gram, 6)], ["Moles", fmt(moles, 6)], ["ΔH_comb (kJ/mol)", fmt(-molar_enthalpy, 6)]]},
-        data={"heat_released_kj": heat_released, "molar_enthalpy_kj": -molar_enthalpy, "moles": moles},
-        assumptions=["The calorimeter absorbs all heat, the sample burns completely, and the reported ΔH uses the constant-volume convention."],
+        f"Heat released = {fmt(heat_released, 6)} kJ; ΔU_combustion = {fmt(molar_delta_u, 6)} kJ/mol at constant volume.",
+        formula="q_v = C_cal·ΔT; ΔU_comb = −q_v/n; n = m/M",
+        table={"columns": ["Quantity", "Value"], "rows": [["Heat released (kJ)", fmt(heat_released, 6)], ["Heat per gram (kJ/g)", fmt(heat_per_gram, 6)], ["Moles", fmt(moles, 6)], ["ΔU_comb (kJ/mol)", fmt(molar_delta_u, 6)]]},
+        data={"heat_released_kj": heat_released, "molar_internal_energy_kj": molar_delta_u, "moles": moles},
+        assumptions=["Bomb calorimetry runs at constant volume, so the measured heat is q_v = ΔU (internal energy), not ΔH. ΔH = ΔU + Δn_g·RT requires the change in moles of gas."],
     )
 
 

@@ -728,7 +728,7 @@ export default function ChatPage() {
                 </span>
                 <div className="rounded-xl rounded-tl-none border border-border bg-white px-4 py-3">
                   <span className="flex items-center gap-2 text-xs text-muted">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-deep motion-reduce:animate-none" />
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange motion-reduce:animate-none" />
                     {stopGeneration ? "Stopping…" : aiStatus?.configured ? "Thinking…" : "Saving message…"}
                   </span>
                   {stopGeneration ? (

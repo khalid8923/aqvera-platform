@@ -1,21 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0f172a;
-  --color-navy: #1e40af;
-  --color-background: #f8fafc;
-  --color-white: #ffffff;
-  --color-surface: #ffffff;
-  --color-surface-secondary: #f1f5f9;
-  --color-blue: #2563eb;
-  --color-blue-deep: #1d4ed8;
-  --color-blue-light: #eff6ff;
-  --color-blue-text: #1e40af;
-  --color-orange: #c65a2e;
-  --color-orange-deep: #a9471f;
-  --color-orange-light: #fff1e8;
-  --color-muted: #475569;
-  --color-border: #e2e8f0;
+  --color-ink: #17324D;
+  --color-navy: #0F172A;
+  --color-background: #FFFFFF;
+  --color-white: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: #F0F7FF;
+  --color-baby-blue: #BFE7FF;
+  --color-baby-blue-deep: #90CAF9;
+  --color-baby-blue-text: #1565C0;
+  --color-blue: #2563EB;
+  --color-blue-deep: #1D4ED8;
+  --color-blue-light: #EFF6FF;
+  --color-orange: #F4A261;
+  --color-orange-deep: #E07B3E;
+  --color-orange-light: #FFF4ED;
+  --color-muted: #64748B;
+  --color-border: #DCEAF3;
+  --color-success: #059669;
+  --color-success-light: #ECFDF5;
 
   --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-editorial: "Crimson Text", ui-serif, Georgia, serif;
@@ -82,3 +86,22 @@ summary:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* RTL support */
+[dir="rtl"] {
+  direction: rtl;
+}
+
+[dir="rtl"] .flex {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .flex-col {
+  flex-direction: column;
+}
+
+/* Logical property helpers for RTL */
+.ps-4 { padding-inline-start: 1rem; }
+.pe-4 { padding-inline-end: 1rem; }
+.ms-4 { margin-inline-start: 1rem; }
+.me-4 { margin-inline-end: 1rem; }

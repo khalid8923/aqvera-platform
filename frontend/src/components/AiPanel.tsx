@@ -10,6 +10,11 @@ import { ChatMessage as ChatBubble } from "@/components/ChatMessage";
 import { ConversationComposer } from "@/components/ConversationComposer";
 import { Dialog } from "@/components/Dialog";
 import { Field, inputClasses } from "@/components/Field";
+import { AgentCommandPalette, AgentCommandPaletteTrigger } from "@/components/AgentCommandPalette";
+import { AgentActionDisplay } from "@/components/AgentActionDisplay";
+import { VoiceInteraction } from "@/components/VoiceInteraction";
+import { useAgentActionExecutor } from "@/lib/agent-executor";
+import type { AgentAction } from "@/lib/agent-actions";
 
 interface AiPanelProps {
   open: boolean;
@@ -63,6 +68,11 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameInput, setRenameInput] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<AgentAction | null>(null);
+  const [actionStatus, setActionStatus] = useState<"executing" | "completed" | "failed" | "needs_confirmation" | null>(null);
+  const [actionResult, setActionResult] = useState<{ data?: unknown; error?: string; navigationUrl?: string } | null>(null);
+  const { executeAction } = useAgentActionExecutor();
 
   useEffect(() => {
     let cancelled = false;
@@ -458,6 +468,42 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
     }
   }
 
+  async function executeAgentAction(action: AgentAction) {
+    setPendingAction(action);
+    setActionStatus("executing");
+    setActionResult(null);
+
+    const result = await executeAction(action, {
+      currentCourseId: courseId ?? undefined,
+      currentLessonId: lessonId ?? undefined,
+      currentLessonTitle: lessonTitle ?? undefined,
+    });
+
+    if (result.success) {
+      setActionStatus("completed");
+      setActionResult({ data: result.data, navigationUrl: result.navigationUrl });
+      // If navigation happened, close the panel
+      if (result.navigationUrl) {
+        setTimeout(() => onClose(), 500);
+      }
+    } else {
+      setActionStatus("failed");
+      setActionResult({ error: result.error });
+    }
+  }
+
+  function handleActionConfirm() {
+    if (!pendingAction) return;
+    // For creation actions that need confirmation, execute them
+    executeAgentAction(pendingAction);
+  }
+
+  function handleActionCancel() {
+    setPendingAction(null);
+    setActionStatus(null);
+    setActionResult(null);
+  }
+
   if (!open) return null;
 
   const showWelcome = messages.length === 0;
@@ -473,11 +519,11 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
 
       <div
         ref={bottomRef}
-        className="absolute right-0 top-0 bottom-0 z-[201] w-full sm:w-[520px] flex flex-col border-l border-border bg-white shadow-2xl transition-transform duration-300 transform translate-x-full sm:translate-x-0"
+        className="absolute right-0 top-0 bottom-0 z-[201] w-full sm:w-[520px] flex flex-col border-l border-baby-blue-deep bg-white shadow-2xl transition-transform duration-300 transform translate-x-full sm:translate-x-0"
       >
-        <div className="flex items-center justify-between border-b border-border bg-white/95 px-4 py-3 shrink-0">
+        <div className="flex items-center justify-between border-b border-baby-blue-deep bg-baby-blue/30 px-4 py-3 shrink-0">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-light text-blue-text">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-baby-blue text-baby-blue-text">
               <SparkIcon size={16} />
             </div>
             <div>
@@ -516,13 +562,14 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
             >
               <CloseIcon size={18} />
             </button>
+            <AgentCommandPaletteTrigger onOpen={() => setCommandPaletteOpen(true)} />
           </div>
         </div>
 
         {lessonTitle ? (
           <div className="px-4 sm:px-6 pt-2 shrink-0">
             <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white p-2 text-sm">
-              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-blue text-white shrink-0">
+              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-baby-blue text-baby-blue-text shrink-0">
                 <BookIcon size={12} />
               </div>
               <p className="font-medium text-ink truncate">About this lesson: {lessonTitle}</p>
@@ -546,7 +593,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
                 className={cn(
                   "flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue",
                   mode === item.mode
-                    ? "bg-blue text-white border-blue"
+                    ? "bg-orange text-white border-orange"
                     : "bg-white border-border text-ink hover:bg-surface-secondary hover:border-border/40",
                 )}
               >
@@ -591,11 +638,27 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
             </div>
           ) : null}
 
+          {pendingAction && actionStatus && (
+            <AgentActionDisplay
+              action={pendingAction.type}
+              status={actionStatus}
+              description={pendingAction.type === "create_study_plan" ? "Create a personalized study plan?" : 
+                          pendingAction.type === "create_flashcards" ? "Generate flashcards from this course?" :
+                          pendingAction.type === "create_quiz" ? "Create a practice quiz?" :
+                          pendingAction.type === "save_bookmark" ? "Save this position as a bookmark?" : undefined}
+              resultData={actionResult?.data as Record<string, unknown> | unknown[] | undefined}
+              error={actionResult?.error}
+              navigationUrl={actionResult?.navigationUrl}
+              onConfirm={handleActionConfirm}
+              onCancel={handleActionCancel}
+            />
+          )}
+
           <div className="flex flex-col gap-4">
             {showWelcome ? (
               <div className="rounded-lg border border-border bg-white p-4 sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/25 text-ink">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-baby-blue/50 text-ink">
                     <SparkIcon size={20} />
                   </div>
                   <div>
@@ -646,7 +709,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
                 </span>
                 <div className="rounded-xl rounded-tl-none border border-border bg-white px-4 py-3">
                   <div className="flex items-center gap-2 text-xs text-muted">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-deep motion-reduce:animate-none" />
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange motion-reduce:animate-none" />
                     {stopGeneration ? "Stopping…" : aiStatus?.configured ? "Thinking…" : "Saving message…"}
                   </div>
                   {stopGeneration ? (
@@ -675,6 +738,13 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
           onStop={handleStop}
           showModeSelector={false}
           textareaId="ai-companion-input"
+        />
+
+        <VoiceInteraction
+          onTranscriptionComplete={(text) => {
+            setInput(text);
+            setMode("explain");
+          }}
         />
 
         {renameOpen ? (
@@ -717,6 +787,27 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
             </form>
           </Dialog>
         ) : null}
+        <AgentCommandPalette
+          isOpen={commandPaletteOpen}
+          onClose={() => setCommandPaletteOpen(false)}
+          onAction={(action) => {
+            // Map quick actions to agent actions
+            const actionMap: Record<string, AgentAction> = {
+              search_courses: { type: "search_courses", payload: {} },
+              open_course_library: { type: "open_course_library", payload: {} },
+              open_dashboard: { type: "open_dashboard", payload: {} },
+              open_progress: { type: "get_learning_progress", payload: {} },
+              open_assessments: { type: "open_assessments", payload: {} },
+              open_notes: { type: "open_user_notes", payload: {} },
+              open_settings: { type: "open_settings", payload: {} },
+              open_sections: { type: "open_sections", payload: {} },
+            };
+            const agentAction = actionMap[action.id];
+            if (agentAction) {
+              executeAgentAction(agentAction);
+            }
+          }}
+        />
       </div>
     </div>
   );

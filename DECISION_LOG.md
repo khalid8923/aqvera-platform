@@ -275,3 +275,28 @@ All architectural decisions are recorded here with a status:
 | DT-9 | Keep the retired external diagnostic probe as a skipped test and replace `networkidle` waits in audit specs with `load` plus a short settle | DECIDED | The probe targets a retired Cloudflare tunnel and is not a product assertion. `networkidle` never settles reliably under the Next.js dev server, causing false timeouts in screenshot and axe audits. |
 | DT-10 | Report tool status as 237 successful executions and 3 Docker-unavailable executions, not as 240/240 product acceptance | DECIDED | Honest evidence: implementation and default-input verification are complete, but sandbox execution and owner product sign-off remain outstanding. |
 
+---
+
+## Experience 2.0: Complete Product, UX/UI Redesign & AI Agent Transformation
+
+| # | Decision | Status | Rationale |
+|---|----------|--------|-----------|
+| EX2-1 | New three-color visual identity: Pure White 60%, Baby Blue 30%, Orange 10% | DECIDED | Owner directive. Replaces legacy sage/terracotta/paper palette. Pure white backgrounds, baby-blue for navigation/sidebar (30%), orange for primary CTAs and highlights (10%). |
+| EX2-2 | Primary buttons: Ink background (#17324D) with white text — WCAG AA 12.6:1 contrast | DECIDED | Owner complained about unreadable blue buttons. Ink provides professional dark contrast, baby-blue reserved for secondary surfaces/focus rings, orange for accents. |
+| EX2-3 | Design system via CSS variables + Tailwind 4 | DECIDED | Native browser support, no build step for tokens, works with Tailwind 4's `@theme` directive. Single source of truth in `globals.css` and `MASTER.md`. |
+| EX2-4 | Floating AI Agent with three capability levels (Ask, Navigate, Plan) | DECIDED | Level 1: chat/explain. Level 2: typed navigation actions (client-side routing). Level 3: server-authorized creation actions (study plans, flashcards, quizzes, bookmarks) with confirmation dialogs. |
+| EX2-5 | Agent action architecture: TypeScript types + Pydantic validation + server endpoints | DECIDED | Prevents LLM hallucination, enables validation, authorization, and audit trail. 19 actions defined, 11 navigation (instant), 4 creation (server). |
+| EX2-6 | Voice interaction: Batch mode only (REST endpoints) — honest capability reporting | DECIDED | Real-time WebRTC requires infrastructure not yet built. REST: `/api/voice/transcribe`, `/api/voice/synthesize`, `/api/voice/status`. UI shows "Batch mode only" badge. Provider fallback: Deepgram→Groq (STT), ElevenLabs→Cartesia (TTS). |
+| EX2-7 | Command palette (⌘K) for global quick actions | DECIDED | 8 navigation commands, fuzzy search, keyboard navigation. Accessible from AI panel and globally. |
+| EX2-8 | Landing page redesign: "Learn Smarter. Understand Deeper." hero + honest feature list | DECIDED | No fake testimonials, ratings, or usage stats. Clear value prop, methodology explanation, available-today checklist. |
+| EX2-9 | Onboarding: 5-step progressive, skippable, stores preferences | DECIDED | Language, interests, current level, goals, available time. Each step has Skip. Data personalizes dashboard/catalog. |
+| EX2-10 | Dashboard: Continue Learning card + course grid + quick actions + honest empty states | DECIDED | Populated state shows last course/lesson with progress. Empty state guides to catalog. No fake stats. |
+| EX2-11 | Course catalog: search + filters + URL persistence + table/card responsive views | DECIDED | Debounced search, filters in URL (shareable), table desktop / cards mobile, status badges. |
+| EX2-12 | Course workspace: breadcrumb + metadata grid + Phase 2 honest placeholders | DECIDED | Materials/Learning Activities/Progress tabs show "Coming in Phase 2" not fake functionality. |
+| EX2-13 | Accessibility: WCAG 2.2 AA target — skip links, focus rings, semantic HTML, RTL, reduced motion | DECIDED | All interactive elements have focus rings, skip links on all pages, logical properties for RTL, `prefers-reduced-motion` disables animations. |
+| EX2-14 | Responsive: 390/768/1280/1440 breakpoints, drawer nav mobile, persistent sidebar desktop | DECIDED | Mobile: hamburger→drawer, 1-col grids, full-screen dialogs. Desktop: persistent sidebar, 3-col capped at 1200px. |
+| EX2-15 | TypeScript strict + ESLint zero errors/warnings | DECIDED | All new code passes strict mode. Lint clean. |
+| EX2-16 | Documentation: Reference analysis, design system, UX blueprint, user flows, implementation report, acceptance matrix | DECIDED | 6 new docs in `docs/design/`, `docs/product/`, `docs/implementation/`. |
+
+---
+

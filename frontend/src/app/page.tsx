@@ -11,7 +11,73 @@ import {
   FileTextIcon,
   NotebookIcon,
   SparkIcon,
+  GraduationIcon,
+  BrainIcon,
+  SettingsIcon,
+  UserIcon,
 } from "@/components/Icons";
+
+const FEATURES = [
+  {
+    icon: BrainIcon,
+    title: "Adaptive Learning",
+    description: "Your study record shapes what comes next. Mastery estimates update from real evidence, not guesses.",
+  },
+  {
+    icon: BookIcon,
+    title: "Structured Courses",
+    description: "Organize materials into modules, topics, and objectives. One methodology across every subject.",
+  },
+  {
+    icon: SparkIcon,
+    title: "AI Study Companion",
+    description: "Ask questions, get explanations, generate practice. Grounded in your materials when a provider is configured.",
+  },
+  {
+    icon: SettingsIcon,
+    title: "Unified Workspace",
+    description: "Notes, flashcards, assessments, and progress — connected to the courses they belong to.",
+  },
+  {
+    icon: GraduationIcon,
+    title: "Learning Analytics",
+    description: "See mastery by topic, weak areas, and retention reviews. Evidence confidence shown for every estimate.",
+  },
+  {
+    icon: UserIcon,
+    title: "Your Pace, Your Goals",
+    description: "Set learning goals, build study plans, track weekly progress. The platform adapts to your schedule.",
+  },
+];
+
+const HOW_IT_WORKS = [
+  {
+    step: "01",
+    title: "Add your materials",
+    description: "Upload PDFs, documents, and readings. Files are validated, stored, and processed into structured content.",
+    icon: FileTextIcon,
+  },
+  {
+    step: "02",
+    title: "Study inside a course",
+    description: "Keep notes, flashcard decks, and assessments connected to the course they belong to.",
+    icon: NotebookIcon,
+  },
+  {
+    step: "03",
+    title: "Review recorded evidence",
+    description: "Flashcard reviews and assessment answers update topic mastery with confidence values.",
+    icon: ChartIcon,
+  },
+];
+
+const METHODOLOGY_POINTS = [
+  "Versioned teaching methodology",
+  "No fixed learning-style labels",
+  "Mastery estimates grounded in recorded evidence",
+  "Provider-independent AI integration",
+  "Course materials treated as untrusted source data",
+];
 
 const CURRENT_CAPABILITIES = [
   "Course library organized by academic section",
@@ -61,86 +127,66 @@ export default function LandingPage() {
       </header>
 
       <main id="main-content" className="flex-1">
-        <section className="mx-auto max-w-6xl px-6 py-20 text-center sm:py-24">
-          <Badge tone="neutral" className="mb-6">
+        {/* Hero Section */}
+        <section className="mx-auto max-w-6xl px-6 py-20 text-center sm:py-24 lg:py-32">
+          <Badge tone="baby-blue" className="mb-6 inline-block">
             Academic learning platform
           </Badge>
-          <h1 className="mx-auto max-w-4xl font-editorial text-4xl font-semibold leading-tight md:text-6xl">
-            Your learning deserves more than another AI chat.
+          <h1 className="mx-auto max-w-4xl font-editorial text-4xl font-semibold leading-tight md:text-6xl lg:text-7xl">
+            Learn Smarter. Understand Deeper.
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted">
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">
             AQVERA keeps your courses, source materials, notes, reviews, and assessments in one
             academic workspace. Study evidence shapes your progress record; AI is one capability
             inside that structure, not the product itself.
           </p>
-          <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-            <LinkButton href="/register" size="lg">
+          <div className="mt-10 flex flex-col justify-center gap-4 sm:flex-row">
+            <LinkButton href="/register" size="lg" className="w-full sm:w-auto">
               Start your first course
             </LinkButton>
-            <LinkButton href="/login" variant="secondary" size="lg">
+            <LinkButton href="/login" variant="secondary" size="lg" className="w-full sm:w-auto">
               Sign in
             </LinkButton>
           </div>
-          <p className="mt-4 text-xs text-muted">
+          <p className="mt-6 text-xs text-muted">
             AI answers require a configured provider. The interface reports provider status instead
             of pretending to be live.
           </p>
         </section>
 
-        <section aria-labelledby="how-heading" className="border-y border-border bg-white py-24">
+        {/* How It Works Section */}
+        <section aria-labelledby="how-heading" className="border-y border-border bg-white py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-6">
-            <h2 id="how-heading" className="font-editorial text-2xl font-semibold md:text-3xl">
-              How the workspace fits together
+            <h2 id="how-heading" className="font-editorial text-2xl font-semibold md:text-3xl lg:text-4xl text-center">
+              How AQVERA works
             </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-muted text-center">
               The platform owns the learning structure. Each tool reads and writes the same academic
               record, so work in one place is visible in the others.
             </p>
-            <div className="mt-10 grid gap-8 md:grid-cols-3">
-                <div className="rounded-xl border border-border bg-surface p-6">
-                 <span className="flex h-10 w-10 items-center justify-center rounded-md bg-surface-secondary text-blue-deep">
-                  <FileTextIcon size={20} />
-                </span>
-                <h3 className="mt-4 font-editorial text-lg font-semibold text-ink">
-                  1. Add your materials
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  Upload course documents and readings. Files are validated, stored, and processed
-                  into text the platform can work with.
-                </p>
-              </div>
-                <div className="rounded-xl border border-border bg-surface p-6">
-                 <span className="flex h-10 w-10 items-center justify-center rounded-md bg-surface-secondary text-blue-deep">
-                  <BookIcon size={20} />
-                </span>
-                <h3 className="mt-4 font-editorial text-lg font-semibold text-ink">
-                  2. Study inside a course
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  Keep notes, flashcard decks, and assessments connected to the course they belong
-                  to instead of scattered across tools.
-                </p>
-              </div>
-                <div className="rounded-xl border border-border bg-surface p-6">
-                 <span className="flex h-10 w-10 items-center justify-center rounded-md bg-surface-secondary text-blue-deep">
-                  <ChartIcon size={20} />
-                </span>
-                <h3 className="mt-4 font-editorial text-lg font-semibold text-ink">
-                  3. Review recorded evidence
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  Flashcard reviews and assessment answers update topic mastery estimates, with a
-                  confidence value that reflects how much evidence exists.
-                </p>
-              </div>
+            <div className="mx-auto mt-12 max-w-5xl grid gap-8 md:grid-cols-3">
+              {HOW_IT_WORKS.map((item) => (
+                <article
+                  key={item.title}
+                  className="text-center rounded-xl border border-border bg-surface p-6 sm:p-8 hover:border-baby-blue/50 transition-colors"
+                >
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-baby-blue/50 text-baby-blue-text">
+                    <item.icon size={28} />
+                  </div>
+                  <p className="mt-4 text-sm font-medium text-muted">{item.step}</p>
+                  <h3 className="mt-2 font-editorial text-lg font-semibold text-ink">{item.title}</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-muted">{item.description}</p>
+                </article>
+              ))}
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="method-heading" className="py-24">
+        {/* Methodology Section */}
+        <section aria-labelledby="method-heading" className="py-20 sm:py-24 lg:py-32">
           <div className="mx-auto grid max-w-6xl items-start gap-12 px-6 lg:grid-cols-2 lg:gap-16">
             <div>
-              <h2 id="method-heading" className="font-editorial text-2xl font-semibold md:text-3xl">
+              <h2 id="method-heading" className="font-editorial text-2xl font-semibold md:text-3xl lg:text-4xl">
                 One teaching methodology, whatever the subject
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-muted">
@@ -149,15 +195,9 @@ export default function LandingPage() {
                 the academic record.
               </p>
               <ul className="mt-7 space-y-3.5">
-                {[
-                  "Versioned teaching methodology",
-                  "No fixed learning-style labels",
-                  "Mastery estimates grounded in recorded evidence",
-                  "Provider-independent AI integration",
-                  "Course materials treated as untrusted source data",
-                ].map((item) => (
+                {METHODOLOGY_POINTS.map((item) => (
                   <li key={item} className="flex items-start gap-3 text-sm text-ink">
-                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-light/30 text-blue-deep">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-baby-blue/30 text-baby-blue-text">
                       <CheckIcon size={13} />
                     </span>
                     {item}
@@ -166,7 +206,7 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            <div className="rounded-xl border border-border bg-white p-6">
+            <div className="rounded-xl border border-border bg-white p-6 sm:p-8">
               <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
                 <div>
                   <h3 className="font-editorial text-xl font-semibold text-ink">
@@ -174,7 +214,7 @@ export default function LandingPage() {
                   </h3>
                   <p className="mt-1 text-xs text-muted">Available after you sign in</p>
                 </div>
-                 <span className="flex h-9 w-9 items-center justify-center rounded-md bg-blue-light/25 text-blue-deep">
+                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-baby-blue/25 text-baby-blue-text">
                   <SparkIcon size={18} />
                 </span>
               </div>
@@ -184,9 +224,9 @@ export default function LandingPage() {
                   return (
                     <li
                       key={item.label}
-                      className="flex items-center gap-3 rounded-lg px-2 py-2.5"
+                      className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-surface-secondary transition-colors"
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-secondary text-blue-deep">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-baby-blue/30 text-baby-blue-text">
                         <Icon size={16} />
                       </span>
                       <span className="min-w-0">
@@ -205,7 +245,36 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section aria-labelledby="available-heading" className="border-y border-border bg-white py-24">
+        {/* Features Section */}
+        <section aria-labelledby="features-heading" className="border-y border-border bg-white py-20 sm:py-24">
+          <div className="mx-auto max-w-6xl px-6">
+            <div className="text-center">
+              <h2 id="features-heading" className="font-editorial text-2xl font-semibold md:text-3xl lg:text-4xl">
+                Built for how you actually study
+              </h2>
+              <p className="mt-3 max-w-2xl mx-auto text-sm leading-relaxed text-muted">
+                Every feature serves the learning workflow — no chatbot window dressing.
+              </p>
+            </div>
+            <div className="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map((feature) => (
+                <article
+                  key={feature.title}
+                  className="rounded-xl border border-border bg-surface p-6 sm:p-8 hover:border-baby-blue/50 transition-colors"
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-baby-blue/50 text-baby-blue-text">
+                    <feature.icon size={24} />
+                  </div>
+                  <h3 className="mt-4 font-editorial text-lg font-semibold text-ink">{feature.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{feature.description}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Available Today Section */}
+        <section aria-labelledby="available-heading" className="border-y border-border bg-white py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-6">
             <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
               <div>
@@ -229,7 +298,7 @@ export default function LandingPage() {
                     key={item}
                     className="flex items-start gap-2.5 rounded-lg border border-border bg-surface px-4 py-3 text-sm leading-relaxed text-ink"
                   >
-                    <CheckIcon size={16} className="mt-0.5 shrink-0 text-blue-deep" />
+                    <CheckIcon size={16} className="mt-0.5 shrink-0 text-baby-blue-text" />
                     {item}
                   </li>
                 ))}
@@ -238,20 +307,21 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="px-6 py-24 text-center">
+        {/* Final CTA Section */}
+        <section className="px-6 py-20 sm:py-24 lg:py-32 text-center">
           <div className="mx-auto max-w-2xl">
-            <h2 className="font-editorial text-2xl font-semibold md:text-3xl">
+            <h2 className="font-editorial text-2xl font-semibold md:text-3xl lg:text-4xl">
               Start with one course
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted">
+            <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
               Create an account, add a course, and upload a first document. Notes, reviews, and
               assessments can follow when you are ready.
             </p>
-            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-              <LinkButton href="/register" size="lg">
+            <div className="mt-7 flex flex-col justify-center gap-4 sm:flex-row">
+              <LinkButton href="/register" size="lg" className="w-full sm:w-auto">
                 Create your account
               </LinkButton>
-              <LinkButton href="/login" variant="secondary" size="lg">
+              <LinkButton href="/login" variant="secondary" size="lg" className="w-full sm:w-auto">
                 Sign in instead
               </LinkButton>
             </div>

@@ -167,15 +167,15 @@ function NavLink({
       className={cn(
         "group flex items-center gap-3 rounded-md border-l-2 px-3 py-2.5 text-sm transition-colors",
         active
-          ? "border-blue bg-blue-light/25 font-semibold text-ink"
-          : "border-transparent text-muted hover:bg-surface hover:text-ink"
+          ? "border-orange bg-orange-light font-semibold text-ink"
+          : "border-transparent text-muted hover:bg-white/50 hover:text-ink"
       )}
     >
       <Icon
         size={18}
         className={cn(
           "shrink-0 transition-colors",
-          active ? "text-blue-deep" : "text-muted group-hover:text-ink"
+          active ? "text-orange-deep" : "text-muted group-hover:text-ink"
         )}
       />
       <span className="min-w-0 truncate">{item.label}</span>
@@ -256,8 +256,8 @@ export function DesktopSidebar() {
   const { isAuthenticated, isLoading } = useAuth();
 
   return (
-    <aside className="hidden shrink-0 border-r border-border bg-white md:flex md:w-64 md:flex-col lg:w-72">
-      <div className="flex h-16 shrink-0 items-center border-b border-border px-5">
+    <aside className="hidden shrink-0 border-r border-baby-blue bg-baby-blue md:flex md:w-64 md:flex-col lg:w-72">
+      <div className="flex h-16 shrink-0 items-center border-b border-baby-blue-deep px-5 bg-baby-blue/50">
         <Link
           href={isAuthenticated ? "/dashboard" : "/"}
           className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
@@ -275,7 +275,7 @@ export function DesktopSidebar() {
 
         <NavSections pathname={pathname} />
 
-        <div className="mt-6 space-y-0.5 border-t border-border pt-4">
+        <div className="mt-6 space-y-0.5 border-t border-baby-blue-deep pt-4">
           <NavLink
             item={{ href: "/settings", label: "Settings", icon: SettingsIcon }}
             pathname={pathname}
@@ -283,7 +283,7 @@ export function DesktopSidebar() {
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-border p-3">
+      <div className="shrink-0 border-t border-baby-blue-deep p-3 bg-baby-blue/30">
         {isAuthenticated ? (
           <div className="flex items-center justify-between gap-2">
             <UserSummary compact />
@@ -518,9 +518,9 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
         aria-modal="true"
         aria-label="Application navigation"
         tabIndex={-1}
-        className="absolute inset-y-0 left-0 flex w-[85%] max-w-xs flex-col border-r border-border bg-white shadow-xl focus:outline-none"
+        className="absolute inset-y-0 left-0 flex w-[85%] max-w-xs flex-col border-r border-baby-blue-deep bg-baby-blue shadow-xl focus:outline-none"
       >
-        <div className="flex h-16 items-center justify-between border-b border-border px-4">
+        <div className="flex h-16 items-center justify-between border-b border-baby-blue-deep px-4 bg-baby-blue/50">
           <Link
             href={isAuthenticated ? "/dashboard" : "/"}
             onClick={onClose}
@@ -545,7 +545,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
             </div>
           ) : null}
           <NavSections pathname={pathname} onNavigate={onClose} />
-          <div className="mt-6 space-y-0.5 border-t border-border pt-4">
+          <div className="mt-6 space-y-0.5 border-t border-baby-blue-deep pt-4">
             <NavLink
               item={{ href: "/settings", label: "Settings", icon: SettingsIcon }}
               pathname={pathname}
@@ -554,7 +554,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-border p-3">
+        <div className="shrink-0 border-t border-baby-blue-deep p-3 bg-baby-blue/30">
           {isAuthenticated ? (
             <div className="flex items-center justify-between gap-2">
               <UserSummary compact />

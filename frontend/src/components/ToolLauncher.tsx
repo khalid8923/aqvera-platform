@@ -14,16 +14,21 @@ import { cn } from "@/lib/cn";
 import {
   ArrowLeftIcon,
   AtomIcon,
+  BriefcaseIcon,
   CalculatorIcon,
   ChartIcon,
   ChevronRightIcon,
   CodeIcon,
+  CoinsIcon,
   DnaIcon,
   FlaskIcon,
+  GlobeIcon,
+  LanguagesIcon,
   SearchIcon,
   SparkIcon,
   type IconProps,
 } from "@/components/Icons";
+import { ToolVisualization, type VizSpec } from "@/components/ToolVisualization";
 import type {
   Conversation,
   ToolCapability,
@@ -76,6 +81,30 @@ const DOMAIN_META: Record<
     icon: DnaIcon,
     tile: "bg-blue-light/30 text-blue-text",
     text: "text-blue-text",
+  },
+  engineering: {
+    label: "Engineering & Applied Technology",
+    icon: BriefcaseIcon,
+    tile: "bg-surface-secondary text-ink",
+    text: "text-ink",
+  },
+  economics: {
+    label: "Economics, Business & Finance",
+    icon: CoinsIcon,
+    tile: "bg-orange-light/70 text-orange-deep",
+    text: "text-orange-deep",
+  },
+  earth_sciences: {
+    label: "Earth & Environmental Sciences",
+    icon: GlobeIcon,
+    tile: "bg-green-light/60 text-green-deep",
+    text: "text-green-deep",
+  },
+  linguistics: {
+    label: "Linguistics & Language Sciences",
+    icon: LanguagesIcon,
+    tile: "bg-purple-light/60 text-purple-deep",
+    text: "text-purple-deep",
   },
 };
 
@@ -333,6 +362,12 @@ export function ToolResultView({ result }: { result: ToolExecuteResponse }) {
                 <li key={`${index}-${warning}`}>{warning}</li>
               ))}
             </ul>
+          </div>
+        ) : null}
+
+        {result.visualization_data ? (
+          <div className="mt-4">
+            <ToolVisualization spec={result.visualization_data as unknown as VizSpec} />
           </div>
         ) : null}
       </div>
@@ -1008,7 +1043,7 @@ export function ToolLauncher({
       open={open}
       onClose={onClose}
       title="Academic tools"
-      description="Search 240 deterministic calculators across programming, statistics, mathematics, physics, chemistry, and biology. Tools show formulas, units, and assumptions; code-execution tools stay unavailable until an approved Docker sandbox is running."
+      description="Search 320 deterministic calculators across programming, statistics, mathematics, physics, chemistry, biology, engineering, economics, earth sciences, and linguistics. Tools show formulas, units, and assumptions; code-execution tools stay unavailable until an approved Docker sandbox is running."
       size="xl"
     >
       <ToolBrowser conversationId={conversationId} onExecuted={onExecuted} />
@@ -1075,7 +1110,39 @@ export function ToolResultsPanel({
               </span>
             </div>
             {item.output?.summary ? (
-              <p className="mt-1.5 text-sm leading-relaxed text-ink">{item.output.summary}</p>
+              <>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink">{item.output.summary}</p>
+                {item.output.formula ? (
+                  <p className="mt-2 overflow-x-auto rounded-md border border-border bg-surface-secondary px-3 py-2 font-mono text-xs leading-relaxed text-ink">
+                    {item.output.formula}
+                  </p>
+                ) : null}
+                {item.output.assumptions && item.output.assumptions.length > 0 ? (
+                  <div className="mt-2 rounded-md bg-surface-secondary p-2">
+                    <h4 className="text-xs font-semibold text-ink">Assumptions</h4>
+                    <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted">
+                      {item.output.assumptions.map((assumption, index) => (
+                        <li key={`${index}-${assumption}`}>{assumption}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {item.output.warnings && item.output.warnings.length > 0 ? (
+                  <div className="mt-2 rounded-md border border-orange/40 bg-orange-light/50 p-2">
+                    <h4 className="text-xs font-semibold text-orange-deep">Limitations</h4>
+                    <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-ink">
+                      {item.output.warnings.map((warning, index) => (
+                        <li key={`${index}-${warning}`}>{warning}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {item.visualization_data ? (
+                  <div className="mt-2">
+                    <ToolVisualization spec={item.visualization_data as unknown as VizSpec} />
+                  </div>
+                ) : null}
+              </>
             ) : item.error_message ? (
               <p className="mt-1.5 text-sm leading-relaxed text-orange-deep">{item.error_message}</p>
             ) : null}

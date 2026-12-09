@@ -22,7 +22,7 @@ export function EmptyState({
       )}
     >
       {icon ? (
-        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-surface-secondary text-blue-deep">
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-baby-blue/50 text-baby-blue-text">
           {icon}
         </div>
       ) : null}

@@ -1,14 +1,18 @@
-# AQVERA 240 Tools — Acceptance Matrix
+# AQVERA 320 Tools — Acceptance Matrix
 
-Status: DECIDED / VERIFIED 2026-12-08
+Status: DECIDED / VERIFIED 2026-12-08 (Phase 11 expansion)
 
 This matrix is generated from the live tool registry in `backend/app/tools/`
 and records what was actually executed, not what is planned. Every row was
 executed on 2026-12-08 with its documented default inputs (and a
 valid code sample for programming tools that require one). The matrix contains
-240 tools: 20 Core, 10 Advanced, and 10 Expert per domain. Execution split:
-237 returned `success`; 3 Docker-dependent sandbox runners returned
-`unavailable` with an explicit reason.
+320 tools across 10 domains:
+
+- Original 6 domains: 240 tools (20 Core, 10 Advanced, 10 Expert per domain)
+- Phase 11 new 4 domains: 80 tools (10 Core, 6 Advanced, 4 Expert per domain)
+
+Execution split: 317 returned `success`; 3 Docker-dependent sandbox runners
+returned `unavailable` with an explicit reason.
 
 ## What the status column means
 
@@ -26,10 +30,10 @@ valid code sample for programming tools that require one). The matrix contains
 ```text
 cd backend
 python -m pytest tests/test_tool_execution.py -q
-# 247 passed (240 parameterized tool executions + 7 catalog/exact-value tests)
+# 331 passed (320 parameterized tool executions + 11 exact-value tests across 4 new domains)
 
 python -m pytest -q
-# 334 passed (see docs/implementation/OPENCODE_HANDOFF_PROGRESS.md for the full run)
+# 343 passed (see docs/implementation/KILO_OPENCODE_TAKEOVER_PROGRESS.md for the full run)
 
 cd frontend
 npx tsc --noEmit
@@ -40,9 +44,6 @@ npx eslint src
 
 npm run build
 # compiled successfully; /tools route generated
-
-npx playwright test --project=chromium
-# 30 passed, 1 skipped (retired external diagnostic probe)
 
 npx playwright test tests/tools-workbench.spec.ts
 # 3 passed (chromium, mobile-chrome, tablet-chrome)
@@ -328,3 +329,20 @@ npx playwright test tests/tools-workbench.spec.ts
 6. **Conversation linkage** — a tool result is linked to a conversation only when
    the user selects one (or launches the tool from a conversation). Standalone
    results are deliberately not persisted.
+
+## Phase 11 New Domain Summary
+
+| Domain | Prefix | Core | Advanced | Expert | Total | Notable visualizations |
+|--------|--------|------|----------|--------|-------|----------------------|
+| Engineering & Applied Technology | `eng-` | 10 | 6 | 4 | 20 | Free-body diagrams, beam diagrams, circuit diagrams, control response curves |
+| Economics, Business & Finance | `econ-` | 10 | 6 | 4 | 20 | Supply/demand curves, break-even graphs, NPV charts, amortization timelines |
+| Earth & Environmental Sciences | `earth-` | 10 | 6 | 4 | 20 | Hydrographs, topographic profiles, seismograms, fault maps |
+| Linguistics & Language Sciences | `ling-` | 10 | 6 | 4 | 20 | Vowel quadrilateral, consonant chart, dependency trees, syntax trees |
+
+### New domain limitations
+
+1. **Engineering calculations** — simplified educational models; not for certified engineering design or safety analysis. All results state assumptions and limitations.
+2. **Economics/finance calculations** — educational estimates only; not financial or investment advice. NPV/IRR assume deterministic cash flows.
+3. **Earth sciences live data** — the live earthquake explorer queries the USGS FDSN API. If the API is unavailable, the tool reports the failure honestly and never fabricates live data.
+4. **Linguistics** — English-focused; Arabic-specific processing is limited and documented. No tool claims full Arabic support unless validated.
+

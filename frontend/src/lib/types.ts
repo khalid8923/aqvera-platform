@@ -197,7 +197,7 @@ export interface CourseProgress {
 }
 
 /* ============================================================
-   Specialized educational tools (six academic domains)
+   Specialized educational tools (ten academic domains)
    ============================================================ */
 
 export type ToolDomain =
@@ -206,7 +206,11 @@ export type ToolDomain =
   | "mathematics"
   | "physics"
   | "chemistry"
-  | "biology";
+  | "biology"
+  | "engineering"
+  | "economics"
+  | "earth_sciences"
+  | "linguistics";
 
 export type ToolLevel = "core" | "advanced" | "expert";
 
