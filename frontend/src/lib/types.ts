@@ -147,6 +147,19 @@ export interface Topic {
   title: string;
   description: string | null;
   order_index: number;
+  module_id?: number | null;
+}
+
+export interface Module {
+  id: number;
+  course_id: number;
+  title: string;
+  description: string | null;
+  order_index: number;
+  estimated_hours: number | null;
+  created_at: string;
+  updated_at: string;
+  topics?: Topic[];
 }
 
 export interface Lesson {

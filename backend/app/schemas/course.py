@@ -1,6 +1,7 @@
 from pydantic import BaseModel, EmailStr
 from typing import Optional, List
 from datetime import datetime
+from app.schemas.study import TopicRead
 
 
 class UserCreate(BaseModel):
@@ -189,3 +190,40 @@ class Token(BaseModel):
 
 class ErrorResponse(BaseModel):
     detail: str
+
+
+# --- Modules ---
+
+class ModuleBase(BaseModel):
+    title: str
+    description: Optional[str] = None
+    order_index: Optional[int] = 0
+    estimated_hours: Optional[float] = None
+
+
+class ModuleCreate(ModuleBase):
+    pass
+
+
+class ModuleUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    order_index: Optional[int] = None
+    estimated_hours: Optional[float] = None
+
+
+class ModuleRead(ModuleBase):
+    id: int
+    course_id: int
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class ModuleWithTopics(ModuleRead):
+    topics: List[TopicRead] = []
+
+    class Config:
+        from_attributes = True

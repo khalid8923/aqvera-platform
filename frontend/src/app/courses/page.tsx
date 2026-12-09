@@ -347,104 +347,106 @@ function CoursesContent() {
               Showing {filteredCourses.length} of {courses.length}{" "}
               {courses.length === 1 ? "course" : "courses"}
             </p>
-            <ul className="overflow-hidden rounded-xl border border-border bg-white">
+            <div className="grid gap-4 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
               {filteredCourses.map((course) => {
                 const section = getSectionByDomain(course.subject_domain ?? "");
                 return (
-                  <li
+                  <article
                     key={course.id}
-                    className="flex flex-col gap-4 border-b border-border p-5 last:border-b-0 sm:flex-row sm:items-center"
+                    className="rounded-xl border border-border bg-white p-5 hover:border-baby-blue/50 hover:shadow-sm transition-all duration-200"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-editorial text-lg font-semibold text-ink">
-                          <Link
-                            href={`/courses/${course.id}`}
-                            className="underline-offset-4 hover:text-ink hover:underline"
-                          >
-                            {course.title}
-                          </Link>
-                        </h2>
-                        {course.is_archived ? <Badge tone="warm">Archived</Badge> : null}
+                    <div className="flex flex-col gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-start gap-2">
+                          <h2 className="font-editorial text-lg font-semibold text-ink min-w-0 flex-1">
+                            <Link
+                              href={`/courses/${course.id}`}
+                              className="underline-offset-4 hover:text-ink hover:underline truncate block"
+                            >
+                              {course.title}
+                            </Link>
+                          </h2>
+                          {course.is_archived ? <Badge tone="warm">Archived</Badge> : null}
+                        </div>
+                        <p className="mt-1 text-xs text-muted">
+                          {[
+                            course.course_code,
+                            section?.label ?? course.subject_domain,
+                            course.semester,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ") || "No course details yet"}
+                        </p>
+                        {course.description ? (
+                          <p className="mt-2 line-clamp-2 text-sm text-muted">{course.description}</p>
+                        ) : null}
+                        <p className="mt-2 text-xs text-muted">
+                          Updated {formatDate(course.updated_at)}
+                        </p>
                       </div>
-                      <p className="mt-1 text-xs text-muted">
-                        {[
-                          course.course_code,
-                          section?.label ?? course.subject_domain,
-                          course.semester,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "No course details yet"}
-                      </p>
-                      {course.description ? (
-                        <p className="mt-2 line-clamp-1 text-sm text-muted">{course.description}</p>
-                      ) : null}
-                      <p className="mt-2 text-xs text-muted">
-                        Updated {formatDate(course.updated_at)}
-                      </p>
-                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        href={`/courses/${course.id}`}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium text-ink transition-colors hover:bg-surface"
-                      >
-                        Open
-                        <ArrowRightIcon size={14} />
-                      </Link>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setEditing(course)}
-                        aria-label={`Edit ${course.title}`}
-                      >
-                        <EditIcon size={15} />
-                        Edit
-                      </Button>
-                      {!course.is_archived ? (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => void handlePublish(course)}
-                            loading={publishing === course.id}
-                          >
-                            {course.is_published ? (
-                              <>
-                                <LockIcon size={15} />
-                                Unpublish
-                              </>
-                            ) : (
-                              <>
-                                <LockIcon size={15} fill="white" />
-                                Publish
-                              </>
-                            )}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => void handleArchive(course)}
-                            loading={busyId === course.id}
-                          >
-                            Archive
-                          </Button>
-                        </>
-                      ) : null}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setDeleting(course)}
-                        aria-label={`Delete ${course.title}`}
-                      >
-                        <TrashIcon size={15} />
-                        Delete
-                      </Button>
+                      <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-border">
+                        <Link
+                          href={`/courses/${course.id}`}
+                          className="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium text-ink transition-colors hover:bg-surface"
+                        >
+                          Open
+                          <ArrowRightIcon size={14} />
+                        </Link>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setEditing(course)}
+                          aria-label={`Edit ${course.title}`}
+                        >
+                          <EditIcon size={15} />
+                          <span className="hidden sm:inline">Edit</span>
+                        </Button>
+                        {!course.is_archived ? (
+                          <>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => void handlePublish(course)}
+                              loading={publishing === course.id}
+                            >
+                              {course.is_published ? (
+                                <>
+                                  <LockIcon size={15} />
+                                  <span className="hidden sm:inline">Unpublish</span>
+                                </>
+                              ) : (
+                                <>
+                                  <LockIcon size={15} fill="white" />
+                                  <span className="hidden sm:inline">Publish</span>
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => void handleArchive(course)}
+                              loading={busyId === course.id}
+                            >
+                              <span className="hidden sm:inline">Archive</span>
+                            </Button>
+                          </>
+                        ) : null}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDeleting(course)}
+                          aria-label={`Delete ${course.title}`}
+                        >
+                          <TrashIcon size={15} />
+                          <span className="hidden sm:inline">Delete</span>
+                        </Button>
+                      </div>
                     </div>
-                  </li>
+                  </article>
                 );
               })}
-            </ul>
+            </div>
           </>
         )}
 

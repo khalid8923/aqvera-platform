@@ -593,7 +593,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
                 className={cn(
                   "flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue",
                   mode === item.mode
-                    ? "bg-orange text-white border-orange"
+                    ? "bg-orange text-ink border-orange"
                     : "bg-white border-border text-ink hover:bg-surface-secondary hover:border-border/40",
                 )}
               >

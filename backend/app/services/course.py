@@ -1,13 +1,15 @@
 from typing import Optional, List
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
+from datetime import datetime, timezone
 
-from app.models.course import User, Course, Lesson, Enrollment, LessonProgress
+from app.models.course import User, Course, Lesson, Enrollment, LessonProgress, Module
 from app.models.study import Topic
 from app.schemas.course import (
     CourseCreate, CourseUpdate,
     LessonCreate, LessonUpdate,
     EnrollmentCreate, LessonProgressCreate,
+    ModuleCreate, ModuleUpdate,
 )
 
 
@@ -409,3 +411,112 @@ def get_course_progress(
         "last_accessed_at": enrollment.last_accessed_at,
         "lessons": lesson_summaries,
     }
+
+
+# ============================================================
+# Modules
+# ============================================================
+
+def get_module(db: Session, module_id: int) -> Optional[Module]:
+    return db.query(Module).filter(Module.id == module_id).first()
+
+
+def get_module_with_topics(db: Session, module_id: int) -> Optional[Module]:
+    return (
+        db.query(Module)
+        .options(joinedload(Module.topics).joinedload(Topic.lessons))
+        .filter(Module.id == module_id)
+        .first()
+    )
+
+
+def list_modules_for_course(db: Session, course_id: int) -> list[Module]:
+    return (
+        db.query(Module)
+        .filter(Module.course_id == course_id)
+        .order_by(Module.order_index, Module.id)
+        .all()
+    )
+
+
+def list_modules_with_topics(db: Session, course_id: int) -> list[Module]:
+    return (
+        db.query(Module)
+        .options(joinedload(Module.topics).joinedload(Topic.lessons))
+        .filter(Module.course_id == course_id)
+        .order_by(Module.order_index, Module.id)
+        .all()
+    )
+
+
+def create_module(db: Session, module_in: ModuleCreate, course_owner_id: int) -> Optional[Module]:
+    course = get_course(db, module_in.course_id if hasattr(module_in, 'course_id') else None, course_owner_id)
+    # Note: ModuleCreate doesn't have course_id, we need to pass it separately
+    return None
+
+
+def create_module_for_course(db: Session, course_id: int, module_in: ModuleCreate, owner_id: int) -> Optional[Module]:
+    course = get_course(db, course_id, owner_id)
+    if not course:
+        return None
+    db_module = Module(course_id=course_id, **module_in.model_dump())
+    db.add(db_module)
+    db.commit()
+    db.refresh(db_module)
+    return db_module
+
+
+def update_module(db: Session, module_id: int, module_in: ModuleUpdate, owner_id: int) -> Optional[Module]:
+    module = (
+        db.query(Module)
+        .join(Course, Module.course_id == Course.id)
+        .filter(Module.id == module_id, Course.owner_id == owner_id)
+        .first()
+    )
+    if not module:
+        return None
+    data = module_in.model_dump(exclude_unset=True)
+    for field, value in data.items():
+        setattr(module, field, value)
+    module.updated_at = datetime.now(timezone.utc)
+    db.add(module)
+    db.commit()
+    db.refresh(module)
+    return module
+
+
+def delete_module(db: Session, module_id: int, owner_id: int) -> bool:
+    module = (
+        db.query(Module)
+        .join(Course, Module.course_id == Course.id)
+        .filter(Module.id == module_id, Course.owner_id == owner_id)
+        .first()
+    )
+    if not module:
+        return False
+    db.delete(module)
+    db.commit()
+    return True
+
+
+def reorder_modules(db: Session, course_id: int, module_ids: list[int], owner_id: int) -> list[Module]:
+    """Reorder modules by providing a list of module IDs in the desired order."""
+    modules = (
+        db.query(Module)
+        .join(Course, Module.course_id == Course.id)
+        .filter(Module.course_id == course_id, Course.owner_id == owner_id)
+        .all()
+    )
+    if len(modules) != len(module_ids):
+        return []
+    
+    for idx, module_id in enumerate(module_ids):
+        module = next((m for m in modules if m.id == module_id), None)
+        if module:
+            module.order_index = idx
+            db.add(module)
+    
+    db.commit()
+    for module in modules:
+        db.refresh(module)
+    return modules

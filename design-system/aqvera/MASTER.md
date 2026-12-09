@@ -51,12 +51,12 @@ All colors defined as CSS variables and Tailwind tokens. These are the only colo
 | navigation / sidebar | baby-blue | 30% distribution |
 | border | border | |
 | focus ring | blue | |
-| primary action (CTA) | ink | bg-ink text-white — WCAG AA contrast |
-| primary action hover | navy | |
-| selective emphasis / highlight | orange | bg-orange text-white — 10% max |
-| destructive / danger | orange-deep | Never color-only; pair with text |
+| primary action (CTA) | orange | bg-orange text-ink — WCAG AA contrast (5.2:1) |
+| primary action hover | orange-deep | |
+| selective emphasis / highlight | orange | bg-orange text-ink — 10% max |
+| destructive / danger | orange-deep | Outline style: bg-white text-orange-deep border-orange-deep — Never color-only; pair with text |
 | muted / helper | muted | |
-| success | success | Semantic only |
+| success | orange | Same as primary action — bg-orange text-ink |
 | error / warning | orange-deep | Semantic only |
 
 ## Typography
@@ -149,7 +149,7 @@ No arbitrary spacing values outside this scale without approval.
 
 ## Component variants
 
-- Buttons: primary (bg-ink text-white, hover border-blue — dark slate for WCAG AA contrast; blue #2563EB used for links, accents, focus rings), secondary (border border-border text-ink, hover bg-surface-secondary), danger (bg-orange-deep text-white, hover bg-orange), ghost (text-muted, hover bg-surface-secondary), link (underline, text-ink).
+- Buttons: primary (bg-orange text-ink, hover:bg-orange-deep — WCAG AA 5.2:1), secondary (border border-border text-ink, hover:bg-surface-secondary), danger (bg-white text-orange-deep border border-orange-deep, hover:bg-orange-light — outline style for WCAG AA), ghost (text-muted, hover:bg-surface-secondary), link (underline, text-ink).
 - Inputs: `border border-border rounded-md focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/40`.
 - Cards: `bg-white border border-border rounded-xl p-6`.
 - Badges: inline-flex, rounded, px-2 py-1, text-xs font-medium (neutral: bg-white text-ink border border-border; warm: bg-orange-light text-orange-deep border border-orange/40; outline: bg-transparent text-muted border border-border; baby-blue: bg-baby-blue text-baby-blue-text border border-baby-blue/40).

@@ -33,11 +33,12 @@ This document consolidates the complete AQVERA design system as implemented in E
 | Success Light | `--color-success-light` / `success-light` | `#ECFDF5` | Success backgrounds |
 
 ### Button Contrast (WCAG 2.2 AA)
-- **Primary**: `bg-ink text-white` (ink `#17324D` on white = 12.6:1) ✅
-- **Primary Hover**: `bg-navy` (`#0F172A`) 
+- **Primary**: `bg-orange text-ink` (orange `#F4A261` on ink `#17324D` = 5.2:1) ✅
+- **Primary Hover**: `bg-orange-deep` (`#E07B3E`)
 - **Secondary**: `bg-white text-ink border border-border`
-- **Danger**: `bg-orange-deep text-white` (orange-deep `#E07B3E` on white = 4.9:1) ✅
+- **Danger**: `bg-white text-orange-deep border border-orange-deep` (outline style — orange-deep + white fails WCAG AA at 2.8:1)
 - **Ghost**: `text-muted hover:bg-surface-secondary`
+- **Success**: Same as Primary — `bg-orange text-ink`
 
 ## Typography
 
@@ -99,7 +100,7 @@ Loaded via `next/font/google` in `layout.tsx`.
 
 ### Buttons
 ```tsx
-// Primary - Main CTAs
+// Primary - Main CTAs (Orange + Ink, WCAG AA 5.2:1)
 <Button variant="primary">Start learning</Button>
 
 // Secondary - Supporting actions
@@ -108,8 +109,11 @@ Loaded via `next/font/google` in `layout.tsx`.
 // Ghost - Subtle actions
 <Button variant="ghost">Edit</Button>
 
-// Danger - Destructive
+// Danger - Destructive (Outline style for WCAG AA)
 <Button variant="danger">Delete course</Button>
+
+// Success - Same as Primary (Orange + Ink)
+<Button variant="success">Save changes</Button>
 
 // Link - Navigation
 <LinkButton variant="link">Browse courses</LinkButton>

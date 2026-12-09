@@ -123,3 +123,24 @@ class LessonProgress(Base):
     )
 
     enrollment: Mapped["Enrollment"] = relationship("Enrollment", back_populates="progress")
+
+
+class Module(Base):
+    """A module (week/unit) grouping topics within a course."""
+
+    __tablename__ = "modules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    course_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("courses.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    order_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    estimated_hours: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+
+    created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+    course = relationship("Course")
+    topics = relationship("Topic", back_populates="module", cascade="all, delete-orphan", order_by="Topic.order_index")

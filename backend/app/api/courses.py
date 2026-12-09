@@ -9,6 +9,7 @@ from app.schemas.course import (
     EnrollmentCreate, EnrollmentRead,
     LessonProgressCreate, LessonProgressRead,
     CourseProgressRead,
+    ModuleCreate, ModuleUpdate, ModuleRead, ModuleWithTopics,
 )
 from app.services import course as course_service
 
@@ -265,6 +266,99 @@ def delete_lesson(
     if not success:
         raise HTTPException(status_code=404, detail="Lesson not found")
     return None
+
+
+# ============================================================
+# Modules (course structure)
+# ============================================================
+
+@router.get("/{course_id}/modules", response_model=List[ModuleRead])
+def list_modules(
+    course_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    course = course_service.get_course_for_content(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return course_service.list_modules_for_course(db, course_id)
+
+
+@router.get("/{course_id}/modules/with-topics", response_model=List[ModuleWithTopics])
+def list_modules_with_topics(
+    course_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    course = course_service.get_course_for_content(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return course_service.list_modules_with_topics(db, course_id)
+
+
+@router.post("/{course_id}/modules", response_model=ModuleRead, status_code=status.HTTP_201_CREATED)
+def create_module(
+    course_id: int,
+    module_in: ModuleCreate,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    course = course_service.get_course(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    module = course_service.create_module_for_course(db, course_id, module_in, current_user.id)
+    if not module:
+        raise HTTPException(status_code=422, detail="Could not create module")
+    return module
+
+
+@router.patch("/{course_id}/modules/{module_id}", response_model=ModuleRead)
+def update_module(
+    course_id: int,
+    module_id: int,
+    module_in: ModuleUpdate,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    course = course_service.get_course(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    module = course_service.update_module(db, module_id, module_in, current_user.id)
+    if not module:
+        raise HTTPException(status_code=404, detail="Module not found")
+    return module
+
+
+@router.delete("/{course_id}/modules/{module_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_module(
+    course_id: int,
+    module_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    course = course_service.get_course(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    success = course_service.delete_module(db, module_id, current_user.id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Module not found")
+    return None
+
+
+@router.post("/{course_id}/modules/reorder", response_model=List[ModuleRead])
+def reorder_modules(
+    course_id: int,
+    module_ids: List[int],
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    course = course_service.get_course(db, course_id, current_user.id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    modules = course_service.reorder_modules(db, course_id, module_ids, current_user.id)
+    if not modules:
+        raise HTTPException(status_code=422, detail="Could not reorder modules")
+    return modules
 
 
 # ============================================================
