@@ -57,6 +57,18 @@ media/
 private/
 *_private.txt
 
+# --- Release backup directory (contains user data + DB backups) ---
+backend/.release-backup-20261205-2350/
+*.release-backup-*/
+*.db.bak
+*.sqlite.bak
+
+# --- Root-level database files ---
+aqvera.db
+*.db
+*.sqlite
+*.sqlite3
+
 # --- Logs ---
 *.log
 logs/
