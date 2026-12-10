@@ -236,15 +236,18 @@ async def _retrieve_with_hybrid(
         filtered: list[RetrievedChunk] = []
         for chunk in scored:
             skip = False
-            for sim_vec, _ in seen:
-                if sim_vec is not None:
-                    sim = _cosine(chunk.embedding or [], sim_vec)  # type: ignore[arg-type]
+            emb = chunk.chunk.embedding
+            emb_key = tuple(emb[:min(768, len(emb))]) if emb else None
+            for sim_vec in seen:
+                if sim_vec is not None and emb_key is not None:
+                    sim = _cosine(list(emb_key), list(sim_vec))
                     if sim is not None and sim >= 0.8:
                         skip = True
                         break
             if not skip:
                 filtered.append(chunk)
-                seen.add((chunk.embedding or [])[:min(768, len(chunk.embedding or []))] if chunk.embedding else None)  # type: ignore[arg-type]
+                if emb_key is not None:
+                    seen.add(emb_key)
         return RetrievalResult(
             chunks=filtered[:top_k],
             method="hybrid",
