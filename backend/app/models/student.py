@@ -252,6 +252,7 @@ class AdaptiveSession(Base):
     diagnosis_explanation: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     adaptation_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     max_adaptations: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    mode: Mapped[str] = mapped_column(String(32), default="standard", nullable=False)
     completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     completed_at: Mapped[Optional[DateTime]] = mapped_column(DateTime(timezone=True), nullable=True)
     session_data: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)

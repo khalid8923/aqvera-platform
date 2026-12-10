@@ -135,19 +135,33 @@ def start_adaptive_session(
                 ),
             )
 
-    session.session_data = {
-        "mode": mode,
-        "lesson_title": lesson.title if lesson else None,
-        "topic_title": topic.title if topic else None,
-    }
+    session = AdaptiveSession(
+        user_id=user.id,
+        course_id=request.course_id,
+        lesson_id=lesson.id if lesson else None,
+        topic_id=topic.id if topic else None,
+        current_phase=AdaptiveSessionPhase.UNDERSTAND,
+        adaptation_count=0,
+        max_adaptations=3,
+        completed=False,
+        mode=mode,
+    )
     db.add(session)
     db.commit()
     db.refresh(session)
 
+    context_parts = [f"Starting adaptive learning for course: {course.title}"]
+    if lesson:
+        context_parts.append(f"Lesson: {lesson.title}")
+    if topic:
+        context_parts.append(f"Topic: {topic.title}")
+    context_parts.append(f"Mode: {mode}.")
+
     return AdaptiveStartResponse(
         session_id=session.id,
         phase=session.current_phase,
-        message=". ".join(context_parts) + ". The adaptive loop will guide you through understand, teach, test, diagnose, adapt, and track.",
+        mode=mode,
+        message=". ".join(context_parts) + " The adaptive loop will guide you through understand, teach, test, diagnose, adapt, and track.",
     )
 
 
@@ -484,7 +498,6 @@ def _record_attempt_for_mastery(
 
     return True
 
-
 def _build_adapted_explanation(
     db: Session,
     user: User,
@@ -492,48 +505,106 @@ def _build_adapted_explanation(
     question: Optional[ComprehensionQuestion],
     diagnosis: DiagnosisResult,
 ) -> Optional[str]:
-    """Build an adapted explanation based on the diagnosed issue type."""
+    """Build an adapted explanation based on the diagnosed issue type and session mode.
+
+    Standard mode: concise, direct explanations using templates.
+    Pro Max mode: deeper, step-by-step explanations with more analysis.
+    """
     if not question:
         return None
 
-    issue_type = diagnosis.issue_type
+    mode = getattr(session, "mode", "standard") or "standard"
+    is_pro_max = mode == "pro_max"
+
     base_text = question.question_text
 
     if issue_type == AdaptiveIssueType.CORRECT_UNDERSTANDING:
+        if is_pro_max:
+            return (
+                f"Correct! You understand '{base_text}'. "
+                "This indicates solid mastery of the concept. "
+                "Here's a deeper look: the concept builds on the foundation you've just demonstrated "
+                "and connects to related topics in this course. "
+                "Would you like to try a slightly more challenging question to extend your mastery?"
+            )
         return (
             f"Correct! You understand '{base_text}'. "
             "Here's a deeper look: the concept builds on the foundation you've just demonstrated. "
             "Would you like to try a slightly more challenging question?"
         )
     if issue_type == AdaptiveIssueType.PARTIAL_UNDERSTANDING:
+        if is_pro_max:
+            return (
+                f"You're on the right track with '{base_text}', but there's a missing piece. "
+                f"{diagnosis.recommended_action} "
+                "Let me clarify the part you're missing by breaking it down into its core components."
+            )
         return (
             f"You're on the right track with '{base_text}', but there's a missing piece. "
             f"{diagnosis.recommended_action} Let me clarify the part you're missing."
         )
     if issue_type == AdaptiveIssueType.CONCEPTUAL_MISUNDERSTANDING:
+        if is_pro_max:
+            return (
+                f"Let me explain '{base_text}' more simply. "
+                "Think of it this way: the concept has several interconnected parts. "
+                f"{diagnosis.recommended_action} "
+                "The key idea is to build from what you already know, then layer the new material on top."
+            )
         return (
             f"Let me explain '{base_text}' more simply. Think of it this way: "
             f"{diagnosis.recommended_action} The key idea is to build from what you already know."
         )
     if issue_type == AdaptiveIssueType.INCORRECT_FORMULA:
+        if is_pro_max:
+            return (
+                f"Let's break down the formula for '{base_text}'. "
+                f"{diagnosis.recommended_action} "
+                "Each variable represents a specific quantity in the problem, and understanding "
+                "what each one means is as important as knowing the formula itself."
+            )
         return (
             f"Let's break down the formula for '{base_text}'. "
             f"{diagnosis.recommended_action} Each variable represents a specific quantity in the problem."
         )
     if issue_type == AdaptiveIssueType.INCORRECT_PROCEDURE:
+        if is_pro_max:
+            return (
+                f"Here's the correct procedure for '{base_text}', step by step. "
+                f"{diagnosis.recommended_action} "
+                "Follow each step carefully, and verify your work at each stage before moving on."
+            )
         return (
             f"Here's the correct procedure for '{base_text}', step by step. "
             f"{diagnosis.recommended_action} Follow each step carefully."
         )
     if issue_type == AdaptiveIssueType.CALCULATION_MISTAKE:
+        if is_pro_max:
+            return (
+                f"Here's the step-by-step numerical solution for '{base_text}'. "
+                f"{diagnosis.recommended_action} "
+                "Check each calculation carefully, paying attention to units, signs, and rounding."
+            )
         return (
             f"Here's the step-by-step numerical solution for '{base_text}'. "
             f"{diagnosis.recommended_action} Check each calculation carefully."
         )
     if issue_type == AdaptiveIssueType.MISSING_PREREQUISITE:
+        if is_pro_max:
+            return (
+                f"Before tackling '{base_text}', let's review the prerequisite knowledge. "
+                f"{diagnosis.recommended_action} "
+                "Once you're comfortable with the foundation, we'll return to this topic with a clearer understanding."
+            )
         return (
             f"Before tackling '{base_text}', let's review the prerequisite knowledge. "
             f"{diagnosis.recommended_action} Once you're comfortable with the foundation, we'll return to this topic."
+        )
+    if is_pro_max:
+        return (
+            f"Let me review '{base_text}' with you in detail. "
+            f"{diagnosis.recommended_action} "
+            "We'll walk through the concept together, checking understanding at each step."
         )
     return f"Let me review '{base_text}' with you. {diagnosis.recommended_action}"
 
@@ -592,7 +663,8 @@ def generate_comprehension_question(
     """Generate or retrieve a comprehension question for the session.
 
     Prefers existing verified assessment questions for the topic.
-    Falls back to creating a new AI-grounded question (marked as AI-generated).
+    Falls back to creating a lesson-grounded question when a lesson is linked,
+    then to a simple AI-grounded placeholder.
     """
     # Try to find an existing verified assessment question for this topic
     if session.topic_id:
@@ -621,9 +693,37 @@ def generate_comprehension_question(
             db.flush()
             return cq
 
-    # No existing question - create a simple AI-grounded placeholder
-    # The actual AI generation would happen via the tutor endpoint; here we
-    # create a lightweight question based on available context
+    # If a lesson is linked, ground the question in its content
+    if session.lesson_id:
+        lesson = db.query(Lesson).filter(Lesson.id == session.lesson_id).first()
+        if lesson and lesson.content:
+            content = lesson.content
+            # Extract a focused question from lesson content
+            topic = None
+            if session.topic_id:
+                topic = db.query(Topic).filter(Topic.id == session.topic_id).first()
+            topic_title = topic.title if topic else "this lesson"
+
+            # Create a short-answer question about the lesson's key concept
+            cq = ComprehensionQuestion(
+                session_id=session.id,
+                question_text=(
+                    f"Based on the lesson '{lesson.title}', what is the key concept "
+                    f"of {topic_title} that you should remember?"
+                ),
+                question_type="short_answer",
+                correct_answer=None,
+                rubric={"keywords": [topic_title, "key concept", "remember"]},
+                points=1.0,
+                order_index=1,
+                is_ai_generated=False,
+                source_evidence_ids=None,
+            )
+            db.add(cq)
+            db.flush()
+            return cq
+
+    # No existing question - create a simple placeholder
     topic = None
     if session.topic_id:
         topic = db.query(Topic).filter(Topic.id == session.topic_id).first()

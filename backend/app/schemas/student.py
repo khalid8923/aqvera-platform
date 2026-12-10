@@ -359,6 +359,7 @@ class AdaptiveSessionBase(BaseModel):
     topic_id: Optional[int] = None
     current_phase: Optional[str] = "understand"
     max_adaptations: Optional[int] = 3
+    mode: str = "standard"
 
 
 class AdaptiveSessionCreate(AdaptiveSessionBase):
@@ -452,6 +453,7 @@ class AdaptiveStartRequest(BaseModel):
 class AdaptiveStartResponse(BaseModel):
     session_id: int
     phase: str
+    mode: str
     message: str
 
 
