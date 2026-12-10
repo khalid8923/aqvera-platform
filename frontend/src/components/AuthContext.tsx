@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback, createContext, useContext, ReactNode } from "react";
+import { useState, useEffect, useCallback, useRef, createContext, useContext, ReactNode } from "react";
+import { useRouter, usePathname } from "next/navigation";
 
 interface User {
   id: number;
@@ -61,41 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return localStorage.getItem(TOKEN_KEY);
   });
   const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function initAuth() {
-      const currentToken = getToken();
-      if (!currentToken) {
-        if (!cancelled) setIsLoading(false);
-        return;
-      }
-      if (!cancelled) setToken(currentToken);
-      try {
-        const res = await fetch("/api/auth/profile", {
-          headers: { Authorization: `Bearer ${currentToken}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (!cancelled) setUser(data);
-        } else {
-          clearTokens();
-          if (!cancelled) {
-            setToken(null);
-            setUser(null);
-          }
-        }
-      } catch {
-        if (!cancelled) setUser(null);
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    }
-    void initAuth();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const router = useRouter();
+  const pathname = usePathname();
+  const onboardingRedirectDone = useRef(false);
 
   const apiFetch = useCallback(
     async (input: RequestInfo | URL, init: RequestInit = {}) => {
@@ -147,6 +116,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [token]
   );
 
+  const maybeRedirectToOnboarding = useCallback(async () => {
+    if (onboardingRedirectDone.current) return;
+    const exempt = ["/onboarding", "/login", "/register", "/settings"];
+    if (exempt.includes(pathname)) {
+      onboardingRedirectDone.current = true;
+      return;
+    }
+    try {
+      const res = await apiFetch("/api/student/onboarding/status");
+      onboardingRedirectDone.current = true;
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.onboarding_completed === false) {
+        router.push("/onboarding");
+      }
+    } catch {
+      onboardingRedirectDone.current = true;
+    }
+  }, [apiFetch, pathname, router]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function initAuth() {
+      const currentToken = getToken();
+      if (!currentToken) {
+        if (!cancelled) setIsLoading(false);
+        return;
+      }
+      if (!cancelled) setToken(currentToken);
+      try {
+        const res = await fetch("/api/auth/profile", {
+          headers: { Authorization: `Bearer ${currentToken}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) {
+            setUser(data);
+            await maybeRedirectToOnboarding();
+          }
+        } else {
+          clearTokens();
+          if (!cancelled) {
+            setToken(null);
+            setUser(null);
+          }
+        }
+      } catch {
+        if (!cancelled) setUser(null);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+    void initAuth();
+    return () => {
+      cancelled = true;
+    };
+  }, [maybeRedirectToOnboarding]);
+
   const fetchUserProfile = useCallback(async () => {
     const currentToken = getToken();
     if (!currentToken) return;
@@ -178,8 +205,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setTokens(data.access_token, data.refresh_token);
       setToken(data.access_token);
       await fetchUserProfile();
+      await maybeRedirectToOnboarding();
     },
-    [fetchUserProfile]
+    [fetchUserProfile, maybeRedirectToOnboarding]
   );
 
   const register = useCallback(

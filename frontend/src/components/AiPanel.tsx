@@ -474,7 +474,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
     }
     setAdaptive((prev) => ({ ...prev, loading: true, error: null }));
     try {
-      const res = await apiFetch("/adaptive/session", {
+      const res = await apiFetch("/api/adaptive/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ course_id: courseId, lesson_id: lessonId ?? null }),
@@ -489,6 +489,10 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
         loading: false,
       }));
       setAdaptiveOpen(true);
+      // Restore an active session after refresh: resume the current question.
+      if (data.phase === "teach" || data.phase === "test") {
+        await loadAdaptiveQuestion();
+      }
     } catch (err) {
       setAdaptive((prev) => ({ ...prev, loading: false, error: err instanceof Error ? err.message : "Failed to start adaptive session." }));
     }
@@ -782,8 +786,9 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
             <button
               type="button"
               onClick={() => {
-                setAdaptiveOpen(!adaptiveOpen);
-                if (adaptiveOpen && !adaptive.sessionId) {
+                if (adaptiveOpen) {
+                  setAdaptiveOpen(false);
+                } else {
                   void startAdaptiveSession();
                 }
               }}

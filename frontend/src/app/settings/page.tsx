@@ -132,7 +132,7 @@ export default function SettingsPage() {
     setTpLoading(true);
     setTpError("");
     try {
-      const res = await apiFetch("/student/preferences");
+      const res = await apiFetch("/api/student/preferences");
       if (!res.ok) {
         if (res.status === 404) {
           setTpLoading(false);
@@ -157,7 +157,7 @@ export default function SettingsPage() {
 
   const loadAcademicProfile = useCallback(async () => {
     try {
-      const res = await apiFetch("/student/profile");
+      const res = await apiFetch("/api/student/profile");
       if (!res.ok) {
         if (res.status === 404) return;
         throw new Error("Could not load academic profile.");
@@ -174,7 +174,7 @@ export default function SettingsPage() {
     setAcademicProfileError("");
     setAcademicProfileSaved(false);
     try {
-      const res = await apiFetch("/student/profile", {
+      const res = await apiFetch("/api/student/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -211,7 +211,7 @@ export default function SettingsPage() {
     setTpError("");
     setTpSaved(false);
     try {
-      const res = await apiFetch("/student/preferences", {
+      const res = await apiFetch("/api/student/preferences", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -238,7 +238,7 @@ export default function SettingsPage() {
     setTpError("");
     setTpSaved(false);
     try {
-      const res = await apiFetch("/student/preferences/reset", { method: "POST" });
+      const res = await apiFetch("/api/student/preferences/reset", { method: "POST" });
       if (!res.ok) throw new Error("Could not reset teaching preferences.");
       const data = await res.json();
       setTpDepth(data.explanation_depth || "standard");

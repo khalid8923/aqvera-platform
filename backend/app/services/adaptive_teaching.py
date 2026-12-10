@@ -115,6 +115,35 @@ def start_adaptive_session(
     if topic:
         context_parts.append(f"Topic: {topic.title}")
 
+    mode = request.mode
+    if mode == "pro_max":
+        # Validate Pro Max against the existing eligible-model system. Pro Max
+        # never silently falls back to a paid provider or pretends to be active
+        # when no eligible model exists.
+        from app.services.ai_runtime import get_runtime, pro_max_chat_model
+
+        runtime = get_runtime()
+        pro_max_model = pro_max_chat_model(runtime)
+        if pro_max_model is None:
+            from fastapi import HTTPException, status
+
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "Pro Max is unavailable: no eligible model is registered and "
+                    "active for advanced tutoring. Standard mode remains available."
+                ),
+            )
+
+    session.session_data = {
+        "mode": mode,
+        "lesson_title": lesson.title if lesson else None,
+        "topic_title": topic.title if topic else None,
+    }
+    db.add(session)
+    db.commit()
+    db.refresh(session)
+
     return AdaptiveStartResponse(
         session_id=session.id,
         phase=session.current_phase,
@@ -183,6 +212,70 @@ def _recommended_action_for_issue(issue_type: str) -> str:
     return mapping.get(issue_type, "Review the concept and try again.")
 
 
+# --- Answer evaluation (deterministic, evidence-grounded) ---
+
+NUMERIC_ABSOLUTE_TOLERANCE = 0.01
+NUMERIC_RELATIVE_TOLERANCE = 0.01  # 1% relative tolerance
+
+RUBRIC_CORRECT_THRESHOLD = 0.70
+RUBRIC_PARTIAL_THRESHOLD = 0.40
+
+
+def _numeric_close(student_val: float, correct_val: float) -> bool:
+    """Compare two numerical answers with relative + absolute tolerance.
+
+    A fixed absolute tolerance is too strict for large values and too loose
+    for small ones; combining relative and absolute tolerance handles both.
+    """
+    return abs(student_val - correct_val) <= max(
+        NUMERIC_ABSOLUTE_TOLERANCE,
+        NUMERIC_RELATIVE_TOLERANCE * abs(correct_val),
+    )
+
+
+def _score_short_answer(answer_text: str, question: ComprehensionQuestion) -> Optional[float]:
+    """Score a short answer against an explicit, structured rubric anchored to
+    the verified answer key.
+
+    Returns a 0.0-1.0 score, or None when there is no answer key to judge
+    against. A missing key is never interpreted as an incorrect answer.
+    """
+    correct = (question.correct_answer or "").strip()
+    student = (answer_text or "").strip()
+
+    if not correct:
+        return None
+
+    rubric = question.rubric or {}
+    if isinstance(rubric, dict):
+        keywords = rubric.get("keywords")
+        if keywords and isinstance(keywords, list) and keywords:
+            student_lc = student.lower()
+            matched = sum(1 for kw in keywords if str(kw).strip().lower() in student_lc)
+            return min(1.0, matched / len(keywords))
+
+    # Fall back to keyword overlap against the verified answer key.
+    if student == correct:
+        return 1.0
+    correct_words = set(correct.lower().split())
+    student_words = set(student.lower().split())
+    if not correct_words:
+        return None
+    overlap = len(correct_words & student_words)
+    return overlap / len(correct_words)
+
+
+def _map_score_to_outcome(score: Optional[float]) -> tuple[Optional[bool], bool]:
+    """Map a rubric score to (is_correct, is_partial). None stays undetermined."""
+    if score is None:
+        return None, False
+    if score >= RUBRIC_CORRECT_THRESHOLD:
+        return True, False
+    if score >= RUBRIC_PARTIAL_THRESHOLD:
+        return False, True
+    return False, False
+
+
 def submit_answer_and_diagnose(
     db: Session,
     user: User,
@@ -220,29 +313,12 @@ def submit_answer_and_diagnose(
             try:
                 student_val = float(answer_submit.answer_text.strip())
                 correct_val = float((question.correct_answer or "").strip())
-                is_correct = abs(student_val - correct_val) < 0.001
+                is_correct = _numeric_close(student_val, correct_val)
             except (ValueError, TypeError):
                 is_correct = False
         elif question.question_type == "short_answer" and answer_submit.answer_text is not None:
-            # Short answer: check for keyword overlap with correct answer
-            correct = (question.correct_answer or "").strip().lower()
-            student = answer_submit.answer_text.strip().lower()
-            if not correct:
-                is_correct = None
-            elif student == correct:
-                is_correct = True
-            else:
-                # Simple keyword overlap heuristic
-                correct_words = set(correct.split())
-                student_words = set(student.split())
-                overlap = len(correct_words & student_words)
-                if overlap >= len(correct_words) * 0.7:
-                    is_correct = True
-                elif overlap >= len(correct_words) * 0.4:
-                    is_correct = False
-                    is_partial = True
-                else:
-                    is_correct = False
+            score = _score_short_answer(answer_submit.answer_text, question)
+            is_correct, is_partial = _map_score_to_outcome(score)
 
     issue_type = _determine_issue_type(is_correct, is_partial, answer_submit.answer_text, question)
     recommended_action = _recommended_action_for_issue(issue_type)
@@ -319,8 +395,15 @@ def _record_attempt_for_mastery(
     db: Session, user: User, session: AdaptiveSession, question: ComprehensionQuestion
 ) -> bool:
     """Record a correct answer as an assessment attempt so mastery updates
-    flow through the existing evidence-based path."""
+    flow through the existing evidence-based path.
+
+    Idempotent: if mastery was already recorded for this comprehension
+    question, the update is not repeated on retries.
+    """
     from fastapi import HTTPException
+
+    if getattr(question, "mastery_recorded", False):
+        return True
 
     # Find or create an assessment for this topic
     assessment = None
@@ -393,6 +476,11 @@ def _record_attempt_for_mastery(
         adaptive_service.update_mastery_from_attempt(db, user.id, attempt)
     except Exception:
         return False
+
+    # Mark mastery as recorded so retries do not duplicate the update
+    question.mastery_recorded = True
+    db.add(question)
+    db.commit()
 
     return True
 

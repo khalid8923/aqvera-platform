@@ -2,6 +2,12 @@
 
 from fastapi.testclient import TestClient
 from app.main import app
+from app.models.student import ComprehensionQuestion
+from app.services.adaptive_teaching import (
+    _numeric_close,
+    _score_short_answer,
+    _map_score_to_outcome,
+)
 
 client = TestClient(app)
 
@@ -381,3 +387,235 @@ def test_adaptive_multiple_choice_grading():
     else:
         # Skip if no MC question generated
         assert True
+
+
+# ---------------------------------------------------------------------------
+# Numerical tolerance (B.1)
+# ---------------------------------------------------------------------------
+
+def test_numeric_tolerance_within_relative_and_absolute():
+    assert _numeric_close(10.0, 10.001) is True
+    assert _numeric_close(100.0, 100.5) is True   # within 1% relative tolerance
+    assert _numeric_close(0.0, 0.005) is True      # within absolute tolerance
+    assert _numeric_close(10.0, 10.2) is False     # outside tolerance
+    assert _numeric_close(0.0, 0.02) is False      # outside absolute tolerance
+
+
+def test_numeric_tolerance_negative_values():
+    assert _numeric_close(-5.0, -5.001) is True
+    assert _numeric_close(-5.0, -4.9) is False
+
+
+# ---------------------------------------------------------------------------
+# Short-answer structured rubric (B.1)
+# ---------------------------------------------------------------------------
+
+def _cq(**kwargs):
+    return ComprehensionQuestion(**kwargs)
+
+
+def test_short_answer_rubric_keyword_scoring():
+    q = _cq(
+        question_text="What is gravity?",
+        question_type="short_answer",
+        correct_answer="gravity is a force",
+        rubric={"keywords": ["gravity", "force", "attract"]},
+    )
+    assert _score_short_answer("gravity is a force that attracts", q) == 1.0
+    assert _score_short_answer("gravity and force", q) == 2 / 3
+    assert _score_short_answer("magnetism", q) == 0.0
+
+
+def test_short_answer_rubric_maps_to_outcomes():
+    q = _cq(
+        question_text="What is gravity?",
+        question_type="short_answer",
+        correct_answer="gravity is a force",
+        rubric={"keywords": ["gravity", "force", "attract"]},
+    )
+    # 2/3 = 0.66 -> partial
+    assert _map_score_to_outcome(_score_short_answer("gravity and force", q)) == (False, True)
+    # 1.0 -> correct
+    assert _map_score_to_outcome(_score_short_answer("gravity is a force that attracts", q)) == (True, False)
+    # 0.0 -> incorrect
+    assert _map_score_to_outcome(_score_short_answer("magnetism", q)) == (False, False)
+
+
+def test_short_answer_missing_key_is_undetermined_not_incorrect():
+    q = _cq(
+        question_text="What is gravity?",
+        question_type="short_answer",
+        correct_answer=None,
+        rubric=None,
+    )
+    assert _score_short_answer("anything at all", q) is None
+    assert _map_score_to_outcome(None) == (None, False)
+
+
+def test_short_answer_exact_match_without_rubric():
+    q = _cq(
+        question_text="What is 2 + 2?",
+        question_type="short_answer",
+        correct_answer="4",
+        rubric=None,
+    )
+    assert _score_short_answer("4", q) == 1.0
+    assert _score_short_answer("five", q) == 0.0
+
+
+# ---------------------------------------------------------------------------
+# Pro Max mode validation (B.4)
+# ---------------------------------------------------------------------------
+
+def test_adaptive_start_pro_max_unavailable_without_eligible_model():
+    headers = _auth_headers("promax_unavail@example.com")
+    course_id = _create_course(headers)
+    res = client.post(
+        "/adaptive/session",
+        json={"course_id": course_id, "mode": "pro_max"},
+        headers=headers,
+    )
+    assert res.status_code == 400, res.text
+    detail = res.json()["detail"]
+    assert "Pro Max" in detail
+
+
+def test_adaptive_start_standard_mode_stored():
+    headers = _auth_headers("promax_standard@example.com")
+    course_id = _create_course(headers)
+    res = client.post(
+        "/adaptive/session",
+        json={"course_id": course_id, "mode": "standard"},
+        headers=headers,
+    )
+    assert res.status_code == 201, res.text
+    session_id = res.json()["session_id"]
+
+    res = client.get(f"/adaptive/session/{session_id}", headers=headers)
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data["session_data"]["mode"] == "standard"
+
+
+def test_adaptive_start_rejects_invalid_mode():
+    headers = _auth_headers("promax_invalid@example.com")
+    course_id = _create_course(headers)
+    res = client.post(
+        "/adaptive/session",
+        json={"course_id": course_id, "mode": "ultra"},
+        headers=headers,
+    )
+    assert res.status_code == 422, res.text
+
+
+# ---------------------------------------------------------------------------
+# Idempotent mastery updates (B.2)
+# ---------------------------------------------------------------------------
+
+def test_adaptive_mastery_recorded_once_on_retry():
+    headers = _auth_headers("idem_mastery@example.com")
+    course_id = _create_course(headers)
+
+    # Build a topic + assessment + question via the ORM so the adaptive loop
+    # reuses a verified assessment question (assessment_question_id set).
+    from app.db.session import SessionLocal
+    from app.models.course import User
+    from app.models.study import (
+        Topic,
+        Assessment,
+        AssessmentQuestion,
+        AssessmentAttempt,
+        TopicMastery,
+    )
+    from app.models.student import (
+        AdaptiveSession,
+        AdaptiveSessionPhase,
+        ComprehensionQuestion,
+    )
+    from app.services.adaptive_teaching import _record_attempt_for_mastery
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.email == "idem_mastery@example.com").first()
+        assert user is not None
+
+        topic = Topic(course_id=course_id, title="Algebra", order_index=0)
+        db.add(topic)
+        db.flush()
+
+        assessment = Assessment(
+            user_id=user.id,
+            course_id=course_id,
+            topic_id=topic.id,
+            title="Algebra quiz",
+            is_ai_generated=True,
+        )
+        db.add(assessment)
+        db.flush()
+
+        aq = AssessmentQuestion(
+            assessment_id=assessment.id,
+            question_type="multiple_choice",
+            stem="Solve x + 1 = 2",
+            options='["1", "2", "3"]',
+            correct_answer="1",
+            points=1.0,
+            order_index=0,
+        )
+        db.add(aq)
+        db.flush()
+
+        session = AdaptiveSession(
+            user_id=user.id,
+            course_id=course_id,
+            topic_id=topic.id,
+            current_phase=AdaptiveSessionPhase.TEST,
+            adaptation_count=0,
+        )
+        db.add(session)
+        db.flush()
+
+        question = ComprehensionQuestion(
+            session_id=session.id,
+            assessment_question_id=aq.id,
+            question_text=aq.stem,
+            question_type=aq.question_type,
+            options=aq.options,
+            correct_answer=aq.correct_answer,
+            points=aq.points,
+            order_index=aq.order_index,
+            is_ai_generated=False,
+            mastery_recorded=False,
+        )
+        db.add(question)
+        db.commit()
+        question_id = question.id
+
+        # First correct answer records mastery
+        result1 = _record_attempt_for_mastery(db, user, session, question)
+        assert result1 is True
+
+        # Refresh to simulate a separate request observing the persisted flag
+        db.refresh(question)
+        assert question.mastery_recorded is True
+
+        # Second call is a no-op (idempotent)
+        result2 = _record_attempt_for_mastery(db, user, session, question)
+        assert result2 is True
+
+        attempts = (
+            db.query(AssessmentAttempt)
+            .filter(AssessmentAttempt.assessment_id == assessment.id)
+            .all()
+        )
+        assert len(attempts) == 1, f"expected 1 attempt, got {len(attempts)}"
+
+        mastery = (
+            db.query(TopicMastery)
+            .filter(TopicMastery.user_id == user.id, TopicMastery.topic_id == topic.id)
+            .first()
+        )
+        assert mastery is not None
+        assert mastery.evidence_count == 1, f"expected 1 evidence record, got {mastery.evidence_count}"
+    finally:
+        db.close()

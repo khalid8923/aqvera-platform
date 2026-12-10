@@ -296,6 +296,7 @@ class ComprehensionQuestion(Base):
     points: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
     order_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_ai_generated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    mastery_recorded: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 

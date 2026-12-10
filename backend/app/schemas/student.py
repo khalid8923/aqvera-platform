@@ -439,6 +439,14 @@ class AdaptiveStartRequest(BaseModel):
     course_id: int
     lesson_id: Optional[int] = None
     topic_id: Optional[int] = None
+    mode: str = "standard"
+
+    @field_validator("mode")
+    @classmethod
+    def _validate_mode(cls, v):
+        if v not in ("standard", "pro_max"):
+            raise ValueError('mode must be "standard" or "pro_max"')
+        return v
 
 
 class AdaptiveStartResponse(BaseModel):

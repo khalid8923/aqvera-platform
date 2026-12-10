@@ -30,6 +30,9 @@ _ADDITIVE_COLUMNS: dict[str, dict[str, str]] = {
     "topic_mastery": {
         "mastery_state": "VARCHAR(32)",
     },
+    "comprehension_questions": {
+        "mastery_recorded": "BOOLEAN DEFAULT 0",
+    },
     "student_profiles": {
         "education_level": "VARCHAR(32)",
         "country": "VARCHAR(64)",

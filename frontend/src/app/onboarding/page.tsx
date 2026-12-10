@@ -9,6 +9,7 @@ import { Alert } from "@/components/Alert";
 import { Button, LinkButton } from "@/components/Button";
 import { Field, inputClasses } from "@/components/Field";
 import { useAuth } from "@/components/AuthContext";
+import { useTranslation } from "@/lib/translations";
 import { Skeleton } from "@/components/Skeleton";
 import {
   ArrowRightIcon,
@@ -32,24 +33,6 @@ const STEP_ORDER: OnboardingStep[] = [
   "learning-preferences",
   "study-habits",
 ];
-
-const STEP_TITLES: Record<OnboardingStep, string> = {
-  education: "Education",
-  "academic-info": "Academic Information",
-  interests: "Academic Interests",
-  "learning-goals": "Learning Goals",
-  "learning-preferences": "Learning Preferences",
-  "study-habits": "Study Habits",
-};
-
-const STEP_DESCRIPTIONS: Record<OnboardingStep, string> = {
-  education: "Tell us about your current education level and institution.",
-  "academic-info": "Your faculty, department, year, and subjects help us tailor recommendations.",
-  interests: "Which academic fields interest you most?",
-  "learning-goals": "What do you want to achieve with AQVERA?",
-  "learning-preferences": "How do you prefer to learn and be taught?",
-  "study-habits": "How much time do you have for studying each day?",
-};
 
 interface EducationLevelOption {
   value: string;
@@ -154,6 +137,7 @@ const INITIAL_STATE: OnboardingState = {
 export default function OnboardingPage() {
   const router = useRouter();
   const { isAuthenticated, isLoading, apiFetch } = useAuth();
+  const { t } = useTranslation();
   const [initialLoading, setInitialLoading] = useState(true);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
@@ -161,6 +145,24 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [state, setState] = useState<OnboardingState>(INITIAL_STATE);
   const [completed, setCompleted] = useState(false);
+
+  const STEP_TITLES: Record<OnboardingStep, string> = {
+    education: t("onboarding.step.education"),
+    "academic-info": t("onboarding.step.academic-info"),
+    interests: t("onboarding.step.interests"),
+    "learning-goals": t("onboarding.step.learning-goals"),
+    "learning-preferences": t("onboarding.step.learning-preferences"),
+    "study-habits": t("onboarding.step.study-habits"),
+  };
+
+  const STEP_DESCRIPTIONS: Record<OnboardingStep, string> = {
+    education: t("onboarding.desc.education"),
+    "academic-info": t("onboarding.desc.academic-info"),
+    interests: t("onboarding.desc.interests"),
+    "learning-goals": t("onboarding.desc.learning-goals"),
+    "learning-preferences": t("onboarding.desc.learning-preferences"),
+    "study-habits": t("onboarding.desc.study-habits"),
+  };
 
   const currentStep = STEP_ORDER[currentStepIndex];
   const progress = Math.round(((currentStepIndex + 1) / STEP_ORDER.length) * 100);
@@ -190,35 +192,35 @@ export default function OnboardingPage() {
   const validateCurrentStep = (): string | null => {
     switch (currentStep) {
       case "education":
-        if (!state.education_level) return "Please select your education level.";
+        if (!state.education_level) return t("onboarding.error.education_level");
         if (
           (state.education_level === "university" || state.education_level === "postgraduate") &&
           !state.institution_name
         ) {
-          return "Please enter your institution name.";
+          return t("onboarding.error.institution_name");
         }
         return null;
       case "academic-info":
         if (state.education_level === "university" || state.education_level === "postgraduate") {
-          if (!state.faculty) return "Please enter your faculty or school.";
-          if (!state.department) return "Please enter your department or major.";
-          if (!state.academic_year) return "Please select your academic year.";
+          if (!state.faculty) return t("onboarding.error.faculty");
+          if (!state.department) return t("onboarding.error.department");
+          if (!state.academic_year) return t("onboarding.error.academic_year");
         }
         return null;
       case "interests":
-        if (state.academic_interests.length === 0) return "Please select at least one field of interest.";
+        if (state.academic_interests.length === 0) return t("onboarding.error.interests");
         return null;
       case "learning-goals":
-        if (state.learning_goals_list.length === 0) return "Please select at least one learning goal.";
+        if (state.learning_goals_list.length === 0) return t("onboarding.error.goals");
         return null;
       case "learning-preferences":
-        if (!state.preferred_teaching_language) return "Please select your preferred explanation language.";
-        if (state.explanation_preferences.length === 0) return "Please select at least one explanation preference.";
-        if (!state.teaching_interaction_pref) return "Please select your preferred teaching interaction.";
+        if (!state.preferred_teaching_language) return t("onboarding.error.language");
+        if (state.explanation_preferences.length === 0) return t("onboarding.error.explanation_prefs");
+        if (!state.teaching_interaction_pref) return t("onboarding.error.teaching_interaction");
         return null;
       case "study-habits":
-        if (!state.daily_study_time) return "Please select your available daily study time.";
-        if (!state.study_plan_preference) return "Please select your study planning preference.";
+        if (!state.daily_study_time) return t("onboarding.error.daily_study_time");
+        if (!state.study_plan_preference) return t("onboarding.error.study_plan");
         return null;
       default:
         return null;
@@ -230,7 +232,7 @@ export default function OnboardingPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await apiFetch("/student/onboarding/status");
+        const res = await apiFetch("/api/student/onboarding/status");
         if (!res.ok) {
           if (!cancelled) setGlobalError("Could not load your profile. You can still continue.");
           if (!cancelled) setInitialLoading(false);
@@ -292,23 +294,23 @@ export default function OnboardingPage() {
     setSaving(true);
     setGlobalError("");
     try {
-      const res = await apiFetch("/student/onboarding/save", {
+      const res = await apiFetch("/api/student/onboarding/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...state, step: currentStep }),
       });
       if (!res.ok) {
         const detail = await res.json().catch(() => ({ detail: "Save failed" }));
-        throw new Error(typeof detail.detail === "string" ? detail.detail : "Could not save this step.");
+        throw new Error(typeof detail.detail === "string" ? detail.detail : t("onboarding.error.save"));
       }
       return true;
     } catch (saveError) {
-      setGlobalError(saveError instanceof Error ? saveError.message : "Could not save this step. Please try again.");
+      setGlobalError(saveError instanceof Error ? saveError.message : t("onboarding.error.save"));
       return false;
     } finally {
       if (!isNaN(currentStepIndex)) setSaving(false);
     }
-  }, [apiFetch, currentStep, currentStepIndex, state, validateCurrentStep]);
+  }, [apiFetch, currentStep, currentStepIndex, state, validateCurrentStep, t]);
 
   const handleNext = async () => {
     const ok = await saveCurrentStep();
@@ -323,7 +325,7 @@ export default function OnboardingPage() {
   const completeOnboarding = async () => {
     setSaving(true);
     try {
-      const res = await apiFetch("/student/onboarding/complete", {
+      const res = await apiFetch("/api/student/onboarding/complete", {
         method: "POST",
       });
       if (!res.ok) throw new Error("Could not complete onboarding.");
@@ -377,7 +379,7 @@ export default function OnboardingPage() {
             <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-white/25 text-ink">
               <CheckCircleIcon size={24} />
             </div>
-            <h1 className="font-editorial text-3xl font-semibold text-ink">Academic profile complete</h1>
+            <h1 className="font-editorial text-3xl font-semibold text-ink">{t("onboarding.profile_complete")}</h1>
             <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
               Your preferences are saved and will personalize your learning experience. You can edit
               them anytime from Settings.
@@ -403,9 +405,9 @@ export default function OnboardingPage() {
         <div className="mx-auto max-w-2xl">
           <div className="mb-6">
             <div className="mb-2 flex items-center justify-between text-xs text-muted">
-              <span>Step {currentStepIndex + 1} of {STEP_ORDER.length}</span>
+              <span>{t("onboarding.step", { current: currentStepIndex + 1, total: STEP_ORDER.length })}</span>
               <LinkButton href="/dashboard" variant="ghost" size="sm">
-                Skip for now
+                {t("onboarding.skip_for_now")}
               </LinkButton>
             </div>
             <div
@@ -429,7 +431,7 @@ export default function OnboardingPage() {
 
           <div className="rounded-xl border border-border bg-white p-6 sm:p-8">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink">
-              Academic onboarding
+              {t("onboarding.title")}
             </p>
             <h1 className="mt-2 font-editorial text-2xl font-semibold text-ink sm:text-3xl">
               {STEP_TITLES[currentStep]}
@@ -503,7 +505,7 @@ export default function OnboardingPage() {
                   disabled={saving}
                 >
                   <ChevronRightIcon size={14} className="rotate-180" />
-                  Previous
+                  {t("onboarding.previous")}
                 </Button>
               ) : null}
               <Button
@@ -511,7 +513,7 @@ export default function OnboardingPage() {
                 loading={saving}
                 disabled={!currentStepComplete}
               >
-                {currentStepIndex + 1 >= STEP_ORDER.length ? "Finish" : "Continue"}
+                {currentStepIndex + 1 >= STEP_ORDER.length ? t("onboarding.finish") : t("onboarding.continue")}
                 {!saving && currentStepIndex + 1 < STEP_ORDER.length ? <ArrowRightIcon size={16} /> : null}
               </Button>
               <Button
@@ -521,7 +523,7 @@ export default function OnboardingPage() {
                 onClick={handleSkip}
                 disabled={saving}
               >
-                Skip this step
+                {t("onboarding.skip_this_step")}
               </Button>
             </div>
           </div>
@@ -549,9 +551,17 @@ function EducationStep({
   errors: Record<string, string>;
   currentStep: OnboardingStep;
 }) {
+  const { t } = useTranslation();
+  const eduLabels: Record<string, string> = {
+    school: t("onboarding.school"),
+    university: t("onboarding.university"),
+    postgraduate: t("onboarding.postgraduate"),
+    independent: t("onboarding.independent"),
+    other: t("onboarding.other"),
+  };
   return (
     <div className="space-y-5">
-      <Field id="onboarding-education-level" label="Current education level" required error={errors[currentStep]}>
+      <Field id="onboarding-education-level" label={t("onboarding.field.education_level")} required error={errors[currentStep]}>
         {(props) => (
           <div {...props} className="space-y-2">
             {EDUCATION_LEVELS.map((option) => (
@@ -581,7 +591,7 @@ function EducationStep({
                   }}
                   className="h-4 w-4 accent-orange"
                 />
-                {option.label}
+                {eduLabels[option.value]}
               </label>
             ))}
           </div>
@@ -590,25 +600,25 @@ function EducationStep({
 
       {(state.education_level === "university" || state.education_level === "postgraduate") && (
         <>
-          <Field id="onboarding-country" label="Country (optional)">
+           <Field id="onboarding-country" label={t("onboarding.field.country")}>
             {(props) => (
               <input
                 {...props}
                 value={state.country || ""}
                 onChange={(event) => setState((prev) => ({ ...prev, country: event.target.value }))}
                 className={inputClasses}
-                placeholder="e.g. Egypt, Saudi Arabia, United Kingdom"
+                placeholder={t("onboarding.placeholder.country")}
               />
             )}
           </Field>
-          <Field id="onboarding-institution-name" label="Institution name (optional)">
+          <Field id="onboarding-institution-name" label={t("onboarding.field.institution_name")}>
             {(props) => (
               <input
                 {...props}
                 value={state.institution_name || ""}
                 onChange={(event) => setState((prev) => ({ ...prev, institution_name: event.target.value }))}
                 className={inputClasses}
-                placeholder="e.g. Cairo University, Al-Azhar University"
+                placeholder={t("onboarding.placeholder.institution")}
               />
             )}
           </Field>
@@ -622,7 +632,7 @@ function EducationStep({
               value={state.institution_name || ""}
               onChange={(event) => setState((prev) => ({ ...prev, institution_name: event.target.value }))}
               className={inputClasses}
-              placeholder="e.g. Cairo American College"
+              placeholder={t("onboarding.placeholder.school")}
             />
           )}
         </Field>
@@ -642,6 +652,7 @@ function AcademicInfoStep({
   errors: Record<string, string>;
   currentStep: OnboardingStep;
 }) {
+  const { t } = useTranslation();
   const showUniversityFields =
     state.education_level === "university" || state.education_level === "postgraduate";
 
@@ -649,25 +660,25 @@ function AcademicInfoStep({
     <div className="space-y-5">
       {showUniversityFields ? (
         <>
-          <Field id="onboarding-faculty" label="Faculty or school" required error={errors[currentStep]}>
+          <Field id="onboarding-faculty" label={t("onboarding.field.faculty")} required error={errors[currentStep]}>
             {(props) => (
               <input
                 {...props}
                 value={state.faculty || ""}
                 onChange={(event) => setState((prev) => ({ ...prev, faculty: event.target.value }))}
                 className={inputClasses}
-                placeholder="e.g. Faculty of Engineering, Faculty of Arts"
+                placeholder={t("onboarding.placeholder.faculty")}
               />
             )}
           </Field>
-          <Field id="onboarding-department" label="Department / major / specialization" required error={errors[currentStep]}>
+          <Field id="onboarding-department" label={t("onboarding.field.department")} required error={errors[currentStep]}>
             {(props) => (
               <input
                 {...props}
                 value={state.department || ""}
                 onChange={(event) => setState((prev) => ({ ...prev, department: event.target.value }))}
                 className={inputClasses}
-                placeholder="e.g. Computer Science, Mechanical Engineering"
+                placeholder={t("onboarding.placeholder.department")}
               />
             )}
           </Field>
@@ -712,7 +723,7 @@ function AcademicInfoStep({
                       }));
                     }}
                     className={inputClasses}
-                    placeholder="e.g. Calculus I, Physics 101, English Composition"
+                    placeholder={t("onboarding.placeholder.subjects")}
                   />
                   {state.subjects.length > 0 && (
                     <p className="mt-1 text-xs text-muted">
@@ -881,6 +892,19 @@ function LearningPreferencesStep({
   errors: Record<string, string>;
   currentStep: OnboardingStep;
 }) {
+  const { t } = useTranslation();
+  const languageLabels: Record<string, string> = {
+    en: t("onboarding.language.english"),
+    ar: t("onboarding.language.arabic"),
+    mixed: t("onboarding.language.mixed"),
+    auto: t("onboarding.language.auto"),
+  };
+  const tiLabels: Record<string, string> = {
+    explain_first_test_me: t("onboarding.ti.explain_first_test_me"),
+    ask_questions_during: t("onboarding.ti.ask_questions_during"),
+    explain_check_after_topic: t("onboarding.ti.explain_check_after_topic"),
+    adapt_automatically: t("onboarding.ti.adapt_automatically"),
+  };
   function toggleExplanation(pref: string) {
     setState((prev) => ({
       ...prev,
@@ -896,7 +920,7 @@ function LearningPreferencesStep({
     <div className="space-y-6">
       <Field
         id="onboarding-preferred-language"
-        label="Preferred explanation language"
+        label={t("onboarding.field.language")}
         required
         error={errors[currentStep]}
       >
@@ -920,7 +944,7 @@ function LearningPreferencesStep({
                   onChange={() => setState((prev) => ({ ...prev, preferred_teaching_language: option.value }))}
                   className="h-4 w-4 accent-orange"
                 />
-                {option.label}
+                {languageLabels[option.value]}
               </label>
             ))}
           </div>
@@ -963,7 +987,7 @@ function LearningPreferencesStep({
         )}
       </Field>
 
-      <Field id="onboarding-teaching-interaction" label="Preferred teaching interaction" required error={errors[currentStep]}>
+      <Field id="onboarding-teaching-interaction" label={t("onboarding.field.teaching_interaction")} required error={errors[currentStep]}>
         {(props) => (
           <div {...props} className="space-y-2">
             {TEACHING_INTERACTION_CHOICES.map((item) => (
@@ -983,7 +1007,7 @@ function LearningPreferencesStep({
                   onChange={() => setState((prev) => ({ ...prev, teaching_interaction_pref: item.value }))}
                   className="h-4 w-4 accent-orange"
                 />
-                {item.label}
+                {tiLabels[item.value]}
               </label>
             ))}
           </div>
@@ -1004,9 +1028,10 @@ function StudyHabitsStep({
   errors: Record<string, string>;
   currentStep: OnboardingStep;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-5">
-      <Field id="onboarding-daily-study-time" label="Available daily study time" required error={errors[currentStep]}>
+      <Field id="onboarding-daily-study-time" label={t("onboarding.field.daily_study_time")} required error={errors[currentStep]}>
         {(props) => (
           <div {...props} className="space-y-2">
             {DAILY_STUDY_TIME_CHOICES.map((choice) => (
@@ -1033,7 +1058,7 @@ function StudyHabitsStep({
         )}
       </Field>
 
-      <Field id="onboarding-study-plan-preference" label="Study planning preference" required error={errors[currentStep]}>
+      <Field id="onboarding-study-plan-preference" label={t("onboarding.field.study_plan")} required error={errors[currentStep]}>
         {(props) => (
           <div {...props} className="space-y-2">
             {STUDY_PLAN_PREFERENCES.map((choice) => (
