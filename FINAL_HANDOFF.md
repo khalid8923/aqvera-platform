@@ -2,8 +2,8 @@
 
 Branch: `release/15-user-launch`
 Target repository: `aqvera-platform` (public)
-Commit 1 hash: 9b3825575b2ea0f90f8e11eb99b5316d236209c9 (filled after first commit)
-Commit 2 hash: <HASH_PLACEHOLDER_2> (filled after handoff commit)
+Commit 1 hash: 9b3825575b2ea0f90f8e11eb99b5316d236209c9
+Commit 2 hash: b77d374bb59c30f97d5326f191f27e0a70d84846 (this handoff document)
 Pushed branch: `origin/release/15-user-launch`
 Deployment: NONE (no deployment performed)
 
@@ -129,8 +129,8 @@ Student answer → `AssessmentAttempt` → `AssessmentAnswer` → evidence valid
 ## Git
 
 - Branch: `release/15-user-launch`
-- Commit 1: <HASH_PLACEHOLDER_1> (source, migrations, tests, DECISION_LOG)
-- Commit 2: <HASH_PLACEHOLDER_2> (this handoff document)
+- Commit 1: `9b3825575b2ea0f90f8e11eb99b5316d236209c9` (source, migrations, tests, DECISION_LOG)
+- Commit 2: `b77d374bb59c30f97d5326f191f27e0a70d84846` (this handoff document)
 - Pushed to: `origin/release/15-user-launch`
 - Force push: none
 - Deployment: none
