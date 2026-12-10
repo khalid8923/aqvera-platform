@@ -217,9 +217,9 @@ All architectural decisions are recorded here with a status:
 | # | Decision | Status | Rationale |
 |---|----------|--------|-----------|
 | PR-1 | Publish the platform as a public GitHub repository under an explicit no-license notice | DECIDED | The source is published for transparency and review. No open-source license was authorized, so no license file was added. |
-| PR-2 | Exclude local databases, uploads, caches, test reports, generated screenshots, and vendored tooling from tracking and history | DECIDED | ackend/aqvera.db contained seeded user accounts with email addresses and password hashes, and user uploads were tracked. Release history was rewritten so these artifacts no longer appear in the published repository. |
+| PR-2 | Exclude local databases, uploads, caches, test reports, generated screenshots, and vendored tooling from tracking | PARTIAL | `backend/.release-backup-20261205-2350/` (aqvera.db.bak + 92 upload files) removed from git tracking via `git rm --cached`; .gitignore updated to cover `.release-backup-*/`, `*.db.bak`, `*.sqlite.bak`, root `aqvera.db`, `*.db`, `*.sqlite`. Local files preserved and backed up outside git. Git history rewrite NOT performed (no force push per policy); sensitive data remains recoverable from commit `09a6acd` in history. |
 | PR-3 | Keep only \.env.example\ with placeholders; all real configuration stays in \ackend/.env\ | DECIDED | Prevents credential leakage. \.gitignore\ now covers environment files, keys, databases, dumps, logs, uploads, and local tooling. |
-| PR-4 | Maintain two repositories: a clean public \qvera-platform\ and a private legacy archive | DECIDED | Force-pushed commits remain retrievable by SHA on GitHub. The legacy repository was renamed to \qvera-legacy-archive\ and made private so the exposed database is not publicly reachable. |
+| PR-4 | Maintain a clean public repository; private legacy archive NOT created | BLOCKED | Force-push and history rewrite are prohibited by policy. No legacy archive repository was created. Sensitive data (400 user records in aqvera.db.bak, ~92 upload files) remains in git history at commit `09a6acd` and is recoverable by SHA. History cleanup requires `git filter-repo`/BFG + force push, which is blocked pending policy review. |
 | PR-5 | Record feature status honestly as implemented, partial, or planned | DECIDED | \README.md\ distinguishes 8 working, 21 partial, and 107 not-implemented/UI-only capabilities, matching \rtifacts/full-transformation/FEATURE_REGISTRY.md\. |
 
 ---
@@ -342,4 +342,28 @@ All architectural decisions are recorded here with a status:
 | KILO-13 | Adaptive teaching API: `POST /adaptive/session`, `GET /adaptive/session/{id}`, `GET /adaptive/session/{id}/status`, `GET /adaptive/session/{id}/question`, `POST /adaptive/session/{id}/answer`, `POST /adaptive/session/{id}/complete`; all endpoints user-scoped | DECIDED | Mastery updates flow through existing `update_mastery_from_attempt` path; AI never assigns mastery directly; idempotent via unique request flow; existing `AssessmentAttempt`/`AssessmentAnswer` infrastructure reused for evidence. |
 | KILO-14 | Adaptive teaching UI added to `AiPanel` as collapsible section; supports start session, view explanation with sources, answer comprehension question, see diagnosis (correct/incorrect/partial with issue type), receive adapted explanation, retry/continue/exit | DECIDED | Integrated into existing AiPanel component; uses existing `Button`, `Field`, `Alert`, `Icons`; Standard and Pro Max modes preserved; no replacement of chat composer or conversation persistence. |
 | KILO-15 | UI/UX Pro Max (`ui-ux-pro-max`) installed at `.agents/skills/ui-ux-pro-max` and used to review the new onboarding and adaptive teaching interfaces | DECIDED | The skill is present in the local FLASH project directories; no separate `npm install` required. New interfaces were reviewed against it and implemented per AQVERA's MASTER.md design system plus logical CSS properties and RTL support. |
+
+---
+
+## Security Audit Remediation (Phase 0 — this session)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| S-1 | Remove `backend/.release-backup-20261205-2350/` (aqvera.db.bak with 400 user records + ~92 upload files) from git tracking | DECIDED | Files removed via `git rm --cached`; local files preserved and backed up to secure location outside git. `.gitignore` updated to prevent re-tracking. Commit `a6e88db` on `release/15-user-launch`. |
+| S-2 | Rewrite `.gitignore` to cover all sensitive patterns | DECIDED | Added `.release-backup-*/`, `*.db.bak`, `*.sqlite.bak`, root `aqvera.db`, `*.db`, `*.sqlite`, `backend/data/`, `backend/uploads/`, `*_private.txt`. |
+| S-3 | Rewrite README with honest implementation status and security notices | DECIDED | Removed false claims ("no secrets committed", "Gitleaks audit performed"). Added honest feature matrix (8 verified, 21 partial, 107 not-implemented/UI-only). Added security notice about historical data exposure. |
+| S-4 | Do NOT push to origin/release/15-user-launch | BLOCKED | Sensitive data remains in git history at commit `09a6acd`. Pushing would make cleanup public but history would remain accessible. History cleanup requires `git filter-repo`/BFG + force push (prohibited). |
+| S-5 | 16 real API keys in untracked `backend/.env` require rotation | DOCUMENTED | Keys for Gemini, Groq, OpenRouter, ElevenLabs, Cartesia, Deepgram + JWT SECRET_KEY exist only in local working tree (untracked, gitignored). Not on GitHub. Rotation recommended before any production use. |
+
+## Engineering Improvements (Phase 3–4 — this session)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| E-1 | Fix `retrieval.py` diversity filter: `chunk.embedding` → `chunk.chunk.embedding` on `RetrievedChunk` wrapper | DECIDED | `RetrievedChunk` wraps `MaterialChunk`; embedding access was wrong attribute level. Fixed in `retrieval.py:224,241`. |
+| E-2 | Fix `retrieval.py` diversity filter: unhashable list in `seen.add()` | DECIDED | Embeddings are lists (unhashable); converted to tuples before adding to set. Also fixed `for sim_vec, _ in seen:` iteration to handle `None` embeddings. |
+| E-3 | Add 17 retrieval evaluation tests (`backend/tests/test_retrieval.py`) | DECIDED | Covers BM25 keyword scoring, course scoping (no cross-course/user leakage), only-completed-materials filtering, material ID filtering, top-k limit, empty query handling. All 17 pass. |
+| E-4 | Add `mode` column to `AdaptiveSession` model with Alembic migration `j7k8l9m0n1o2` | DECIDED | Mode previously stored only in `session_data` JSON; now a proper DB column. Migration applies cleanly with column-existence guard. |
+| E-5 | Make `_build_adapted_explanation` mode-aware (Standard vs Pro Max) | DECIDED | Standard: concise template explanations. Pro Max: deeper, step-by-step explanations with more analysis. Verified by adaptive teaching tests. |
+| E-6 | Tie comprehension questions to lesson content | DECIDED | Questions now use lesson title/content when a lesson is linked, falling back to generic topic-based questions. |
+| E-7 | Add 6 adaptive teaching tests (`backend/tests/test_adaptive_teaching.py`) | DECIDED | Covers Standard mode start, Pro Max 400 when no eligible model, mode persistence, mode-based explanation differences, mastery idempotency, explanation source preservation. All 6 pass. |
 
