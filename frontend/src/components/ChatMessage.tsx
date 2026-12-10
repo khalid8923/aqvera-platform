@@ -5,6 +5,7 @@ import { CopyIcon, RefreshCwIcon, EditIcon, MessageIcon, SparkIcon } from "@/com
 import { RichMessage } from "@/components/RichMessage";
 import { Button } from "@/components/Button";
 import { Badge } from "@/components/Badge";
+import { EvidencePanel } from "@/components/EvidencePanel";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import type { ChatMessage } from "@/lib/types";
@@ -27,6 +28,7 @@ export function ChatMessage({
   className,
 }: ChatMessageProps) {
   const [copied, setCopied] = useState(false);
+  const [activeEvidenceId, setActiveEvidenceId] = useState<number | null>(null);
   const status = message.status ?? (isUser ? "complete" : "complete");
 
   const handleCopy = useCallback(() => {
@@ -146,17 +148,54 @@ export function ChatMessage({
         {!isUser && message.sources && message.sources.length > 0 ? (
           <div className="mt-2 rounded-lg border border-border bg-surface/70 px-3 py-2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
-              Sources
+              Evidence
             </p>
             <ul className="mt-1 space-y-1 text-xs text-ink">
-              {message.sources.map((source, idx) => (
-                <li key={`${source.document_title}-${idx}`} className="break-words">
-                  {source.document_title}
-                  {source.section ? ` · ${source.section}` : ""}
-                  {source.page ? ` · p. ${source.page}` : ""}
-                  {source.slide ? ` · slide ${source.slide}` : ""}
-                </li>
-              ))}
+              {message.sources.map((source, idx) => {
+                const label = (
+                  <>
+                    {source.citation_id ? (
+                      <span className="mr-1.5 font-medium text-blue">
+                        [{source.citation_id}]
+                      </span>
+                    ) : null}
+                    <span className="font-medium">{source.document_title}</span>
+                    {source.section ? ` · ${source.section}` : ""}
+                    {source.page ? ` · p. ${source.page}` : ""}
+                    {source.slide ? ` · slide ${source.slide}` : ""}
+                  </>
+                );
+                const key = `${source.source_key ?? source.document_title}-${source.evidence_id ?? idx}`;
+                if (source.evidence_id) {
+                  return (
+                    <li key={key}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveEvidenceId(source.evidence_id ?? null)}
+                        aria-label={`Open source evidence for ${source.document_title}${
+                          source.page ? ` page ${source.page}` : ""
+                        }`}
+                        className="w-full rounded-sm px-1 py-0.5 text-left break-words transition-colors hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                      >
+                        {label}
+                        <span className="ml-1 text-[10px] font-medium text-blue underline underline-offset-2">
+                          View excerpt
+                        </span>
+                      </button>
+                    </li>
+                  );
+                }
+                return (
+                  <li key={key} className="break-words px-1 py-0.5">
+                    {label}
+                    {source.verification_status === "USER_MATERIAL" ? (
+                      <span className="ml-1 text-[10px] text-muted">
+                        (uploaded material)
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ) : null}
@@ -179,6 +218,13 @@ export function ChatMessage({
           </div>
         ) : null}
       </div>
+
+      <EvidencePanel
+        key={activeEvidenceId ?? "closed"}
+        evidenceId={activeEvidenceId}
+        open={activeEvidenceId !== null}
+        onClose={() => setActiveEvidenceId(null)}
+      />
     </article>
   );
 }

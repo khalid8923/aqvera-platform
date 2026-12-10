@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon, SparkIcon, BookIcon, TrashIcon, EditIcon, StopIcon } from "@/components/Icons";
 import { Button } from "@/components/Button";
 import { useAuth } from "@/components/AuthContext";
@@ -37,6 +37,72 @@ interface ExplanationMode {
   defaultQuestion: string;
 }
 
+type AiMode = "standard" | "pro_max";
+
+interface AiModeOption {
+  id: AiMode;
+  label: string;
+  description: string;
+}
+
+// --- Adaptive teaching loop types ---
+
+type AdaptivePhase = "understand" | "teach" | "test" | "diagnose" | "adapt" | "track";
+
+interface AdaptiveQuestion {
+  id: number;
+  session_id: number;
+  question_text: string;
+  question_type: string;
+  options: string[] | null;
+  correct_answer: string | null;
+  points: number;
+  order_index: number;
+  is_ai_generated: boolean;
+}
+
+interface AdaptiveSource {
+  citation_id: number;
+  document_title: string;
+  section?: string;
+  page?: number;
+}
+
+interface AdaptiveSessionState {
+  sessionId: number | null;
+  phase: AdaptivePhase;
+  explanation: string | null;
+  question: AdaptiveQuestion | null;
+  diagnosis: {
+    is_correct: boolean | null;
+    is_partial: boolean;
+    issue_type: string | null;
+    explanation: string | null;
+    recommended_action: string | null;
+  } | null;
+  adaptedExplanation: string | null;
+  sources: AdaptiveSource[] | null;
+  can_retry: boolean;
+  can_continue: boolean;
+  can_exit: boolean;
+  message: string;
+  loading: boolean;
+  error: string | null;
+}
+
+const AI_MODES: AiModeOption[] = [
+  {
+    id: "standard",
+    label: "Standard",
+    description: "Fast, source-grounded answers for everyday questions.",
+  },
+  {
+    id: "pro_max",
+    label: "Pro Max",
+    description: "Deeper evidence and step-by-step explanations for difficult questions. May use more AI resources.",
+  },
+];
+
 const EXPLANATION_MODES: ExplanationMode[] = [
   { id: "explain", mode: "explain", label: "Explain clearly", defaultQuestion: "Explain the key ideas of this lesson." },
   { id: "simplify", mode: "simplify", label: "Explain simply", defaultQuestion: "Explain this lesson in simple terms, as if I'm new to the topic." },
@@ -59,7 +125,38 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [mode, setMode] = useState<ExplanationMode["mode"]>("explain");
+  const [userMode, setUserMode] = useState<AiMode>("standard");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
+
+  // --- Adaptive teaching state ---
+  const [adaptive, setAdaptive] = useState<AdaptiveSessionState>({
+    sessionId: null,
+    phase: "understand",
+    explanation: null,
+    question: null,
+    diagnosis: null,
+    adaptedExplanation: null,
+    sources: null,
+    can_retry: false,
+    can_continue: false,
+    can_exit: true,
+    message: "",
+    loading: false,
+    error: null,
+  });
+  const [adaptiveOpen, setAdaptiveOpen] = useState(false);
+
+  const aiMode = useMemo<AiMode>(() => {
+    if (!conversation) return userMode;
+    const saved = localStorage.getItem(`aqvera:ai-mode:${conversation.id}`);
+    if (saved === "standard" || saved === "pro_max") return saved;
+    return userMode;
+  }, [conversation, userMode]);
+
+  useEffect(() => {
+    if (!conversation) return;
+    localStorage.setItem(`aqvera:ai-mode:${conversation.id}`, userMode);
+  }, [conversation, userMode]);
   const [uploading, setUploading] = useState(false);
   const [stopGeneration, setStopGeneration] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -336,7 +433,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
           question: aiQuestion,
           course_id: activeConversation.course_id,
           lesson_id: lessonId ?? null,
-          mode,
+          mode: aiMode === "pro_max" ? "pro_max" : mode,
           material_ids: materialIds,
         }),
         signal: controller.signal,
@@ -368,6 +465,134 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
     }
   }
 
+  // --- Adaptive teaching loop ---
+
+  async function startAdaptiveSession() {
+    if (!courseId) {
+      setAdaptive((prev) => ({ ...prev, error: "No course context available for adaptive learning." }));
+      return;
+    }
+    setAdaptive((prev) => ({ ...prev, loading: true, error: null }));
+    try {
+      const res = await apiFetch("/adaptive/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ course_id: courseId, lesson_id: lessonId ?? null }),
+      });
+      if (!res.ok) throw new Error("Could not start adaptive session.");
+      const data = await res.json();
+      setAdaptive((prev) => ({
+        ...prev,
+        sessionId: data.session_id,
+        phase: data.phase as AdaptivePhase,
+        message: data.message,
+        loading: false,
+      }));
+      setAdaptiveOpen(true);
+    } catch (err) {
+      setAdaptive((prev) => ({ ...prev, loading: false, error: err instanceof Error ? err.message : "Failed to start adaptive session." }));
+    }
+  }
+
+  async function loadAdaptiveQuestion() {
+    if (!adaptive.sessionId) return;
+    setAdaptive((prev) => ({ ...prev, loading: true, error: null }));
+    try {
+      const res = await apiFetch(`/adaptive/session/${adaptive.sessionId}/question`);
+      if (!res.ok) throw new Error("Could not load adaptive question.");
+      const data = await res.json();
+      setAdaptive((prev) => ({
+        ...prev,
+        phase: data.phase as AdaptivePhase,
+        explanation: data.explanation ?? null,
+        question: data.question ? (data.question as AdaptiveQuestion) : null,
+        sources: data.sources ?? null,
+        message: data.message,
+        loading: false,
+      }));
+    } catch (err) {
+      setAdaptive((prev) => ({ ...prev, loading: false, error: err instanceof Error ? err.message : "Failed to load question." }));
+    }
+  }
+
+  async function submitAdaptiveAnswer(answerText: string | null, selectedOption: string | null) {
+    if (!adaptive.sessionId) return;
+    setAdaptive((prev) => ({ ...prev, loading: true, error: null }));
+    try {
+      const res = await apiFetch(`/adaptive/session/${adaptive.sessionId}/answer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answer_text: answerText, selected_option: selectedOption }),
+      });
+      if (!res.ok) throw new Error("Could not submit answer.");
+      const data = await res.json();
+      setAdaptive((prev) => ({
+        ...prev,
+        phase: data.phase as AdaptivePhase,
+        diagnosis: data.diagnosis ? {
+          is_correct: data.diagnosis.is_correct,
+          is_partial: data.diagnosis.is_partial,
+          issue_type: data.diagnosis.issue_type,
+          explanation: data.diagnosis.explanation,
+          recommended_action: data.diagnosis.recommended_action,
+        } : null,
+        adaptedExplanation: data.adapted_explanation ?? null,
+        sources: data.sources ?? null,
+        can_retry: data.can_retry,
+        can_continue: data.can_continue,
+        can_exit: data.can_exit,
+        message: data.message,
+        loading: false,
+      }));
+    } catch (err) {
+      setAdaptive((prev) => ({ ...prev, loading: false, error: err instanceof Error ? err.message : "Failed to submit answer." }));
+    }
+  }
+
+  async function completeAdaptiveSession() {
+    if (!adaptive.sessionId) return;
+    setAdaptive((prev) => ({ ...prev, loading: true }));
+    try {
+      const res = await apiFetch(`/adaptive/session/${adaptive.sessionId}/complete`, {
+        method: "POST",
+      });
+      if (!res.ok) throw new Error("Could not complete session.");
+      setAdaptive((prev) => ({ ...prev, loading: false, phase: "track", can_continue: true }));
+      setAdaptiveOpen(false);
+    } catch (err) {
+      setAdaptive((prev) => ({ ...prev, loading: false, error: err instanceof Error ? err.message : "Failed to complete session." }));
+    }
+  }
+
+  function exitAdaptiveSession() {
+    setAdaptiveOpen(false);
+    setAdaptive({
+      sessionId: null,
+      phase: "understand",
+      explanation: null,
+      question: null,
+      diagnosis: null,
+      adaptedExplanation: null,
+      sources: null,
+      can_retry: false,
+      can_continue: false,
+      can_exit: true,
+      message: "",
+      loading: false,
+      error: null,
+    });
+  }
+
+  function handleAdaptiveAnswerSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!adaptive.question) return;
+    const form = event.currentTarget as HTMLFormElement;
+    const formData = new FormData(form);
+    const answerText = formData.get("adaptive-answer") as string | null;
+    const selectedOption = formData.get("adaptive-option") as string | null;
+    void submitAdaptiveAnswer(answerText, selectedOption);
+  }
+
   function handleStop() {
     if (!sending) return;
     abortRef.current?.abort();
@@ -394,7 +619,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
           message_id: message.id,
           course_id: conversation.course_id,
           lesson_id: lessonId ?? null,
-          mode,
+          mode: aiMode === "pro_max" ? "pro_max" : mode,
         }),
         signal: controller.signal,
       });
@@ -556,6 +781,19 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
             ) : null}
             <button
               type="button"
+              onClick={() => {
+                setAdaptiveOpen(!adaptiveOpen);
+                if (adaptiveOpen && !adaptive.sessionId) {
+                  void startAdaptiveSession();
+                }
+              }}
+              className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+              aria-label={adaptiveOpen ? "Close adaptive teaching" : "Start adaptive teaching"}
+            >
+              {adaptiveOpen ? <CloseIcon size={16} /> : <SparkIcon size={16} />}
+            </button>
+            <button
+              type="button"
               onClick={onClose}
               className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
               aria-label="Close companion"
@@ -576,6 +814,42 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
             </div>
           </div>
         ) : null}
+
+        <div className="px-4 sm:px-6 pt-3 shrink-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted mb-2">
+            Response mode
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {AI_MODES.map((item) => {
+              const active = aiMode === item.id;
+              const proMax = item.id === "pro_max";
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setUserMode(item.id)}
+                  aria-pressed={active}
+                  title={item.description}
+                  className={cn(
+                    "flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue",
+                    active
+                      ? proMax
+                        ? "bg-mint-surface text-dark-green border-mint-accent shadow-sm shadow-mint/30"
+                        : "bg-orange text-ink border-orange"
+                      : "bg-white border-border text-ink hover:bg-surface-secondary hover:border-border/40",
+                  )}
+                >
+                  <span className="text-ink">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-1.5 text-xs text-muted">
+            {aiMode === "pro_max"
+              ? "Pro Max draws on more verified sources and may use additional AI resources."
+              : "Standard mode is source-grounded and respects your daily AI budget."}
+          </p>
+        </div>
 
         <div className="px-4 sm:px-6 pt-3 shrink-0">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted mb-2">
@@ -725,6 +999,198 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
             <div ref={bottomRef} />
           </div>
         </div>
+
+        {adaptiveOpen && (
+          <div className="px-4 sm:px-6 pt-4 shrink-0">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-ink text-sm">Adaptive teaching</h3>
+              <button
+                type="button"
+                onClick={exitAdaptiveSession}
+                className="text-xs font-medium text-muted underline underline-offset-4 hover:text-ink hover:underline"
+              >
+                Exit
+              </button>
+            </div>
+
+            {adaptive.error ? (
+              <div className="mb-3 rounded-lg border border-orange-deep/40 bg-orange-light/60 p-3 text-sm">
+                <p className="font-semibold text-ink">{adaptive.error}</p>
+                <button
+                  type="button"
+                  onClick={() => setAdaptive((prev) => ({ ...prev, error: null }))}
+                  className="mt-2 font-semibold underline underline-offset-4 hover:text-ink"
+                >
+                  Dismiss
+                </button>
+              </div>
+            ) : null}
+
+            {adaptive.sessionId && (
+              <>
+                <div className="mb-3 rounded-lg border border-border bg-white p-3 text-sm">
+                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-1">
+                    Phase: {adaptive.phase}
+                  </p>
+                  <p className="text-ink">{adaptive.message}</p>
+                  {adaptive.explanation && (
+                    <div className="mt-2 rounded-lg border border-border bg-surface-secondary p-2">
+                      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-1">
+                        Explanation
+                      </p>
+                      <p className="text-xs text-ink leading-relaxed">{adaptive.explanation}</p>
+                    </div>
+                  )}
+                  {adaptive.sources && adaptive.sources.length > 0 && (
+                    <div className="mt-2">
+                      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-1">
+                        Sources
+                      </p>
+                      <ul className="text-xs space-y-1 text-ink">
+                        {adaptive.sources.map((source: AdaptiveSource, idx: number) => (
+                          <li key={idx} className="flex items-start gap-1">
+                            <span className="font-medium text-blue">[{source.citation_id}]</span>
+                            <span>{source.document_title}</span>
+                            {source.section ? ` · ${source.section}` : ""}
+                            {source.page ? ` · p. ${source.page}` : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
+                {adaptive.phase === "test" && adaptive.question && (
+                  <form onSubmit={handleAdaptiveAnswerSubmit} className="space-y-3">
+                    <div className="rounded-lg border border-border bg-white p-3">
+                      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-2">
+                        Comprehension check
+                      </p>
+                      <p className="text-sm text-ink leading-relaxed">{adaptive.question.question_text}</p>
+                      {adaptive.question.question_type === "multiple_choice" && adaptive.question.options && (
+                        <div className="mt-3 space-y-2">
+                          {adaptive.question.options.map((opt, idx) => (
+                            <label key={idx} className="flex items-center gap-2 cursor-pointer text-sm">
+                              <input
+                                type="radio"
+                                name="adaptive-option"
+                                value={opt}
+                                className="h-4 w-4 accent-orange"
+                              />
+                              {opt}
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                      {adaptive.question.question_type === "short_answer" || adaptive.question.question_type === "numerical" ? (
+                        <Field id="adaptive-answer" label="Your answer">
+                          {({ id, "aria-describedby": describedBy, "aria-invalid": ariaInvalid, required }) => (
+                            <input
+                              id={id}
+                              type="text"
+                              className={inputClasses}
+                              autoComplete="off"
+                              aria-describedby={describedBy}
+                              aria-invalid={ariaInvalid}
+                              required={required}
+                            />
+                          )}
+                        </Field>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                      <Button type="button" variant="secondary" onClick={exitAdaptiveSession} disabled={adaptive.loading}>
+                        Skip
+                      </Button>
+                      <Button type="submit" loading={adaptive.loading} disabled={adaptive.loading}>
+                        Submit answer
+                      </Button>
+                    </div>
+                  </form>
+                )}
+
+                {adaptive.diagnosis && (
+                  <div className="mt-3 rounded-lg border border-border bg-white p-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-2">
+                      Diagnosis
+                    </p>
+                    <div className="flex items-start gap-2 mb-2">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
+                          adaptive.diagnosis.is_correct
+                            ? "bg-success-light text-success border border-success/20"
+                            : adaptive.diagnosis.is_partial
+                            ? "bg-orange-light text-orange-deep border border-orange/20"
+                            : "bg-orange-light text-orange-deep border border-orange/20"
+                        }`}
+                      >
+                        {adaptive.diagnosis.is_correct ? "Correct" : adaptive.diagnosis.is_partial ? "Partially correct" : "Incorrect"}
+                      </span>
+                    </div>
+                    <p className="text-sm text-ink leading-relaxed mb-2">{adaptive.diagnosis.explanation}</p>
+                    <p className="text-xs text-muted">
+                      {adaptive.diagnosis.recommended_action}
+                    </p>
+                  </div>
+                )}
+
+                {adaptive.adaptedExplanation && (
+                  <div className="mt-3 rounded-lg border border-border bg-white p-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-2">
+                      Adapted explanation
+                    </p>
+                    <p className="text-sm text-ink leading-relaxed">{adaptive.adaptedExplanation}</p>
+                  </div>
+                )}
+
+                {adaptive.phase !== "track" && (
+                  <div className="mt-3 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                    {adaptive.can_retry && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => void loadAdaptiveQuestion()}
+                        disabled={adaptive.loading}
+                      >
+                        Try another question
+                      </Button>
+                    )}
+                    {adaptive.can_continue && (
+                      <Button onClick={() => void completeAdaptiveSession()} disabled={adaptive.loading}>
+                        Continue
+                      </Button>
+                    )}
+                    {adaptive.can_exit && (
+                      <Button type="button" variant="ghost" onClick={exitAdaptiveSession} disabled={adaptive.loading}>
+                        Exit loop
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {adaptive.phase === "track" && (
+                  <div className="mt-3 rounded-lg border border-border bg-white p-3">
+                    <p className="text-sm font-medium text-ink">Session complete.</p>
+                    <p className="mt-1 text-xs text-muted">
+                      Your learning evidence has been recorded. Mastery was updated through validated
+                      assessment results only.
+                    </p>
+                    <Button onClick={exitAdaptiveSession}>Close</Button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {!adaptive.sessionId && (
+              <div className="rounded-lg border border-border bg-white p-4 text-center">
+                <p className="text-sm text-muted">Start an adaptive learning session for this course.</p>
+                <Button onClick={startAdaptiveSession} loading={adaptive.loading} disabled={adaptive.loading}>
+                  Start adaptive session
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
 
         <ConversationComposer
           input={input}

@@ -61,6 +61,14 @@ class SourceReference(BaseModel):
     section: Optional[str] = None
     page: Optional[int] = None
     slide: Optional[int] = None
+    evidence_id: Optional[int] = None
+    chunk_id: Optional[int] = None
+    source_key: Optional[str] = None
+    version_id: Optional[int] = None
+    url: Optional[str] = None
+    license_name: Optional[str] = None
+    verification_status: Optional[str] = None
+    citation_id: Optional[str] = None
 
 
 class ConversationWithMessages(ConversationRead):

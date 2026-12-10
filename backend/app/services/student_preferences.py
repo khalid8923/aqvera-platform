@@ -20,6 +20,7 @@ from app.schemas.student import (
     MemoryRecordRead,
     MisconceptionCreate,
     MisconceptionRead,
+    OnboardingStatus,
     StudentProfileUpdate,
     StudentProfileRead,
     TeachingPreferenceUpdate,
@@ -98,6 +99,59 @@ def upsert_student_profile(
     for field, value in data.items():
         setattr(profile, field, value)
 
+    profile.profile_updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(profile)
+    return profile
+
+
+def get_onboarding_status(db: Session, user: User) -> OnboardingStatus:
+    profile = get_student_profile(db, user)
+    if profile is None:
+        return OnboardingStatus(
+            onboarding_completed=False,
+            onboarding_step=None,
+            profile=None,
+        )
+    return OnboardingStatus(
+        onboarding_completed=profile.onboarding_completed,
+        onboarding_step=profile.onboarding_step,
+        profile=StudentProfileRead.model_validate(profile),
+    )
+
+
+def complete_onboarding(
+    db: Session, user: User
+) -> StudentProfile:
+    profile = get_student_profile(db, user)
+    if profile is None:
+        profile = StudentProfile(user_id=user.id)
+        db.add(profile)
+
+    profile.onboarding_completed = True
+    profile.onboarding_step = None
+    profile.profile_updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(profile)
+    return profile
+
+
+def save_onboarding_progress(
+    db: Session, user: User, step: Optional[str], profile_in: StudentProfileUpdate
+) -> StudentProfile:
+    """Save partial onboarding progress for a step, marking current step."""
+    profile = get_student_profile(db, user)
+    if profile is None:
+        profile = StudentProfile(user_id=user.id)
+        db.add(profile)
+
+    data = profile_in.model_dump(exclude_unset=True)
+    for field, value in data.items():
+        setattr(profile, field, value)
+
+    if step is not None:
+        profile.onboarding_step = step
+    profile.profile_updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(profile)
     return profile

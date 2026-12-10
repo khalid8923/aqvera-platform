@@ -12,7 +12,14 @@ from app.models.base import Base
 
 
 class StudentProfile(Base):
-    """Persistent learning identity and long-term objectives for a student."""
+    """Persistent learning identity and long-term objectives for a student.
+
+    Extended to capture the full academic onboarding profile: education level,
+    institution, faculty, department, subjects, interests, goals, difficulties,
+    language and explanation preferences, teaching interaction, study habits,
+    and onboarding completion state. Legacy fields are preserved for backward
+    compatibility; new onboarding data uses the structured fields below.
+    """
 
     __tablename__ = "student_profiles"
 
@@ -20,13 +27,40 @@ class StudentProfile(Base):
     user_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
     )
+    # --- Legacy fields (preserved for backward compatibility) ---
     learning_goals: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     academic_interests: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
-    study_level: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)  # e.g. high_school, undergraduate
+    study_level: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     preferred_teaching_language: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
-    language_proficiency: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)  # explicitly supplied only
+    language_proficiency: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     long_term_objectives: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    active_courses: Mapped[Optional[list[int]]] = mapped_column(JSON, nullable=True)  # course ids
+    active_courses: Mapped[Optional[list[int]]] = mapped_column(JSON, nullable=True)
+    # --- Step 1: Education ---
+    education_level: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)  # school | university | postgraduate | independent | other
+    country: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    institution_type: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)  # university | school | college | other
+    institution_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # --- Step 2: Academic Information ---
+    faculty: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    department: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    academic_year: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    subjects: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    # --- Step 4: Learning Goals (structured, replaces legacy Text field) ---
+    learning_goals_list: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    # --- Step 4: Learning Difficulties ---
+    learning_difficulties: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    # --- Step 5: Learning Preferences ---
+    explanation_preferences: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    teaching_interaction_pref: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    # --- Step 6: Study Habits ---
+    daily_study_time: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    study_plan_preference: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    # --- Onboarding state ---
+    onboarding_completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    onboarding_step: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    profile_updated_at: Mapped[Optional[DateTime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[DateTime] = mapped_column(
@@ -167,6 +201,139 @@ class StudyRecommendation(Base):
     user = relationship("User")
     course = relationship("Course")
     topic = relationship("Topic")
+
+
+class AdaptiveSessionPhase(str):
+    UNDERSTAND = "understand"
+    TEACH = "teach"
+    TEST = "test"
+    DIAGNOSE = "diagnose"
+    ADAPT = "adapt"
+    TRACK = "track"
+
+
+class AdaptiveIssueType(str):
+    CONCEPTUAL_MISUNDERSTANDING = "conceptual_misunderstanding"
+    INCORRECT_FORMULA = "incorrect_formula"
+    INCORRECT_PROCEDURE = "incorrect_procedure"
+    CALCULATION_MISTAKE = "calculation_mistake"
+    MISSING_PREREQUISITE = "missing_prerequisite"
+    PARTIAL_UNDERSTANDING = "partial_understanding"
+    CORRECT_UNDERSTANDING = "correct_understanding"
+
+
+class AdaptiveSession(Base):
+    """An adaptive teaching loop session for a student on a specific topic.
+
+    Tracks the Understand → Teach → Test → Diagnose → Adapt → Track cycle.
+    All state is derived from actual assessment evidence and retrieved sources.
+    """
+
+    __tablename__ = "adaptive_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    course_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("courses.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    lesson_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("lessons.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    topic_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("topics.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    current_phase: Mapped[str] = mapped_column(
+        String(32), default=AdaptiveSessionPhase.UNDERSTAND, nullable=False
+    )
+    current_question_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
+    diagnosis: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    diagnosis_explanation: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    adaptation_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_adaptations: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    completed_at: Mapped[Optional[DateTime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    session_data: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+
+    created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+    user = relationship("User")
+    course = relationship("Course")
+    lesson = relationship("Lesson")
+    topic = relationship("Topic")
+    questions = relationship("ComprehensionQuestion", back_populates="session", cascade="all, delete-orphan")
+    diagnoses = relationship("DiagnosisResult", back_populates="session", cascade="all, delete-orphan")
+
+
+class ComprehensionQuestion(Base):
+    """A comprehension question within an adaptive teaching session.
+
+    Questions are either verified assessment questions reused for practice,
+    or AI-generated questions grounded in retrieved academic evidence.
+    """
+
+    __tablename__ = "comprehension_questions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    session_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("adaptive_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    assessment_question_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("assessment_questions.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    question_type: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # multiple_choice | true_false | short_answer | numerical
+    options: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    correct_answer: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    rubric: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    source_evidence_ids: Mapped[Optional[list[int]]] = mapped_column(JSON, nullable=True)
+    points: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
+    order_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_ai_generated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    session = relationship("AdaptiveSession", back_populates="questions")
+    assessment_question = relationship("AssessmentQuestion")
+
+
+class DiagnosisResult(Base):
+    """The diagnosis of a student's answer in an adaptive teaching session.
+
+    Identifies the likely problem type and recommends the next teaching action.
+    """
+
+    __tablename__ = "diagnosis_results"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    session_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("adaptive_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    question_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("comprehension_questions.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    answer_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    is_correct: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    is_partial: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    issue_type: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    explanation: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    recommended_action: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    source_grounded: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    attempt_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("assessment_attempts.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+
+    created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    session = relationship("AdaptiveSession", back_populates="diagnoses")
+    question = relationship("ComprehensionQuestion")
+    attempt = relationship("AssessmentAttempt")
 
 
 class ProviderUsage(Base):

@@ -21,6 +21,14 @@
   --color-success: #059669;
   --color-success-light: #ECFDF5;
 
+  /* Mint-green identity for the AQVERA AI chatbot launcher only.
+     Core palette (white/baby blue/orange) is preserved; mint is a documented
+     page-specific exception for the AI tutor launcher and its related states. */
+  --color-mint-surface: #DDF8E7;
+  --color-mint-surface-hover: #C4F6CE;
+  --color-mint-accent: #8AD7A5;
+  --color-dark-green: #17633D;
+
   --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-editorial: "Crimson Text", ui-serif, Georgia, serif;
 

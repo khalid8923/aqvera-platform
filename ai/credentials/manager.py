@@ -82,7 +82,12 @@ class CredentialManager:
             "DEEPGRAM_API_KEY_1",
             "DEEPGRAM_API_KEY_2",
         ],
-        "nvidia_nim": ["AQVERA_NVIDIA_API_KEY", "NVIDIA_API_KEY"],
+        "nvidia_nim": [
+            "AQVERA_NVIDIA_API_KEY",
+            "NVIDIA_API_KEY",
+            "AQVERA_NVIDIA_NIM_API_KEY",
+            "NVIDIA_NIM_API_KEY",
+        ],
         "deepseek": ["AQVERA_DEEPSEEK_API_KEY", "DEEPSEEK_API_KEY"],
         "mistral": ["AQVERA_MISTRAL_API_KEY", "MISTRAL_API_KEY"],
         "together": ["AQVERA_TOGETHER_API_KEY", "TOGETHER_API_KEY"],

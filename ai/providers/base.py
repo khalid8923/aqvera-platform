@@ -148,6 +148,14 @@ class AIProvider(ABC):
     def circuit_open(self) -> bool:
         return self._circuit_open
 
+    @property
+    def average_latency_ms(self) -> float:
+        return self._latency_tracker.average_ms()
+
+    @property
+    def latency_samples(self) -> int:
+        return self._latency_tracker.count()
+
     def classify_error(self, exc: Exception, provider_error_code: str | None = None) -> AIError:
         text = str(exc).lower()
         if "rate limit" in text or "429" in text:

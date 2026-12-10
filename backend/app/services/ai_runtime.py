@@ -71,6 +71,15 @@ _FINGERPRINT_KEYS = (
     "AQVERA_OPENAI_COMPATIBLE_API_KEY",
     "AQVERA_ANTHROPIC_API_KEY",
     "AQVERA_PAID_PROVIDERS_ENABLED",
+    "AQVERA_NVIDIA_API_KEY",
+    "NVIDIA_API_KEY",
+    "AQVERA_NVIDIA_NIM_API_KEY",
+    "NVIDIA_NIM_API_KEY",
+    "AQVERA_NVIDIA_NIM_MODEL",
+    "AQVERA_NVIDIA_NIM_FREE_TIER",
+    "AQVERA_AI_FALLBACK_ENABLED",
+    "AQVERA_AI_MAX_FALLBACKS",
+    "AQVERA_AI_ROUTING_MODE",
 )
 
 _DOCS_URLS = {
@@ -81,6 +90,7 @@ _DOCS_URLS = {
     "local_ollama": "https://ollama.com/",
     "openai_compatible": "https://platform.openai.com/docs/",
     "anthropic": "https://docs.anthropic.com/",
+    "nvidia_nim": "https://docs.api.nvidia.com/nim/",
 }
 
 
@@ -94,6 +104,9 @@ class AIRuntime:
     embedding_provider: Optional[str]
     provider_ids: list[str] = field(default_factory=list)
     fingerprint: str = ""
+    fallback_enabled: bool = False
+    max_fallbacks: int = 0
+    routing_mode: str = "quality"
 
     @property
     def embedding_configured(self) -> bool:
@@ -141,6 +154,9 @@ class AIRuntime:
             ),
             "embedding_provider": self.embedding_provider,
             "zero_cost_enforced": True,
+            "fallback_enabled": self.fallback_enabled,
+            "max_fallbacks": self.max_fallbacks,
+            "routing_mode": self.routing_mode,
             "verified_on": VERIFIED_ON,
         }
 
@@ -338,6 +354,34 @@ def _build_runtime(fingerprint: str) -> AIRuntime:
         chat_priority.append((60, provider.config.id))
         _register_provider_models(model_registry, provider)
 
+    # 3b. NVIDIA NIM: OpenAI-compatible hosted models.
+    # The model id is operator-supplied (no obsolete hardcoded id). Hosted NIM
+    # is treated as paid unless the operator explicitly marks the account as
+    # free-tier; paid registration also requires the paid-provider opt-in.
+    nvidia_model = os.getenv("AQVERA_NVIDIA_NIM_MODEL")
+    nvidia_free = os.getenv("AQVERA_NVIDIA_NIM_FREE_TIER", "false").lower() == "true"
+    paid_enabled = os.getenv("AQVERA_PAID_PROVIDERS_ENABLED", "false").lower() == "true"
+    if credentials.is_configured("nvidia_nim") and nvidia_model and (nvidia_free or paid_enabled):
+        nvidia_config = ProviderConfig(
+            id="nvidia_nim",
+            name="NVIDIA NIM",
+            type=ProviderType.OPENAI_COMPATIBLE,
+            api_key=credentials.get_credential("nvidia_nim"),
+            endpoint=os.getenv(
+                "AQVERA_NVIDIA_NIM_ENDPOINT", "https://integrate.api.nvidia.com/v1"
+            ),
+            default_model=nvidia_model,
+            models=[nvidia_model],
+            free_tier=nvidia_free,
+            priority=50,
+            timeout_ms=60_000,
+        )
+        provider = OpenAICompatibleProvider(nvidia_config)
+        registry.register(provider)
+        provider_ids.append(provider.config.id)
+        chat_priority.append((50, provider.config.id))
+        _register_provider_models(model_registry, provider)
+
     # 4. Cloudflare Workers AI: embeddings and Whisper inside 10k neurons/day.
     cloudflare_account = os.getenv("AQVERA_CLOUDFLARE_ACCOUNT_ID")
     if credentials.is_configured("cloudflare") and cloudflare_account:
@@ -437,7 +481,20 @@ def _build_runtime(fingerprint: str) -> AIRuntime:
     cost_tracker = CostTracker()
     # Hard zero-dollar ceiling. Free models report explicit zero costs.
     cost_tracker.add_budget(Budget(daily_usd=0.0, monthly_usd=0.0))
-    router = Router(registry, cost_tracker)
+    fallback_enabled = (
+        os.getenv("AQVERA_AI_FALLBACK_ENABLED", "false").lower() == "true"
+    )
+    max_fallbacks = _env_positive_int("AQVERA_AI_MAX_FALLBACKS", 0)
+    routing_mode = os.getenv("AQVERA_AI_ROUTING_MODE", "quality").lower()
+    if routing_mode not in {"quality", "latency", "cost"}:
+        routing_mode = "quality"
+    router = Router(
+        registry,
+        cost_tracker,
+        max_fallback=max_fallbacks,
+        allow_fallback=fallback_enabled,
+        routing_mode=routing_mode,
+    )
     orchestrator = Orchestrator(router)
 
     primary_provider = None
@@ -456,6 +513,9 @@ def _build_runtime(fingerprint: str) -> AIRuntime:
         embedding_provider=embedding_provider,
         provider_ids=provider_ids,
         fingerprint=fingerprint,
+        fallback_enabled=fallback_enabled,
+        max_fallbacks=max_fallbacks,
+        routing_mode=routing_mode,
     )
 
 
@@ -558,6 +618,27 @@ def _env_positive_int(name: str, default: int) -> int:
     except ValueError:
         return default
     return value if value > 0 else default
+
+
+def pro_max_chat_model(runtime: AIRuntime) -> Optional[str]:
+    """Return the validated Pro Max model id, or None when not configured.
+
+    The model must be registered, active, and support TUTOR_EXPLANATION. The
+    router and budget check still govern whether the call is actually allowed;
+    a paid Pro Max model is rejected by the zero-dollar budget and surfaces as
+    an honest unavailable response rather than a silent paid call.
+    """
+    model_id = os.getenv("AQVERA_PRO_MAX_MODEL")
+    if not model_id:
+        return None
+    spec = runtime.model_registry.get(model_id)
+    if spec is None:
+        return None
+    if spec.availability != AvailabilityStatus.ACTIVE:
+        return None
+    if TaskType.TUTOR_EXPLANATION not in spec.task_types:
+        return None
+    return model_id
 
 
 async def check_provider_health(runtime: AIRuntime | None = None) -> dict[str, bool]:

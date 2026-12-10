@@ -423,8 +423,28 @@ def test_tutor_with_sources_returns_source():
     answer, srcs, evidence_type = _run(
         tutor.answer("What is gravity?", "c1", None, sources, user_id="u1")
     )
-    assert srcs == sources
-    assert evidence_type in ("source", "external")
+    assert srcs == []
+    assert evidence_type == "external"
+
+
+def test_tutor_returns_only_cited_sources():
+    provider = MockProvider()
+    provider.custom_responses["mock-model"] = "Gravity is a force [E1]. It is not [E9]."
+    registry = ProviderRegistry()
+    registry.register(provider)
+    router = Router(registry, CostTracker())
+    tutor = Tutor(Orchestrator(router))
+    sources = [
+        SourceReference(document_id="d1", document_title="Physics 101", page=5, section="2"),
+        SourceReference(document_id="d2", document_title="Physics 102", page=9, section="3"),
+    ]
+
+    answer, srcs, evidence_type = _run(
+        tutor.answer("What is gravity?", "c1", None, sources, user_id="u1")
+    )
+    assert "E1" in answer
+    assert srcs == [sources[0]]
+    assert evidence_type == "source"
 
 
 # ---------------------------------------------------------------------------

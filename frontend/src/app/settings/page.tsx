@@ -29,6 +29,13 @@ const ONBOARDING_STEPS: Array<{ key: string; label: string }> = [
   { key: "tutor_introduced", label: "Tutor introduced" },
 ];
 
+function formatTitleCase(value: string): string {
+  return value
+    .split("_")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
 interface Preferences {
   language: string;
   theme: string;
@@ -61,6 +68,7 @@ export default function SettingsPage() {
   const [prefs, setPrefs] = useState<Preferences | null>(null);
   const [onboarding, setOnboarding] = useState<Onboarding | null>(null);
   const [profileEdit, setProfileEdit] = useState(false);
+  const [academicProfileEdit, setAcademicProfileEdit] = useState(false);
   const [editName, setEditName] = useState("");
   const [profileError, setProfileError] = useState("");
   const [profileSaved, setProfileSaved] = useState(false);
@@ -71,6 +79,32 @@ export default function SettingsPage() {
   const [prefError, setPrefError] = useState("");
   const [prefSaved, setPrefSaved] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
+
+  // --- Academic profile ---
+  const [academicProfile, setAcademicProfile] = useState<{
+    education_level: string | null;
+    country: string | null;
+    institution_type: string | null;
+    institution_name: string | null;
+    faculty: string | null;
+    department: string | null;
+    academic_year: string | null;
+    subjects: string[];
+    academic_interests: string[];
+    learning_goals_list: string[];
+    learning_difficulties: string[];
+    preferred_teaching_language: string | null;
+    explanation_preferences: string[];
+    teaching_interaction_pref: string | null;
+    daily_study_time: string | null;
+    study_plan_preference: string | null;
+    onboarding_completed: boolean;
+    onboarding_step: string | null;
+    profile_updated_at: string | null;
+  } | null>(null);
+  const [academicProfileSaving, setAcademicProfileSaving] = useState(false);
+  const [academicProfileError, setAcademicProfileError] = useState("");
+  const [academicProfileSaved, setAcademicProfileSaved] = useState(false);
 
   // --- Teaching preferences (AI tutor) ---
   const [tpLoading, setTpLoading] = useState(false);
@@ -120,6 +154,56 @@ export default function SettingsPage() {
       setTpLoading(false);
     }
   }, [apiFetch]);
+
+  const loadAcademicProfile = useCallback(async () => {
+    try {
+      const res = await apiFetch("/student/profile");
+      if (!res.ok) {
+        if (res.status === 404) return;
+        throw new Error("Could not load academic profile.");
+      }
+      const data = await res.json();
+      setAcademicProfile(data as never);
+    } catch {
+      // Profile may not exist yet; that's OK
+    }
+  }, [apiFetch]);
+
+  async function updateAcademicProfile() {
+    setAcademicProfileSaving(true);
+    setAcademicProfileError("");
+    setAcademicProfileSaved(false);
+    try {
+      const res = await apiFetch("/student/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          education_level: academicProfile?.education_level ?? null,
+          country: academicProfile?.country ?? null,
+          institution_type: academicProfile?.institution_type ?? null,
+          institution_name: academicProfile?.institution_name ?? null,
+          faculty: academicProfile?.faculty ?? null,
+          department: academicProfile?.department ?? null,
+          academic_year: academicProfile?.academic_year ?? null,
+          subjects: academicProfile?.subjects ?? [],
+          academic_interests: academicProfile?.academic_interests ?? [],
+          learning_goals_list: academicProfile?.learning_goals_list ?? [],
+          learning_difficulties: academicProfile?.learning_difficulties ?? [],
+          preferred_teaching_language: academicProfile?.preferred_teaching_language ?? null,
+          explanation_preferences: academicProfile?.explanation_preferences ?? [],
+          teaching_interaction_pref: academicProfile?.teaching_interaction_pref ?? null,
+          daily_study_time: academicProfile?.daily_study_time ?? null,
+          study_plan_preference: academicProfile?.study_plan_preference ?? null,
+        }),
+      });
+      if (!res.ok) throw new Error("Could not save academic profile.");
+      setAcademicProfileSaved(true);
+    } catch (updateError) {
+      setAcademicProfileError(updateError instanceof Error ? updateError.message : "Could not save academic profile.");
+    } finally {
+      setAcademicProfileSaving(false);
+    }
+  }
 
   async function handleTeachingPreferencesUpdate(event: React.FormEvent) {
     event.preventDefault();
@@ -189,11 +273,12 @@ export default function SettingsPage() {
       }
       if (onboardingData) setOnboarding(onboardingData);
       await loadTeachingPreferences();
+      await loadAcademicProfile();
     })();
     return () => {
       cancelled = true;
     };
-  }, [getOnboarding, getPreferences, loadTeachingPreferences, isAuthenticated]);
+  }, [getOnboarding, getPreferences, loadTeachingPreferences, loadAcademicProfile, isAuthenticated]);
 
   async function handleProfileUpdate(event: React.FormEvent) {
     event.preventDefault();
@@ -648,6 +733,276 @@ export default function SettingsPage() {
           ) : (
             <p className="mt-4 text-sm text-muted">Onboarding progress is unavailable right now.</p>
           )}
+        </section>
+
+        <section aria-labelledby="academic-profile-heading" className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="academic-profile-heading" className="font-editorial text-xl font-semibold text-ink">
+              Academic profile
+            </h2>
+            {!academicProfileEdit ? (
+              <Button variant="secondary" size="sm" onClick={() => setAcademicProfileEdit(true)}>
+                Edit profile
+              </Button>
+            ) : null}
+          </div>
+
+          {academicProfileSaved ? (
+            <Alert tone="success" className="mb-4">
+              Your academic profile was saved.
+            </Alert>
+          ) : null}
+          {academicProfileError ? <Alert tone="error">{academicProfileError}</Alert> : null}
+
+          {!academicProfileEdit ? (
+            <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Education level</dt>
+                <dd className="mt-1 text-sm text-ink">
+                  {academicProfile?.education_level ? (
+                    <span className="text-ink">{formatTitleCase(academicProfile.education_level)}</span>
+                  ) : (
+                    <span className="text-muted">Not set</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Institution</dt>
+                <dd className="mt-1 text-sm text-ink">
+                  {academicProfile?.institution_name || <span className="text-muted">Not set</span>}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Faculty</dt>
+                <dd className="mt-1 text-sm text-ink">{academicProfile?.faculty || <span className="text-muted">Not set</span>}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Department / major</dt>
+                <dd className="mt-1 text-sm text-ink">{academicProfile?.department || <span className="text-muted">Not set</span>}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Academic year</dt>
+                <dd className="mt-1 text-sm text-ink">
+                  {academicProfile?.academic_year ? (
+                    <span className="text-ink">{formatTitleCase(academicProfile.academic_year)}</span>
+                  ) : (
+                    <span className="text-muted">Not set</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Subjects</dt>
+                <dd className="mt-1 text-sm text-ink">
+                  {academicProfile?.subjects?.length ? (
+                    <span className="text-ink">{academicProfile.subjects.join(", ")}</span>
+                  ) : (
+                    <span className="text-muted">Not set</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Academic interests</dt>
+                <dd className="mt-1 text-sm text-ink">
+                  {academicProfile?.academic_interests?.length ? (
+                    <span className="text-ink">{academicProfile.academic_interests.join(", ")}</span>
+                  ) : (
+                    <span className="text-muted">Not set</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Learning goals</dt>
+                <dd className="mt-1 text-sm text-ink">
+                  {academicProfile?.learning_goals_list?.length ? (
+                    <span className="text-ink">{academicProfile.learning_goals_list.join(", ")}</span>
+                  ) : (
+                    <span className="text-muted">Not set</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Preferred language</dt>
+                <dd className="mt-1 text-sm text-ink">{academicProfile?.preferred_teaching_language || <span className="text-muted">Not set</span>}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Daily study time</dt>
+                <dd className="mt-1 text-sm text-ink">{academicProfile?.daily_study_time || <span className="text-muted">Not set</span>}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Study plan</dt>
+                <dd className="mt-1 text-sm text-ink">{academicProfile?.study_plan_preference || <span className="text-muted">Not set</span>}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Onboarding completed</dt>
+                <dd className="mt-1 text-sm text-ink">
+                  {academicProfile?.onboarding_completed ? "Yes" : "No"}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <form onSubmit={(e) => { e.preventDefault(); void updateAcademicProfile(); }} className="mt-5 space-y-5" noValidate>
+              {academicProfileError ? <Alert tone="error">{academicProfileError}</Alert> : null}
+
+              <Field id="academic-education-level" label="Education level">
+                {(props) => (
+                  <select {...props} value={academicProfile?.education_level || ""} onChange={(event) => setAcademicProfile((prev) => prev ? { ...prev, education_level: event.target.value } : null)} className={inputClasses}>
+                    <option value="">Not specified</option>
+                    <option value="school">School student</option>
+                    <option value="university">University student</option>
+                    <option value="postgraduate">Postgraduate student</option>
+                    <option value="independent">Independent learner</option>
+                    <option value="other">Other</option>
+                  </select>
+                )}
+              </Field>
+
+              <Field id="academic-country" label="Country (optional)">
+                {(props) => (
+                  <input {...props} value={academicProfile?.country || ""} onChange={(event) => setAcademicProfile((prev) => prev ? { ...prev, country: event.target.value } : null)} className={inputClasses} placeholder="e.g. Egypt" />
+                )}
+              </Field>
+
+              <Field id="academic-institution-name" label="Institution name (optional)">
+                {(props) => (
+                  <input {...props} value={academicProfile?.institution_name || ""} onChange={(event) => setAcademicProfile((prev) => prev ? { ...prev, institution_name: event.target.value } : null)} className={inputClasses} placeholder="e.g. Cairo University" />
+                )}
+              </Field>
+
+              <Field id="academic-faculty" label="Faculty or school (optional)">
+                {(props) => (
+                  <input {...props} value={academicProfile?.faculty || ""} onChange={(event) => setAcademicProfile((prev) => prev ? { ...prev, faculty: event.target.value } : null)} className={inputClasses} placeholder="e.g. Faculty of Engineering" />
+                )}
+              </Field>
+
+              <Field id="academic-department" label="Department / major (optional)">
+                {(props) => (
+                  <input {...props} value={academicProfile?.department || ""} onChange={(event) => setAcademicProfile((prev) => prev ? { ...prev, department: event.target.value } : null)} className={inputClasses} placeholder="e.g. Computer Science" />
+                )}
+              </Field>
+
+              <Field id="academic-year" label="Academic year (optional)">
+                {(props) => (
+                  <select {...props} value={academicProfile?.academic_year || ""} onChange={(event) => setAcademicProfile((prev) => prev ? { ...prev, academic_year: event.target.value } : null)} className={inputClasses}>
+                    <option value="">Not specified</option>
+                    <option value="foundation">Foundation year</option>
+                    <option value="year_1">Year 1</option>
+                    <option value="year_2">Year 2</option>
+                    <option value="year_3">Year 3</option>
+                    <option value="year_4">Year 4</option>
+                    <option value="year_5">Year 5</option>
+                    <option value="masters_year_1">Master&apos;s year 1</option>
+                    <option value="masters_year_2">Master&apos;s year 2</option>
+                    <option value="phd_year_1">PhD year 1</option>
+                    <option value="phd_year_2">PhD year 2</option>
+                    <option value="phd_year_3">PhD year 3</option>
+                    <option value="phd_year_4">PhD year 4</option>
+                    <option value="other">Other</option>
+                  </select>
+                )}
+              </Field>
+
+              <Field id="academic-subjects" label="Subjects or courses (optional)">
+                {(props) => (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-2">
+                      Separate subjects with commas.
+                    </p>
+                    <div {...props} className="space-y-2">
+                      <input
+                        value={academicProfile?.subjects.join(", ") || ""}
+                        onChange={(event) => {
+                          const raw = event.target.value;
+                          setAcademicProfile((prev) => prev ? { ...prev, subjects: raw.split(",").map((s) => s.trim()).filter(Boolean) } : null);
+                        }}
+                        className={inputClasses}
+                        placeholder="e.g. Calculus I, Physics 101"
+                      />
+                    </div>
+                  </div>
+                )}
+              </Field>
+
+              <Field id="academic-interests" label="Academic interests (optional)">
+                {(props) => (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-2">
+                      Separate interests with commas.
+                    </p>
+                    <div {...props} className="space-y-2">
+                      <input
+                        value={academicProfile?.academic_interests.join(", ") || ""}
+                        onChange={(event) => {
+                          const raw = event.target.value;
+                          setAcademicProfile((prev) => prev ? { ...prev, academic_interests: raw.split(",").map((s) => s.trim()).filter(Boolean) } : null);
+                        }}
+                        className={inputClasses}
+                        placeholder="e.g. Mathematics, Physics, Engineering"
+                      />
+                    </div>
+                  </div>
+                )}
+              </Field>
+
+              <Field id="academic-preferred-language" label="Preferred explanation language">
+                {(props) => (
+                  <select {...props} value={academicProfile?.preferred_teaching_language || "en"} onChange={(event) => setAcademicProfile((prev) => prev ? { ...prev, preferred_teaching_language: event.target.value } : null)} className={inputClasses}>
+                    <option value="en">English</option>
+                    <option value="ar">Arabic</option>
+                    <option value="mixed">Arabic + English</option>
+                    <option value="auto">Automatic adaptation</option>
+                  </select>
+                )}
+              </Field>
+
+              <Field id="academic-daily-study-time" label="Daily study time">
+                {(props) => (
+                  <select {...props} value={academicProfile?.daily_study_time || ""} onChange={(event) => setAcademicProfile((prev) => prev ? { ...prev, daily_study_time: event.target.value } : null)} className={inputClasses}>
+                    <option value="">Not specified</option>
+                    <option value="under_30">Under 30 minutes</option>
+                    <option value="30_60">30–60 minutes</option>
+                    <option value="1_2">1–2 hours</option>
+                    <option value="2_4">2–4 hours</option>
+                    <option value="over_4">More than 4 hours</option>
+                    <option value="variable">Variable</option>
+                  </select>
+                )}
+              </Field>
+
+              <Field id="academic-study-plan" label="Study plan preference">
+                {(props) => (
+                  <select {...props} value={academicProfile?.study_plan_preference || ""} onChange={(event) => setAcademicProfile((prev) => prev ? { ...prev, study_plan_preference: event.target.value } : null)} className={inputClasses}>
+                    <option value="">Not specified</option>
+                    <option value="daily">Daily plan</option>
+                    <option value="weekly">Weekly plan</option>
+                    <option value="none">No study plan</option>
+                  </select>
+                )}
+              </Field>
+
+              <div className="border-t border-border pt-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setAcademicProfileEdit(false);
+                    setAcademicProfileError("");
+                    void loadAcademicProfile();
+                  }}
+                  disabled={academicProfileSaving}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" loading={academicProfileSaving}>
+                  Save academic profile
+                </Button>
+              </div>
+            </form>
+          )}
+
+          <p className="mt-4 text-xs text-muted">
+            Your academic profile personalizes recommendations and AI tutoring. You can update it
+            at any time.
+          </p>
         </section>
 
         <section aria-labelledby="session-heading" className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-8">

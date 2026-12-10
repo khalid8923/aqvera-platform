@@ -1,5 +1,6 @@
 """Student intelligence API routes: teaching preferences and learning profile."""
 
+from pydantic import BaseModel
 from typing import Optional
 from fastapi import APIRouter, Body, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
@@ -16,6 +17,7 @@ from app.schemas.student import (
     TeachingPreferenceUpdate,
     StudentProfileRead,
     StudentProfileUpdate,
+    OnboardingStatus,
 )
 from app.services import student_preferences as prefs_service
 from app.services import adaptive as adaptive_service
@@ -89,6 +91,50 @@ def upsert_profile(
     current_user: User = Depends(get_current_user),
 ):
     return prefs_service.upsert_student_profile(db, current_user, profile_in)
+
+
+@router.get(
+    "/onboarding/status",
+    response_model=OnboardingStatus,
+    summary="Get the authenticated student's onboarding completion status and profile.",
+)
+def get_onboarding_status(
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    return prefs_service.get_onboarding_status(db, current_user)
+
+
+class OnboardingSaveRequest(BaseModel):
+    profile: StudentProfileUpdate
+    step: Optional[str] = None
+
+
+@router.post(
+    "/onboarding/save",
+    response_model=StudentProfileRead,
+    summary="Save partial onboarding progress for the current step.",
+)
+def save_onboarding_progress(
+    request: OnboardingSaveRequest,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    return prefs_service.save_onboarding_progress(
+        db, current_user, step=request.step, profile_in=request.profile
+    )
+
+
+@router.post(
+    "/onboarding/complete",
+    response_model=StudentProfileRead,
+    summary="Mark the authenticated student's onboarding as completed.",
+)
+def complete_onboarding(
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    return prefs_service.complete_onboarding(db, current_user)
 
 
 @router.get(

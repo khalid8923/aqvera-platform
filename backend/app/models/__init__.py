@@ -34,6 +34,16 @@ from app.models.study import (  # noqa: F401
     TopicMastery,
 )
 from app.models.tool import ToolResult  # noqa: F401
+from app.models.academic import (  # noqa: F401
+    AcademicSource,
+    AcademicSourceVersion,
+    SourcePage,
+    SourceChunk,
+    SourceIngestionRun,
+    SourceEvidence,
+    CourseSourceLink,
+    AIUsageEvent,
+)
 
 __all__ = [
     "User",
@@ -68,4 +78,12 @@ __all__ = [
     "StudyRecommendation",
     "ProviderUsage",
     "ToolResult",
+    "AcademicSource",
+    "AcademicSourceVersion",
+    "SourcePage",
+    "SourceChunk",
+    "SourceIngestionRun",
+    "SourceEvidence",
+    "CourseSourceLink",
+    "AIUsageEvent",
 ]

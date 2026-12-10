@@ -53,12 +53,28 @@ export interface Attachment {
 
 export type MessageStatus = "sending" | "sending_error" | "stopped" | "complete";
 
+export interface ChatMessageSource {
+  document_id?: string;
+  document_title: string;
+  section?: string | null;
+  page?: number | null;
+  slide?: number | null;
+  evidence_id?: number | null;
+  chunk_id?: number | null;
+  source_key?: string | null;
+  version_id?: number | null;
+  url?: string | null;
+  license_name?: string | null;
+  verification_status?: string | null;
+  citation_id?: string | null;
+}
+
 export interface ChatMessage {
   id: number | string;
   role: "user" | "assistant";
   content: string;
   conversation_id: number;
-  sources?: Array<{ document_title: string; section?: string; page?: number; slide?: number }>;
+  sources?: ChatMessageSource[];
   evidence_type?: string;
   provider?: string | null;
   model?: string | null;

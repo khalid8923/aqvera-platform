@@ -132,6 +132,7 @@ class AIUsage:
     input_tokens: int = 0
     output_tokens: int = 0
     total_tokens: int = 0
+    cached_input_tokens: int = 0
 
 
 @dataclass
@@ -145,6 +146,7 @@ class AIResponse:
     model: str
     finish_reason: str | None
     error: AIError | None
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
