@@ -28,7 +28,7 @@ export default function ContentDashboardPage() {
 
   const load = useCallback(async () => {
     if (!isAuthenticated) return;
-    let cancelled = false;
+    const cancelled = false;
     setLoading(true);
     try {
       const coursesRes = await apiFetch("/courses", {

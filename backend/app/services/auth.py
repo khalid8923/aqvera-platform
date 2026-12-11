@@ -253,7 +253,7 @@ def create_session(
     refresh_token: str,
     user_agent: Optional[str] = None,
     ip_address: Optional[str] = None,
-    ttl_minutes: int = 30,
+    ttl_minutes: int = 10080,  # 7 days, matches refresh token JWT TTL
 ) -> UserSession:
     """Create a user session with a hashed refresh token."""
     token_hash = hash_token(refresh_token)

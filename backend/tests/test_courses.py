@@ -4,7 +4,7 @@ from app.main import app
 client = TestClient(app)
 
 
-def _auth_headers(email: str = "coursetest@example.com", password: str = "secret123") -> dict:
+def _auth_headers(email: str = "coursetest@example.com", password: str = "Secret123!") -> dict:
     """Register and log in a user, return auth headers."""
     client.post(
         "/auth/register",
@@ -116,7 +116,7 @@ def test_register_user():
     email = f"regfresh{uuid.uuid4().hex[:8]}@example.com"
     response = client.post(
         "/auth/register",
-        json={"email": email, "password": "secret123", "full_name": "Reg User"},
+        json={"email": email, "password": "Secret123!", "full_name": "Reg User"},
     )
     assert response.status_code == 201, response.text
     data = response.json()
@@ -128,11 +128,11 @@ def test_register_user():
 def test_register_duplicate_email():
     client.post(
         "/auth/register",
-        json={"email": "dup2@example.com", "password": "secret123"},
+        json={"email": "dup2@example.com", "password": "Secret123!"},
     )
     response = client.post(
         "/auth/register",
-        json={"email": "dup2@example.com", "password": "secret123"},
+        json={"email": "dup2@example.com", "password": "Secret123!"},
     )
     assert response.status_code == 400
     assert response.json()["detail"] == "Email already registered"
@@ -141,11 +141,11 @@ def test_register_duplicate_email():
 def test_login_success():
     client.post(
         "/auth/register",
-        json={"email": "logfresh@example.com", "password": "secret123"},
+        json={"email": "logfresh@example.com", "password": "Secret123!"},
     )
     response = client.post(
         "/auth/login",
-        json={"email": "logfresh@example.com", "password": "secret123"},
+        json={"email": "logfresh@example.com", "password": "Secret123!"},
     )
     assert response.status_code == 200, response.text
     data = response.json()
@@ -156,7 +156,7 @@ def test_login_success():
 def test_login_wrong_password():
     client.post(
         "/auth/register",
-        json={"email": "log2fresh@example.com", "password": "secret123"},
+        json={"email": "log2fresh@example.com", "password": "Secret123!"},
     )
     response = client.post(
         "/auth/login",
@@ -168,7 +168,7 @@ def test_login_wrong_password():
 def test_login_unknown_user():
     response = client.post(
         "/auth/login",
-        json={"email": "none2@example.com", "password": "secret123"},
+        json={"email": "none2@example.com", "password": "Secret123!"},
     )
     assert response.status_code == 401
 
@@ -182,8 +182,8 @@ def _auth_header(token):
 def _get_token():
     import uuid
     email = f"tok{uuid.uuid4().hex[:8]}@example.com"
-    client.post("/auth/register", json={"email": email, "password": "pw123"})
-    r = client.post("/auth/login", json={"email": email, "password": "pw123"})
+    client.post("/auth/register", json={"email": email, "password": "TestPw123!"})
+    r = client.post("/auth/login", json={"email": email, "password": "TestPw123!"})
     return r.json()["access_token"]
 
 
@@ -324,15 +324,15 @@ def test_profile_get_and_update():
 def test_password_change():
     import uuid
     email = f"pwchange{uuid.uuid4().hex[:6]}@example.com"
-    client.post("/auth/register", json={"email": email, "password": "pw123"})
+    client.post("/auth/register", json={"email": email, "password": "TestPw123!"})
     # Login to get a token for the authenticated endpoints.
-    r = client.post("/auth/login", json={"email": email, "password": "pw123"})
+    r = client.post("/auth/login", json={"email": email, "password": "TestPw123!"})
     token = r.json()["access_token"]
 
     # Wrong current password
     res = client.post(
         "/auth/password/change",
-        json={"current_password": "wrong", "new_password": "newpass123"},
+        json={"current_password": "wrong", "new_password": "NewPass123!"},
         headers=_auth_header(token),
     )
     assert res.status_code == 400
@@ -340,7 +340,7 @@ def test_password_change():
     # Correct password change
     res = client.post(
         "/auth/password/change",
-        json={"current_password": "pw123", "new_password": "newpass123"},
+        json={"current_password": "TestPw123!", "new_password": "NewPass123!"},
         headers=_auth_header(token),
     )
     assert res.status_code == 204, res.text
@@ -348,14 +348,14 @@ def test_password_change():
     # Login with new password
     res = client.post(
         "/auth/login",
-        json={"email": email, "password": "newpass123"},
+        json={"email": email, "password": "NewPass123!"},
     )
     assert res.status_code == 200
 
     # Login with old password should fail
     res = client.post(
         "/auth/login",
-        json={"email": email, "password": "pw123"},
+        json={"email": email, "password": "TestPw123!"},
     )
     assert res.status_code == 401
 
@@ -363,7 +363,7 @@ def test_password_change():
 def test_password_reset_request():
     import uuid
     email = f"reset{uuid.uuid4().hex[:6]}@example.com"
-    client.post("/auth/register", json={"email": email, "password": "resetpw123"})
+    client.post("/auth/register", json={"email": email, "password": "ResetPw123!"})
 
     # Request reset
     res = client.post(
@@ -456,9 +456,9 @@ def _unique_headers(suffix: str) -> dict:
     email = f"pub{suffix}{uuid.uuid4().hex[:8]}@example.com"
     client.post(
         "/auth/register",
-        json={"email": email, "password": "secret123", "full_name": "Public Catalog User"},
+        json={"email": email, "password": "Secret123!", "full_name": "Public Catalog User"},
     )
-    res = client.post("/auth/login", json={"email": email, "password": "secret123"})
+    res = client.post("/auth/login", json={"email": email, "password": "Secret123!"})
     assert res.status_code == 200, res.text
     token = res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}

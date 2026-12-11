@@ -7,7 +7,7 @@ from app.main import app
 client = TestClient(app)
 
 
-def _auth_headers(email: str = "intel@example.com", password: str = "secret123") -> dict:
+def _auth_headers(email: str = "intel@example.com",     password: str = "Secret123!") -> dict:
     client.post(
         "/auth/register",
         json={"email": email, "password": password, "full_name": "Intel Test User"},

@@ -22,13 +22,28 @@ from app.api import academic
 from app.api import adaptive
 from app.api import content
 from app.api.materials import ensure_worker
-from app.db.session import engine
+from app.db.session import SessionLocal, engine
 from app.db.schema_compat import ensure_schema_compat
+from app.services.academic_registry import seed_registry
 import app.models  # noqa: F401  register all models with Base metadata
 from app.models import base as models_base
 
-models_base.Base.metadata.create_all(bind=engine)
+# Create tables in development/test environments. Production uses Alembic
+# migrations (alembic upgrade head) at build time instead of create_all().
+if settings.APP_ENV != "production":
+    models_base.Base.metadata.create_all(bind=engine)
+
 ensure_schema_compat()
+
+# Seed the academic source registry in development/test environments so that
+# academic knowledge features have source data without requiring a manual
+# ingestion run. Existing rows are not overwritten (idempotent).
+if settings.APP_ENV != "production":
+    db = SessionLocal()
+    try:
+        seed_registry(db)
+    finally:
+        db.close()
 
 app = FastAPI(title=settings.APP_NAME, debug=settings.DEBUG)
 

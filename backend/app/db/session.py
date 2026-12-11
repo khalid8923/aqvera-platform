@@ -6,6 +6,10 @@ _connect_args: dict = {}
 if "sqlite" in settings.DATABASE_URL:
     _connect_args = {"check_same_thread": False}
 
+if settings.database_is_postgres:
+    # Encrypt connections to Supabase PostgreSQL (required by the pooler).
+    _connect_args["sslmode"] = "require"
+
 _engine_kwargs: dict = {"connect_args": _connect_args}
 
 if settings.database_is_postgres:

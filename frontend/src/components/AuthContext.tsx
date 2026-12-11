@@ -35,6 +35,15 @@ const AuthContext = createContext<AuthContextType | null>(null);
 const TOKEN_KEY = "aqvera_access_token";
 const REFRESH_TOKEN_KEY = "aqvera_refresh_token";
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
+
+function resolveApiUrl(input: string): string {
+  if (input.startsWith("http://") || input.startsWith("https://")) {
+    return input;
+  }
+  return `${API_BASE_URL}${input}`;
+}
+
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem(TOKEN_KEY);
@@ -87,13 +96,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (token) {
         headers["Authorization"] = `Bearer ${token}`;
       }
-      const res = await fetch(input, { ...init, headers });
+      const resolvedInput = typeof input === "string" ? resolveApiUrl(input) : input;
+      const res = await fetch(resolvedInput, { ...init, headers });
       if (res.status === 401) {
         // Try refresh
         const refreshToken = getRefreshToken();
         if (refreshToken) {
           try {
-            const refreshRes = await fetch("/api/auth/refresh", {
+            const refreshRes = await fetch(resolveApiUrl("/api/auth/refresh"), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ refresh_token: refreshToken }),
@@ -103,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setTokens(data.access_token, data.refresh_token);
               setToken(data.access_token);
               headers["Authorization"] = `Bearer ${data.access_token}`;
-              return fetch(input, { ...init, headers });
+              return fetch(resolvedInput, { ...init, headers });
             }
           } catch {
             // refresh failed
@@ -148,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (!cancelled) setToken(currentToken);
       try {
-        const res = await fetch("/api/auth/profile", {
+        const res = await fetch(resolveApiUrl("/api/auth/profile"), {
           headers: { Authorization: `Bearer ${currentToken}` },
         });
         if (res.ok) {
@@ -179,7 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchUserProfile = useCallback(async () => {
     const currentToken = getToken();
     if (!currentToken) return;
-    const res = await fetch("/api/auth/profile", {
+    const res = await fetch(resolveApiUrl("/api/auth/profile"), {
       headers: { Authorization: `Bearer ${currentToken}` },
     });
     if (res.ok) {
@@ -194,7 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch(resolveApiUrl("/api/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -215,7 +225,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithGoogle = useCallback(
     async (credential: string) => {
-      const res = await fetch("/api/auth/google", {
+      const res = await fetch(resolveApiUrl("/api/auth/google"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ credential }),
@@ -236,7 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(
     async (email: string, password: string, fullName?: string) => {
-      const res = await fetch("/api/auth/register", {
+      const res = await fetch(resolveApiUrl("/api/auth/register"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, full_name: fullName }),
@@ -255,7 +265,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const refreshToken = getRefreshToken();
     if (refreshToken && token) {
       try {
-        await fetch("/api/auth/logout", {
+        await fetch(resolveApiUrl("/api/auth/logout"), {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

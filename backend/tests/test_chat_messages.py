@@ -20,7 +20,7 @@ client = TestClient(app)
 
 def _auth_headers() -> dict:
     email = f"chat-{uuid4().hex[:12]}@example.com"
-    password = "secret123"
+    password = "Secret123!"
     response = client.post(
         "/auth/register",
         json={"email": email, "password": password, "full_name": "Chat Test User"},

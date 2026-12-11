@@ -1,8 +1,8 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 
 const BASE = "http://localhost:3000";
 
-async function registerAndLogin(request: any, email: string, password: string) {
+async function registerAndLogin(request: APIRequestContext, email: string, password: string) {
   await request.post(`${BASE}/api/auth/register`, {
     data: { email, password, full_name: "E2E Test User" },
   });
@@ -13,7 +13,7 @@ async function registerAndLogin(request: any, email: string, password: string) {
   return (await res.json()).access_token;
 }
 
-async function authenticate(page: any, token: string) {
+async function authenticate(page: Page, token: string) {
   await page.goto(BASE);
   await page.evaluate((t: string) => {
     localStorage.setItem("aqvera_access_token", t);
@@ -22,7 +22,7 @@ async function authenticate(page: any, token: string) {
   await page.goto(`${BASE}/dashboard`);
 }
 
-async function createCourse(request: any, token: string, title = "E2E Course") {
+async function createCourse(request: APIRequestContext, token: string, title = "E2E Course") {
   const res = await request.post(`${BASE}/api/courses`, {
     headers: { Authorization: `Bearer ${token}` },
     data: { title, subject_domain: "mathematics" },
@@ -31,7 +31,7 @@ async function createCourse(request: any, token: string, title = "E2E Course") {
   return (await res.json()).id;
 }
 
-async function createTopic(request: any, token: string, courseId: number, title = "Algebra") {
+async function createTopic(request: APIRequestContext, token: string, courseId: number, title = "Algebra") {
   const res = await request.post(`${BASE}/api/study/courses/${courseId}/topics`, {
     headers: { Authorization: `Bearer ${token}` },
     data: { title },
@@ -40,7 +40,7 @@ async function createTopic(request: any, token: string, courseId: number, title 
   return (await res.json()).id;
 }
 
-async function createLesson(request: any, token: string, courseId: number, topicId: number, title = "Linear equations") {
+async function createLesson(request: APIRequestContext, token: string, courseId: number, topicId: number, title = "Linear equations") {
   const res = await request.post(`${BASE}/api/courses/${courseId}/lessons`, {
     headers: { Authorization: `Bearer ${token}` },
     data: { title, topic_id: topicId },
@@ -49,7 +49,7 @@ async function createLesson(request: any, token: string, courseId: number, topic
   return (await res.json()).id;
 }
 
-async function enroll(request: any, token: string, courseId: number) {
+async function enroll(request: APIRequestContext, token: string, courseId: number) {
   const res = await request.post(`${BASE}/api/courses/enrollments`, {
     headers: { Authorization: `Bearer ${token}` },
     data: { course_id: courseId },
@@ -57,7 +57,7 @@ async function enroll(request: any, token: string, courseId: number) {
   expect(res.ok()).toBeTruthy();
 }
 
-async function completeOnboardingViaAPI(request: any, token: string) {
+async function completeOnboardingViaAPI(request: APIRequestContext, token: string) {
   const steps = [
     "education",
     "academic-info",
@@ -78,7 +78,18 @@ async function completeOnboardingViaAPI(request: any, token: string) {
   expect(complete.ok()).toBeTruthy();
 }
 
-function buildAnswerPayload(question: any, mode: "correct" | "incorrect"): any {
+interface QuizQuestion {
+  question_type: string;
+  correct_answer: string;
+  options?: string;
+}
+
+interface AnswerPayload {
+  selected_option?: string;
+  answer_text?: string;
+}
+
+function buildAnswerPayload(question: QuizQuestion, mode: "correct" | "incorrect"): AnswerPayload {
   const type = question.question_type;
   const correct = question.correct_answer;
   let options: string[] = [];
@@ -104,7 +115,7 @@ function buildAnswerPayload(question: any, mode: "correct" | "incorrect"): any {
 test.describe("Student onboarding journey", () => {
   test("new student signs in and is redirected to onboarding", async ({ page, request }) => {
     const email = `new_${Date.now()}@example.com`;
-    const token = await registerAndLogin(request, email, "secret123");
+    const token = await registerAndLogin(request, email, "Secret123!");
 
     await authenticate(page, token);
     await expect(page).toHaveURL(`${BASE}/onboarding`);
@@ -116,7 +127,7 @@ test.describe("Student onboarding journey", () => {
     request,
   }) => {
     const email = `refresh_${Date.now()}@example.com`;
-    const token = await registerAndLogin(request, email, "secret123");
+    const token = await registerAndLogin(request, email, "Secret123!");
     await completeOnboardingViaAPI(request, token);
 
     await authenticate(page, token);
@@ -130,7 +141,7 @@ test.describe("Student onboarding journey", () => {
 test.describe("Settings profile edit", () => {
   test("student edits the academic profile in Settings", async ({ request }) => {
     const email = `settings_${Date.now()}@example.com`;
-    const token = await registerAndLogin(request, email, "secret123");
+    const token = await registerAndLogin(request, email, "Secret123!");
     await completeOnboardingViaAPI(request, token);
 
     const res = await request.put(`${BASE}/api/student/profile`, {
@@ -151,7 +162,7 @@ test.describe("Settings profile edit", () => {
 test.describe("Adaptive teaching journey", () => {
   test("full adaptive loop with correct and incorrect answers", async ({ page, request }) => {
     const email = `adaptive_${Date.now()}@example.com`;
-    const token = await registerAndLogin(request, email, "secret123");
+    const token = await registerAndLogin(request, email, "Secret123!");
     await completeOnboardingViaAPI(request, token);
 
     const courseId = await createCourse(request, token);
@@ -171,19 +182,27 @@ test.describe("Adaptive teaching journey", () => {
 
     // Receive a comprehension question and explanation
     // The first question call moves understand -> teach; the second yields the question.
-    let questionData: any = null;
+    interface AdaptiveQuestionResponse {
+  question?: {
+    question_type: string;
+    correct_answer: string;
+    options?: string;
+  };
+}
+
+let questionData: AdaptiveQuestionResponse | null = null;
     for (let i = 0; i < 2; i++) {
       const questionRes = await request.get(`${BASE}/api/adaptive/session/${sessionId}/question`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       expect(questionRes.ok()).toBeTruthy();
-      questionData = await questionRes.json();
+      questionData = (await questionRes.json()) as AdaptiveQuestionResponse;
       if (questionData.question) break;
     }
-    expect(questionData.question).toBeTruthy();
+    expect(questionData!.question).toBeTruthy();
 
     // Submit an incorrect answer
-    const incorrectPayload = buildAnswerPayload(questionData.question, "incorrect");
+    const incorrectPayload = buildAnswerPayload(questionData!.question!, "incorrect");
     const incorrectRes = await request.post(`${BASE}/api/adaptive/session/${sessionId}/answer`, {
       headers: { Authorization: `Bearer ${token}` },
       data: incorrectPayload,
@@ -198,14 +217,14 @@ test.describe("Adaptive teaching journey", () => {
     }
 
     // Submit a correct answer (when the question carries a verified key)
-    const correctPayload = buildAnswerPayload(questionData.question, "correct");
+    const correctPayload = buildAnswerPayload(questionData!.question!, "correct");
     const correctRes = await request.post(`${BASE}/api/adaptive/session/${sessionId}/answer`, {
       headers: { Authorization: `Bearer ${token}` },
       data: correctPayload,
     });
     expect(correctRes.ok()).toBeTruthy();
     const correctData = await correctRes.json();
-    if (questionData.question.correct_answer) {
+    if (questionData!.question!.correct_answer) {
       expect(correctData.is_correct).toBe(true);
     }
 
@@ -218,7 +237,7 @@ test.describe("Adaptive teaching journey", () => {
 
   test("second student cannot access first student's adaptive session", async ({ page, request }) => {
     const emailA = `studentA_${Date.now()}@example.com`;
-    const tokenA = await registerAndLogin(request, emailA, "secret123");
+    const tokenA = await registerAndLogin(request, emailA, "Secret123!");
     await completeOnboardingViaAPI(request, tokenA);
     const courseIdA = await createCourse(request, tokenA, "Student A Course");
     const topicIdA = await createTopic(request, tokenA, courseIdA, "Algebra");
@@ -233,7 +252,7 @@ test.describe("Adaptive teaching journey", () => {
     const sessionIdA = (await startA.json()).session_id;
 
     const emailB = `studentB_${Date.now()}@example.com`;
-    const tokenB = await registerAndLogin(request, emailB, "secret123");
+    const tokenB = await registerAndLogin(request, emailB, "Secret123!");
     await completeOnboardingViaAPI(request, tokenB);
 
     // Student B must not read student A's session

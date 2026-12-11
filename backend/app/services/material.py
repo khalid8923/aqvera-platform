@@ -108,7 +108,10 @@ def create_processing_job(
     job_type: str,
     idempotency_key: Optional[str] = None,
 ) -> ProcessingJob:
-    # Idempotency: return existing pending/in-progress job if same key
+    # Idempotency: return existing pending/in-progress job if same key.
+    # If an existing job is in a terminal state (completed/failed), reset it
+    # to pending so the worker can reprocess. The UNIQUE constraint on
+    # idempotency_key prevents inserting a duplicate row.
     if idempotency_key:
         existing = (
             db.query(ProcessingJob)
@@ -116,6 +119,18 @@ def create_processing_job(
             .first()
         )
         if existing:
+            if existing.status in ("pending", "in_progress"):
+                return existing
+            # Reset terminal-state job to pending for reprocessing.
+            existing.status = "pending"
+            existing.progress = 0
+            existing.failure_reason = None
+            existing.started_at = None
+            existing.completed_at = None
+            existing.retry_count = 0
+            db.add(existing)
+            db.commit()
+            db.refresh(existing)
             return existing
     job = ProcessingJob(
         material_id=material_id,

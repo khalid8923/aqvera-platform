@@ -11,7 +11,7 @@ from app.main import app
 client = TestClient(app)
 
 
-def _auth_headers(email="contentstudio@example.com", password="secret123"):
+def _auth_headers(email="contentstudio@example.com", password="Secret123!"):
     client.post(
         "/auth/register",
         json={"email": email, "password": password, "full_name": "Content Studio User"},
@@ -67,7 +67,7 @@ def _make_lesson(headers, course_id, topic_id):
 
 
 def _other_user_headers():
-    return _auth_headers(email="contentstudio-other@example.com", password="secret123")
+    return _auth_headers(email="contentstudio-other@example.com", password="Secret123!")
 
 
 # ---------------------------------------------------------------------------

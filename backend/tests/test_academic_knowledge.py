@@ -44,10 +44,10 @@ def _auth_headers() -> dict[str, str]:
     email = f"academic-{uuid.uuid4().hex[:12]}@example.com"
     client.post(
         "/auth/register",
-        json={"email": email, "password": "secret123", "full_name": "Academic Test"},
+        json={"email": email, "password": "Secret123!", "full_name": "Academic Test"},
     )
     response = client.post(
-        "/auth/login", json={"email": email, "password": "secret123"}
+        "/auth/login", json={"email": email, "password": "Secret123!"}
     )
     assert response.status_code == 200, response.text
     return {"Authorization": f"Bearer {response.json()['access_token']}"}

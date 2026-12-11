@@ -408,7 +408,7 @@ export interface ContentGenerationDraft {
   title: string;
   content: string;
   rationale: string | null;
-  source_refs: any[] | null;
+  source_refs: unknown[] | null;
   status: string; // pending_review | approved | rejected | superseded
   reviewed_by: number | null;
   reviewed_at: string | null;
@@ -427,7 +427,7 @@ export interface ContentValidationRecord {
   validation_type: string;
   passed: boolean;
   score: number | null;
-  checks: any[] | null;
+  checks: unknown[] | null;
   findings: string | null;
   created_at: string;
 }
@@ -439,9 +439,9 @@ export interface VisualContent {
   objective_id: number | null;
   kind: string; // diagram | chart | concept_map | process | code_example | interactive_spec
   title: string;
-  spec: Record<string, any>;
+  spec: Record<string, unknown>;
   alt_text: string | null;
-  render_hints: Record<string, any> | null;
+  render_hints: Record<string, unknown> | null;
   created_by: number | null;
   created_at: string;
   updated_at: string;

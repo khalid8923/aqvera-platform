@@ -1,5 +1,6 @@
 from logging.config import fileConfig
 
+import os
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
@@ -24,6 +25,13 @@ target_metadata = Base.metadata
 # can be acquired:
 # my_important_option = config.get_main_option("my_important_option")
 # ... etc.
+
+# Prefer the runtime DATABASE_URL environment variable so Alembic migrations
+# run against the same production database the application uses (Supabase
+# PostgreSQL). Fall back to the sqlalchemy.url in alembic.ini for local/dev.
+_database_url = os.getenv("DATABASE_URL")
+if _database_url:
+    config.set_main_option("sqlalchemy.url", _database_url)
 
 
 def run_migrations_offline() -> None:
