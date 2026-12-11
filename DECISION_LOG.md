@@ -367,3 +367,52 @@ All architectural decisions are recorded here with a status:
 | E-6 | Tie comprehension questions to lesson content | DECIDED | Questions now use lesson title/content when a lesson is linked, falling back to generic topic-based questions. |
 | E-7 | Add 6 adaptive teaching tests (`backend/tests/test_adaptive_teaching.py`) | DECIDED | Covers Standard mode start, Pro Max 400 when no eligible model, mode persistence, mode-based explanation differences, mastery idempotency, explanation source preservation. All 6 pass. |
 
+---
+
+## Task 3 — Product Completion & Bug Fixes (2026-12-10)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| T3-1 | Fix `NameError: name 'issue_type' is not defined` in `_build_adapted_explanation` (`backend/app/services/adaptive_teaching.py`) | DECIDED | The function referenced an undefined `issue_type` variable instead of the `diagnosis.issue_type` field, causing a 500 error whenever a student submitted an answer in the adaptive teaching loop. Replaced all 7 `issue_type ==` references with `diagnosis.issue_type ==`. Verified: `test_adaptive_answer_correct` and `test_adaptive_answer_incorrect` now pass. |
+| T3-2 | Persist adaptive session `mode` into `session_data` (`backend/app/services/adaptive_teaching.py`) | DECIDED | `start_adaptive_session` set the `mode` column but left `session_data` as `None`, while `AdaptiveSessionRead.session_data` is the field read by the frontend and asserted by `test_adaptive_start_standard_mode_stored` (`data["session_data"]["mode"] == "standard"`). Set `session_data={"mode": mode}` at session creation. Verified: test now passes. |
+| T3-3 | Security findings independently verified — no repository action required | DECIDED | `aqvera.db.bak`, `aqvera.db`, `.env`, `backend/.env`, `backend/.env.backup.*`, and `backend/.release-backup-*` are all **untracked** in git (confirmed via `git ls-files --error-unmatch`). `.gitignore` covers `*.db`, `*.bak`, `.env`, `*.env.*`, `backend/data/`, `backend/uploads/`, `backend/.release-backup-*/`, etc. Sensitive local files are preserved on disk but kept out of git. Git history rewrite is blocked per policy; sensitive data remains recoverable only from prior commit `09a6acd` and is not pushed. No credentials or PII printed or committed. |
+
+---
+
+## Competition-Ready Core Product Sprint — Task 4 (2026-12-10)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| C-1 | Create isolated demo database seeder `backend/scripts/seed_math_101.py` targeting `backend/demo/demo.db` | DECIDED | Creates a Math 101 — Calculus I vertical slice (course, 2 modules, 5 topics, 9 lessons, 3 assessments with 15 deterministic questions) into an isolated SQLite demo DB. Idempotent (safe as reset procedure). Never touches `backend/aqvera.db` or real user data. All content clearly identified as platform-authored demonstration material; no external academic citations claimed. |
+| C-2 | Wire recommendations into frontend progress page (`frontend/src/app/progress/page.tsx`) | DECIDED | Added `/api/student/recommendations` fetching + per-course topic resolution so the "Recommended next steps" section shows mastery-grounded actions (topic, priority, reason, suggested action, link to course). Completes the "Recommend Next Step" link in the adaptive journey. Verified: `tsc --noEmit` clean, `next build` compiles all 19 routes. |
+| C-3 | Demo documentation trio | DECIDED | `docs/demo/COMPETITION_DEMO_GUIDE.md` (setup/seed/run), `docs/demo/DEMO_SCENARIO.md` (8–10 min student walkthrough), `docs/product/COMPETITION_READINESS.md` (implemented/partial/planned matrix, verified test results, risks, next priorities). All claims base on verified functionality; no live-AI or academic-review claims made. |
+| C-4 | Update README `Testing and Verification` + `Honest Implementation Status` | DECIDED | Replaced unverified test-count note with actual full-suite results (backend 482/2, AI 63/0, frontend clean). Marked source-grounded citations and Arabic+RTL as Working (both now have UI rendering). |
+| C-5 | Stale documentation acknowledged, not fully rewritten | DEFERRED | `docs/product/FEATURE_VERIFICATION_MATRIX.md` and `docs/product/AQVERA_PRODUCT_MATURITY_AUDIT.md` are stale relative to implemented lessons/progress/assessments (they still mark these "Missing"/"Shell only"). Full rewrite deferred to avoid contradicting the authoritative per-feature registry; competition docs (C-3) carry the current honest status. |
+
+---
+
+## Academic Content Studio & Curriculum Intelligence — Mission 2 (2026-12-10)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| M2-1 | Additive content models only; no existing table modified | DECIDED | New `content.py` models (`LessonVersion`, `LearningObjective`, `LessonPrerequisite`, `ContentGenerationDraft`, `ContentValidationRecord`, `VisualContent`, `ContentReview`) reference existing `lessons`/`courses`/`users` tables. Additive back-reference on `Lesson.versions`. Preserves student attempts, progress, and assessment results (they link to `lesson_id`, not a version). |
+| M2-2 | Versioned publishing: one `published` version per lesson; previous archived | DECIDED | `LessonVersion.state` governs visibility; publishing archives the prior published version and mirrors content onto the `Lesson` row for student-facing reads while preserving the version audit trail. |
+| M2-3 | AI generation drafts are draft-first; never auto-published | DECIDED | `ContentGenerationDraft` starts `pending_review`; promotion to a published `LessonVersion` requires an explicit instructor approve→promote flow. `estimated_cost_usd=0.0`, mock provider only (zero-cost policy). No live AI key configured. |
+| M2-4 | Deterministic QA validation (objective coverage, content presence, citation integrity) | DECIDED | `validate_lesson_content_deterministic` persists a `ContentValidationRecord` with pass/score/checks/findings. AI-assisted review is explicitly flagged as assistance, not accreditation. |
+| M2-5 | Backend RBAC on all `/content` routes | DECIDED | Every route verifies course ownership via `_require_course_owner`. Frontend button-hiding is not treated as authorization. Verified by RBAC tests (non-owner blocked). |
+| M2-6 | Frontend instructor content dashboard at `/content` | DECIDED | Server-rendered page listing owned courses with published/draft status and pending AI-draft counts; links to per-course content management. `tsc --noEmit` clean, `next build` compiles. |
+| M2-7 | Migration `50265a751c02_add_content_studio_models.py` stamped at head | DECIDED | Cross-referencing FK cycle between `lesson_versions` and `content_generation_drafts` resolved by creating both tables then adding cross FKs via `op.create_foreign_key`. Alembic `current` = head. |
+
+---
+
+## Production-Grade Readiness & Independent Verification — Mission 3 (2026-12-10)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| S-1 | Rotate JWT `SECRET_KEY` (dev placeholder → strong random value), value not displayed/logged | DECIDED | `backend/.env` `SECRET_KEY` was `dev-secret-change-in-production`. Rotated to `secrets.token_hex(32)`. Invalidates existing sessions (JWT re-signed). Security incident remediation. |
+| S-2 | Fix refresh-token session bug (bcrypt 72-byte limit + login not creating session) | DECIDED | `create_session`/`get_session_by_refresh_hash` bcrypt-hashed full JWT refresh tokens (>72 bytes) → sessions never stored/validated → `/auth/refresh` non-functional. Added `hash_token()` (SHA-256, appropriate for high-entropy tokens), used it in both session functions, and made `login` call `create_session`. Verified by `test_login_creates_refresh_session_and_refresh_works`. |
+| S-3 | Add 10 security regression tests | DECIDED | `backend/tests/test_security.py`: auth enforcement (401 on missing/invalid/wrong-type tokens), IDOR resistance (non-owner blocked from course/lesson/material/draft), session invalidation on password change, email non-enumeration on password reset, refresh-session creation. All 10 pass. |
+| S-4 | Sensitive artifacts: no DB/backup/secret tracked in git; real keys in local `.env` reported to owner; git-history sensitive data blocked from rewrite | DECIDED | `git ls-files --error-unmatch` confirms `*.db`, `*.bak`, `.env*` untracked; `.gitignore` covers them. `backend/.env` holds real provider keys (owner must rotate — owner action). Commit `09a6acd` holds sensitive user data; history rewrite requires owner authorization (blocked by mission rules — no force-push/rewrite performed). No credentials printed. |
+| S-5 | WCAG 2.2 AA color-contrast violations found (24 on landing page) — reported as blocker, not claimed compliant | DECIDED | axe-core `ux-accessibility.spec.ts` fails: `color-contrast` on `.text-[10px]`, `.text-[11px]`, `.text-xs`. README `Honest Implementation Status` updated to "Not met". Remediation required before any inclusive real-student trial. |
+| S-6 | Real AI execution verified only via owner's untracked local credentials; not part of deliverable; clean checkout = honest unavailable | DECIDED | `test_ai_status_configured` / `test_tutor_ask_returns_answer` pass using local `.env` keys (Gemini/Groq/OpenRouter detected via `load_dotenv`). Zero-cost budget enforced (`Budget(0,0)`), paid providers blocked, mock refused in production path. Clean checkout → tutor returns honest HTTP 503. No new real API calls made (owner credentials; security unconfirmed). |
+

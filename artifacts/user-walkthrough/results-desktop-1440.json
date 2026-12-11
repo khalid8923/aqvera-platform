@@ -6,7 +6,7 @@
       "url": "/",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nSign in\nCreate account\nAcademic learning platform\nYour learning deserves more than another AI chat.\n\nAQVERA keeps your courses, source materials, notes, reviews, and assessments in one academic workspace. Study evidence shapes your progress record; AI is one capability inside that structure, not the product itself.\n\nStart your first course\nSign in\n\nAI answers require a confi",
+      "bodyText": "Skip to content\nAQVERA\nSign in\nCreate account\nAcademic learning platform\nLearn Smarter. Understand Deeper.\n\nAQVERA keeps your courses, source materials, notes, reviews, and assessments in one academic workspace. Study evidence shapes your progress record; AI is one capability inside that structure, not the product itself.\n\nStart your first course\nSign in\n\nAI answers require a configured provider. ",
       "interactions": [],
       "errors": []
     },
@@ -28,7 +28,7 @@
         },
         {
           "action": "click nav \"Academic Sections\"",
-          "url": "http://localhost:3000/courses"
+          "url": "http://localhost:3000/sections"
         },
         {
           "action": "click nav \"Study Resources\"",
@@ -47,7 +47,7 @@
       "url": "/courses",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nCourse Library\nLoading account…",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nCourse Library\nSign in\nCreate account\nSign in required\n\nSign in to open your course library and manage your academic courses.\n\nSign in\nCreate an account\n\nRetu",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",
@@ -144,11 +144,11 @@
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",
-          "url": "http://localhost:3000/sections/mathematics"
+          "url": "http://localhost:3000/dashboard"
         },
         {
           "action": "click nav \"Course Library\"",
-          "url": "http://localhost:3000/dashboard"
+          "url": "http://localhost:3000/courses"
         },
         {
           "action": "click nav \"Academic Sections\"",
@@ -214,7 +214,7 @@
         },
         {
           "action": "click nav \"Academic Sections\"",
-          "url": "http://localhost:3000/courses"
+          "url": "http://localhost:3000/sections"
         },
         {
           "action": "click nav \"Study Resources\"",
@@ -233,7 +233,7 @@
       "url": "/settings",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nSettings\nSign in\nCreate account\nSign in required\n\nSign in to manage your account and study preferences.\n\nSign in\nCreate an account\n\nReturn to the home page",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nSettings\nLoading account…",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",
@@ -249,7 +249,7 @@
         },
         {
           "action": "click nav \"Study Resources\"",
-          "url": "http://localhost:3000/sections"
+          "url": "http://localhost:3000/resources"
         },
         {
           "action": "click nav \"Settings\"",
@@ -284,7 +284,7 @@
         },
         {
           "action": "click nav \"Study Resources\"",
-          "url": "http://localhost:3000/sections"
+          "url": "http://localhost:3000/resources"
         },
         {
           "action": "click nav \"Settings\"",

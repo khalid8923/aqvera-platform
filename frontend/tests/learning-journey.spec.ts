@@ -54,6 +54,12 @@ async function ensureJourneyContent() {
     }
     const course = (await courseRes.json()) as { id: number; title: string };
 
+    // Publish the course so it's visible to students
+    const publishRes = await api.post(`/api/courses/${course.id}/publish`);
+    if (!publishRes.ok()) {
+      throw new Error(`Could not publish journey course (${publishRes.status()})`);
+    }
+
     const topicsRes = await api.get(`/api/study/courses/${course.id}/topics`);
     if (!topicsRes.ok()) {
       throw new Error(`Could not list topics (${topicsRes.status()})`);
@@ -201,10 +207,17 @@ test.describe("AQVERA Learning Journey (E2E)", () => {
         throw new Error(`Could not create empty course (${res.status()})`);
       }
       const course = (await res.json()) as { id: number };
+
+      // Publish the course so it's visible to students
+      const publishRes = await api.post(`/api/courses/${course.id}/publish`);
+      if (!publishRes.ok()) {
+        throw new Error(`Could not publish empty course (${publishRes.status()})`);
+      }
       await signIn(page);
       await page.goto(`/courses/${course.id}`);
-      await page.waitForLoadState("networkidle");
-      await expect(page.locator("main").getByText("No lessons recorded yet")).toBeVisible();
+      // Wait for the syllabus section to load, then check for empty state
+      await expect(page.locator("main").getByRole("heading", { name: /Syllabus/ })).toBeVisible({ timeout: 10000 });
+      await expect(page.locator("main").getByText("No lessons recorded yet")).toBeVisible({ timeout: 10000 });
     } finally {
       await api.dispose();
     }

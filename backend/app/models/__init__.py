@@ -34,6 +34,15 @@ from app.models.study import (  # noqa: F401
     TopicMastery,
 )
 from app.models.tool import ToolResult  # noqa: F401
+from app.models.content import (  # noqa: F401
+    LessonVersion,
+    LearningObjective,
+    LessonPrerequisite,
+    ContentGenerationDraft,
+    ContentValidationRecord,
+    VisualContent,
+    ContentReview,
+)
 from app.models.academic import (  # noqa: F401
     AcademicSource,
     AcademicSourceVersion,
@@ -78,6 +87,13 @@ __all__ = [
     "StudyRecommendation",
     "ProviderUsage",
     "ToolResult",
+    "LessonVersion",
+    "LearningObjective",
+    "LessonPrerequisite",
+    "ContentGenerationDraft",
+    "ContentValidationRecord",
+    "VisualContent",
+    "ContentReview",
     "AcademicSource",
     "AcademicSourceVersion",
     "SourcePage",

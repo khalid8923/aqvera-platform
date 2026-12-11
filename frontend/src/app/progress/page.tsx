@@ -10,13 +10,17 @@ import { ListSkeleton } from "@/components/Skeleton";
 import { LinkButton } from "@/components/Button";
 import { useAuth } from "@/components/AuthContext";
 import { formatRelativeTime } from "@/lib/format";
-import type { Enrollment, TopicMastery } from "@/lib/types";
+import type { Enrollment, StudyRecommendation, TopicMastery } from "@/lib/types";
 import { ChartIcon } from "@/components/Icons";
 
 export default function ProgressPage() {
   const { apiFetch, isAuthenticated, isLoading } = useAuth();
   const [mastery, setMastery] = useState<TopicMastery[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const [recommendations, setRecommendations] = useState<StudyRecommendation[]>([]);
+  const [topicsById, setTopicsById] = useState<
+    Map<number, { title: string; course_id: number }>
+  >(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -49,19 +53,50 @@ export default function ProgressPage() {
     let cancelled = false;
     void (async () => {
       try {
-        const [masteryRes, enrollmentsRes] = await Promise.all([
-          apiFetch("/api/study/mastery"),
-          apiFetch("/api/courses/enrollments"),
-        ]);
+        const [masteryRes, enrollmentsRes, recommendationsRes] =
+          await Promise.all([
+            apiFetch("/api/study/mastery"),
+            apiFetch("/api/courses/enrollments"),
+            apiFetch("/api/student/recommendations"),
+          ]);
         if (!masteryRes.ok) throw new Error("We could not load your progress.");
         const masteryData = (await masteryRes.json()) as TopicMastery[];
         if (cancelled) return;
         setMastery(masteryData);
         setError("");
         if (enrollmentsRes.ok) {
-          setEnrollments((await enrollmentsRes.json()) as Enrollment[]);
+          const enrollmentData = (await enrollmentsRes.json()) as Enrollment[];
+          setEnrollments(enrollmentData);
+          // Resolve topic titles for recommendations by fetching topics per course.
+          const topicMap = new Map<number, { title: string; course_id: number }>();
+          await Promise.all(
+            enrollmentData.map(async (enrollment) => {
+              if (!enrollment.course) return;
+              const topicsRes = await apiFetch(
+                `/api/study/courses/${enrollment.course.id}/topics`
+              );
+              if (!topicsRes.ok) return;
+              const topics = (await topicsRes.json()) as Array<{
+                id: number;
+                title: string;
+                course_id: number;
+              }>;
+              for (const topic of topics) {
+                topicMap.set(topic.id, {
+                  title: topic.title,
+                  course_id: topic.course_id,
+                });
+              }
+            })
+          );
+          setTopicsById(topicMap);
         } else {
           setEnrollments([]);
+        }
+        if (recommendationsRes.ok) {
+          setRecommendations((await recommendationsRes.json()) as StudyRecommendation[]);
+        } else {
+          setRecommendations([]);
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -306,6 +341,68 @@ export default function ProgressPage() {
                 ))}
               </ul>
             </section>
+
+            {recommendations.length > 0 ? (
+              <section aria-labelledby="next-steps-heading" className="mt-8">
+                <h2 id="next-steps-heading" className="font-editorial text-xl font-semibold text-ink mb-4">
+                  Recommended next steps
+                </h2>
+                <p className="mt-1 mb-6 text-sm text-muted">
+                  Grounded in your assessment evidence. Each step targets a topic below mastery.
+                </p>
+                <ul className="space-y-3">
+                  {recommendations.map((rec) => {
+                    const topic = topicsById.get(rec.topic_id ?? 0);
+                    const target = topic
+                      ? `/courses/${topic.course_id}`
+                      : "/courses";
+                    return (
+                      <li
+                        key={rec.id}
+                        className="rounded-xl border border-border bg-white p-5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 flex flex-col gap-1">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                                  rec.priority === "high"
+                                    ? "border-orange/50 text-orange bg-orange/10"
+                                    : "border-border text-muted"
+                                }`}
+                              >
+                                {rec.priority === "high" ? "High priority" : "Medium priority"}
+                              </span>
+                              <span className="text-xs text-muted uppercase tracking-[0.12em]">
+                                {rec.type.replaceAll("_", " ")}
+                              </span>
+                            </div>
+                            <h3 className="font-editorial text-lg font-semibold text-ink">
+                              {topic ? topic.title : `Topic ${rec.topic_id}`}
+                            </h3>
+                            <p className="mt-1 text-sm text-muted leading-relaxed">
+                              {rec.reason}
+                            </p>
+                          </div>
+                          <div className="flex items-end gap-2">
+                            <p className="text-xs font-medium text-muted">
+                              {rec.suggested_action}
+                            </p>
+                            <LinkButton
+                              href={target}
+                              size="sm"
+                              className="whitespace-nowrap"
+                            >
+                              Open course
+                            </LinkButton>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
 
             <p className="mt-6 rounded-lg border border-border bg-surface/60 px-4 py-3 text-xs leading-relaxed text-muted">
               Confidence reflects the amount and consistency of evidence behind a mastery estimate.

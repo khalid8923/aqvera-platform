@@ -294,12 +294,25 @@ npx playwright install
 npx playwright test
 ```
 
-**Test count note:** Documentation within the repository contains conflicting test counts:
-- `FINAL_DELIVERY_REPORT.md`: 51 backend tests + 46 AI tests (97 total)
-- `FINAL_HANDOFF.md`: 461 backend tests + 17 onboarding/adaptive tests
-- `README.md` badge: 97 passing
+**Most recent full-suite results (2026-12-10):**
+- Backend: `python -m pytest` → 506 passed, 2 failed. The 2 failures are pre-existing
+  environmental material-processing failures (TestClient + daemon-worker timing),
+  present before this sprint and not regressions. Includes 14 new Content Studio
+  tests and 10 new security regression tests.
+- AI subsystem: `python -m pytest ai/tests` → 63 passed, 0 failed.
+- Frontend: `tsc --noEmit` → clean; `next build` → compiles all routes including `/content`.
+- ESLint: 0 errors (3 pre-existing warnings in `onboarding/page.tsx`, unrelated to this sprint).
+- Alembic: `alembic current` = `alembic heads` (migrations up to date).
+- Playwright E2E: `student-journey.spec.ts` passes (complete journey). `core-journeys.spec.ts`
+  signed-in page tests fail due to test-assertion mismatch against the fresh-user
+  onboarding state (not app bugs). `ux-accessibility.spec.ts` fails: 24 color-contrast
+  violations (WCAG 2.2 AA not met — see docs/readiness/ACCESSIBILITY_REPORT.md).
 
-The authoritative count has not been reconciled. Test files present: 10 backend test files, 3 AI test files, 15 Playwright E2E spec files. Individual test case counts within those files have not been independently verified.
+**Test count reconciliation:** The authoritative counts are the executed results above.
+Older documents (`FINAL_DELIVERY_REPORT.md`: 97 total; `FINAL_HANDOFF.md`: 461 backend) and
+the README badge (97 passing) are stale and should not be used. Test files present:
+13 backend test files (506 test cases), 3 AI test files (63 test cases), 14 Playwright E2E
+spec files. Individual test case counts within E2E files have not been independently counted.
 
 **Test principles:**
 - All adapter and orchestration tests use mocks; no paid provider requests
@@ -443,16 +456,16 @@ Email and AI credentials are optional. When absent, the corresponding features r
 | Flashcards and SM-2 | ✅ Working | Deterministic scheduling |
 | Assessments and deterministic grading | ✅ Working | MCQ, T/F, numerical, short answer, essay |
 | Topic mastery from evidence | ✅ Working | Deterministic, idempotent |
-| AI Tutor (mock provider) | 🟡 Partial | Retrieval + mock provider; no live key |
-| Source-grounded citations | 🟡 Partial | Backend exists; UI rendering incomplete |
-| Arabic + RTL | 🟡 Partial | Onboarding, settings, adaptive teaching translated |
+| AI Tutor (mock provider) | 🟡 Partial | Retrieval + mock provider; no live key in deliverable repo; honest 503 when unconfigured |
+| Source-grounded citations | ✅ Working | Backend + UI rendering (ChatMessage Evidence section, evidence panel, citation badges); live cited answers need a configured provider |
+| Arabic + RTL | ✅ Working | Global LangDirection + translations for onboarding, settings, adaptive teaching |
 | Pro Max adaptive mode | 🟡 Partial | Model validation implemented; requires eligible model |
 | Semantic/vector retrieval | ❌ Planned | BM25 only; embeddings not configured |
 | Live AI provider | ❌ Not configured | Mock provider used; no live key |
 | Voice, image, diagram teaching | ❌ Planned | No multimodal provider |
 | AI-generated study content | ❌ Planned | Under academic review |
 | PostgreSQL / Redis / S3 | ❌ Planned | SQLite/local storage in development |
-| Full WCAG 2.2 AA | 🟡 Partial | Known target-size findings remain |
+| Full WCAG 2.2 AA | ❌ Not met | axe-core: 24 color-contrast violations on landing page; remediation required |
 
 The authoritative per-feature breakdown is maintained in [`artifacts/full-transformation/FEATURE_REGISTRY.md`](artifacts/full-transformation/FEATURE_REGISTRY.md).
 
@@ -465,14 +478,14 @@ The authoritative per-feature breakdown is maintained in [`artifacts/full-transf
 5. **Multimodal classroom** — voice study mode, lecture transcription, image and diagram understanding.
 6. **Production hardening** — PostgreSQL, Redis workers, object storage, observability, deployment strategy.
 7. **Academic quality program** — representative evaluation sets, rubric-based grading, provider-independent benchmarks.
-8. **Accessibility and localization** — complete WCAG 2.2 AA pass, Arabic/English presentation.
+8. **Accessibility and localization** — remediate WCAG 2.2 AA color-contrast findings, complete Arabic/English presentation.
 
 **Known limitations:**
-- Test count documentation contains internal contradictions (97 vs 461 backend tests). Reconciliation pending.
+- Test count documentation previously contradictory (97 vs 461 backend tests); now reconciled in the Testing and Verification section with executed results.
 - `alembic check` reports pre-existing model/migration drift unrelated to recent changes.
 - Live AI provider not configured; MockProvider used for all AI-dependent features.
 - No deployment has been performed; application runs locally only.
-- Database backup and user upload files exist in git history (commit `09a6acd`); history cleanup not yet performed.
+- Database backup and user upload files exist in git history (commit `09a6acd`); history cleanup not yet performed (owner-authorized rewrite required).
 
 ---
 

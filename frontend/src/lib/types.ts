@@ -352,3 +352,109 @@ export interface ToolResultRead {
   visualization_data?: Record<string, unknown> | null;
   created_at: string;
 }
+
+/* ============================================================
+   Content Studio
+   ============================================================ */
+
+export interface LessonVersion {
+  id: number;
+  lesson_id: number;
+  version_label: string;
+  title: string;
+  content: string | null;
+  content_type: string;
+  order_index: number;
+  estimated_minutes: number | null;
+  state: string; // draft | review | approved | published | archived
+  is_ai_generated: boolean;
+  ai_provider: string | null;
+  ai_model: string | null;
+  generated_draft_id: number | null;
+  change_summary: string | null;
+  created_by: number | null;
+  created_at: string;
+  published_at: string | null;
+}
+
+export interface LearningObjective {
+  id: number;
+  course_id: number;
+  lesson_id: number | null;
+  code: string;
+  statement: string;
+  bloom_level: string | null;
+  difficulty: string | null;
+  order_index: number;
+  is_core: boolean;
+}
+
+export interface LessonPrerequisite {
+  id: number;
+  course_id: number;
+  lesson_id: number;
+  prerequisite_lesson_id: number;
+  requirement_type: string; // required | recommended
+}
+
+export interface ContentGenerationDraft {
+  id: number;
+  course_id: number;
+  lesson_id: number | null;
+  generated_by_user_id: number;
+  provider: string;
+  model: string | null;
+  content_type: string;
+  title: string;
+  content: string;
+  rationale: string | null;
+  source_refs: any[] | null;
+  status: string; // pending_review | approved | rejected | superseded
+  reviewed_by: number | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+  promoted_version_id: number | null;
+  estimated_cost_usd: number;
+  created_at: string;
+}
+
+export interface ContentValidationRecord {
+  id: number;
+  course_id: number;
+  lesson_id: number | null;
+  lesson_version_id: number | null;
+  validated_by_user_id: number | null;
+  validation_type: string;
+  passed: boolean;
+  score: number | null;
+  checks: any[] | null;
+  findings: string | null;
+  created_at: string;
+}
+
+export interface VisualContent {
+  id: number;
+  course_id: number;
+  lesson_id: number;
+  objective_id: number | null;
+  kind: string; // diagram | chart | concept_map | process | code_example | interactive_spec
+  title: string;
+  spec: Record<string, any>;
+  alt_text: string | null;
+  render_hints: Record<string, any> | null;
+  created_by: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ContentReview {
+  id: number;
+  course_id: number;
+  lesson_id: number | null;
+  lesson_version_id: number | null;
+  generation_draft_id: number | null;
+  reviewed_by: number;
+  decision: string; // approved | rejected | changes_requested
+  note: string | null;
+  reviewed_at: string;
+}

@@ -1,5 +1,6 @@
 """Authentication service: register, login, password hashing, sessions, profile, preferences, onboarding."""
 
+import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -15,6 +16,16 @@ from app.models.auth import (
 )
 from app.schemas.auth import UserRegister, UserLogin, ProfileUpdate, PasswordChange
 from app.core.security import get_password_hash, verify_password
+
+
+def hash_token(token: str) -> str:
+    """Hash a high-entropy token (refresh token, reset token, etc.).
+
+    Tokens are already unguessable, so a fast keyed hash is appropriate;
+    bcrypt is unsuitable here because it rejects inputs longer than 72 bytes,
+    which JWT refresh tokens routinely exceed.
+    """
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def get_user_by_email(db: Session, email: str) -> Optional[User]:
@@ -183,7 +194,7 @@ def create_session(
     ttl_minutes: int = 30,
 ) -> UserSession:
     """Create a user session with a hashed refresh token."""
-    token_hash = get_password_hash(refresh_token)
+    token_hash = hash_token(refresh_token)
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=ttl_minutes)
     session = UserSession(
         user_id=user_id,
@@ -202,7 +213,7 @@ def get_session_by_refresh_hash(
     db: Session, refresh_token: str
 ) -> Optional[UserSession]:
     """Look up a session by its refresh token hash."""
-    token_hash = get_password_hash(refresh_token)
+    token_hash = hash_token(refresh_token)
     return (
         db.query(UserSession)
         .filter(

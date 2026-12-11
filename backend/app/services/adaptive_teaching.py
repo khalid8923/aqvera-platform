@@ -145,6 +145,7 @@ def start_adaptive_session(
         max_adaptations=3,
         completed=False,
         mode=mode,
+        session_data={"mode": mode},
     )
     db.add(session)
     db.commit()
@@ -518,7 +519,7 @@ def _build_adapted_explanation(
 
     base_text = question.question_text
 
-    if issue_type == AdaptiveIssueType.CORRECT_UNDERSTANDING:
+    if diagnosis.issue_type == AdaptiveIssueType.CORRECT_UNDERSTANDING:
         if is_pro_max:
             return (
                 f"Correct! You understand '{base_text}'. "
@@ -532,7 +533,7 @@ def _build_adapted_explanation(
             "Here's a deeper look: the concept builds on the foundation you've just demonstrated. "
             "Would you like to try a slightly more challenging question?"
         )
-    if issue_type == AdaptiveIssueType.PARTIAL_UNDERSTANDING:
+    if diagnosis.issue_type == AdaptiveIssueType.PARTIAL_UNDERSTANDING:
         if is_pro_max:
             return (
                 f"You're on the right track with '{base_text}', but there's a missing piece. "
@@ -543,7 +544,7 @@ def _build_adapted_explanation(
             f"You're on the right track with '{base_text}', but there's a missing piece. "
             f"{diagnosis.recommended_action} Let me clarify the part you're missing."
         )
-    if issue_type == AdaptiveIssueType.CONCEPTUAL_MISUNDERSTANDING:
+    if diagnosis.issue_type == AdaptiveIssueType.CONCEPTUAL_MISUNDERSTANDING:
         if is_pro_max:
             return (
                 f"Let me explain '{base_text}' more simply. "
@@ -555,7 +556,7 @@ def _build_adapted_explanation(
             f"Let me explain '{base_text}' more simply. Think of it this way: "
             f"{diagnosis.recommended_action} The key idea is to build from what you already know."
         )
-    if issue_type == AdaptiveIssueType.INCORRECT_FORMULA:
+    if diagnosis.issue_type == AdaptiveIssueType.INCORRECT_FORMULA:
         if is_pro_max:
             return (
                 f"Let's break down the formula for '{base_text}'. "
@@ -567,7 +568,7 @@ def _build_adapted_explanation(
             f"Let's break down the formula for '{base_text}'. "
             f"{diagnosis.recommended_action} Each variable represents a specific quantity in the problem."
         )
-    if issue_type == AdaptiveIssueType.INCORRECT_PROCEDURE:
+    if diagnosis.issue_type == AdaptiveIssueType.INCORRECT_PROCEDURE:
         if is_pro_max:
             return (
                 f"Here's the correct procedure for '{base_text}', step by step. "
@@ -578,7 +579,7 @@ def _build_adapted_explanation(
             f"Here's the correct procedure for '{base_text}', step by step. "
             f"{diagnosis.recommended_action} Follow each step carefully."
         )
-    if issue_type == AdaptiveIssueType.CALCULATION_MISTAKE:
+    if diagnosis.issue_type == AdaptiveIssueType.CALCULATION_MISTAKE:
         if is_pro_max:
             return (
                 f"Here's the step-by-step numerical solution for '{base_text}'. "
@@ -589,7 +590,7 @@ def _build_adapted_explanation(
             f"Here's the step-by-step numerical solution for '{base_text}'. "
             f"{diagnosis.recommended_action} Check each calculation carefully."
         )
-    if issue_type == AdaptiveIssueType.MISSING_PREREQUISITE:
+    if diagnosis.issue_type == AdaptiveIssueType.MISSING_PREREQUISITE:
         if is_pro_max:
             return (
                 f"Before tackling '{base_text}', let's review the prerequisite knowledge. "

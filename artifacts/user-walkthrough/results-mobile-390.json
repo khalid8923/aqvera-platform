@@ -6,7 +6,7 @@
       "url": "/",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nSign in\nCreate account\nAcademic learning platform\nYour learning deserves more than another AI chat.\n\nAQVERA keeps your courses, source materials, notes, reviews, and assessments in one academic workspace. Study evidence shapes your progress record; AI is one capability inside that structure, not the product itself.\n\nStart your first course\nSign in\n\nAI answers require a confi",
+      "bodyText": "Skip to content\nAQVERA\nSign in\nCreate account\nAcademic learning platform\nLearn Smarter. Understand Deeper.\n\nAQVERA keeps your courses, source materials, notes, reviews, and assessments in one academic workspace. Study evidence shapes your progress record; AI is one capability inside that structure, not the product itself.\n\nStart your first course\nSign in\n\nAI answers require a configured provider. ",
       "interactions": [],
       "errors": []
     },
@@ -26,7 +26,7 @@
       "url": "/courses",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nCourse Library\nLoading account…",
+      "bodyText": "Skip to content\nCourse Library\nCreate account\nSign in required\n\nSign in to open your course library and manage your academic courses.\n\nSign in\nCreate an account\n\nReturn to the home page",
       "interactions": [],
       "errors": []
     },

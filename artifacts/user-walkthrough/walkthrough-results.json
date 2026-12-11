@@ -1,5 +1,122 @@
 {
-  "results": [],
-  "consoleErrors": [],
+  "results": [
+    {
+      "breakpoint": "mobile-390",
+      "page": "landing",
+      "url": "/",
+      "title": "AQVERA — Academic Learning Platform",
+      "status": 200,
+      "bodyText": "Skip to content\nAQVERA\nSign in\nCreate account\nAcademic learning platform\nLearn Smarter. Understand Deeper.\n\nAQVERA keeps your courses, source materials, notes, reviews, and assessments in one academic workspace. Study evidence shapes your progress record; AI is one capability inside that structure, not the product itself.\n\nStart your first course\nSign in\n\nAI answers require a configured provider. ",
+      "interactions": [],
+      "errors": []
+    },
+    {
+      "breakpoint": "mobile-390",
+      "page": "dashboard",
+      "url": "/dashboard",
+      "title": "AQVERA — Academic Learning Platform",
+      "status": 200,
+      "bodyText": "Skip to content\nDashboard\nLoading account…",
+      "interactions": [],
+      "errors": []
+    },
+    {
+      "breakpoint": "mobile-390",
+      "page": "courses",
+      "url": "/courses",
+      "title": "AQVERA — Academic Learning Platform",
+      "status": 200,
+      "bodyText": "Skip to content\nCourse Library\nCreate account\nSign in required\n\nSign in to open your course library and manage your academic courses.\n\nSign in\nCreate an account\n\nReturn to the home page",
+      "interactions": [],
+      "errors": []
+    },
+    {
+      "breakpoint": "mobile-390",
+      "page": "course-workspace-1",
+      "url": "/courses/1",
+      "title": "AQVERA — Academic Learning Platform",
+      "status": 200,
+      "bodyText": "Skip to content\nCourse Library\nCourse workspace\nLoading account…",
+      "interactions": [],
+      "errors": []
+    },
+    {
+      "breakpoint": "mobile-390",
+      "page": "sections",
+      "url": "/sections",
+      "title": "AQVERA — Academic Learning Platform",
+      "status": 200,
+      "bodyText": "Skip to content\nAcademic Sections\nLoading account…\n\nACADEMIC LIBRARY\n\nAcademic Sections\n\nAQVERA's academic domains. Choose a section to see its courses, or use the library search to find a subject quickly.\n\n25 sections · 0 active courses\n\nSearch academic sections\n\n25 sections\n\nCORE SECTIONS\n0 courses\nMathematics & Statistics\n\nFoundations of mathematics, calculus, algebra, statistics, and quantitat",
+      "interactions": [],
+      "errors": []
+    },
+    {
+      "breakpoint": "mobile-390",
+      "page": "section-mathematics",
+      "url": "/sections/mathematics",
+      "title": "AQVERA — Academic Learning Platform",
+      "status": 200,
+      "bodyText": "Skip to content\nAcademic Sections\nMathematics & Statistics\nLoading account…\nAcademic sections\n\nACADEMIC SECTION\n\nMathematics & Statistics\n\nFoundations of mathematics, calculus, algebra, statistics, and quantitative reasoning.\n\nBrowse course library\nCourses in this section\n\nYour courses are grouped by the academic section chosen when they were created.\n\nTopic areas in Mathematics & Statistics\n\nUse ",
+      "interactions": [],
+      "errors": []
+    },
+    {
+      "breakpoint": "mobile-390",
+      "page": "learning",
+      "url": "/learning",
+      "title": "AQVERA — Academic Learning Platform",
+      "status": 200,
+      "bodyText": "Skip to content\nStudy overview\nLoading account…",
+      "interactions": [],
+      "errors": []
+    },
+    {
+      "breakpoint": "mobile-390",
+      "page": "resources",
+      "url": "/resources",
+      "title": "AQVERA — Academic Learning Platform",
+      "status": 200,
+      "bodyText": "Skip to content\nStudy resources\nLoading account…",
+      "interactions": [],
+      "errors": []
+    },
+    {
+      "breakpoint": "mobile-390",
+      "page": "settings",
+      "url": "/settings",
+      "title": "AQVERA — Academic Learning Platform",
+      "status": 200,
+      "bodyText": "Skip to content\nSettings\nLoading account…",
+      "interactions": [
+        {
+          "action": "count settings inputs",
+          "value": 0
+        }
+      ],
+      "errors": []
+    },
+    {
+      "breakpoint": "mobile-390",
+      "page": "chat-1",
+      "url": "/chat/1?course=11",
+      "title": "AQVERA — Academic Learning Platform",
+      "status": 200,
+      "bodyText": "Skip to content\nDashboard\nConversation\nLoading account…\n\nLoading conversation…",
+      "interactions": [],
+      "errors": []
+    }
+  ],
+  "consoleErrors": [
+    {
+      "breakpoint": "mobile-390",
+      "type": "console",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "breakpoint": "mobile-390",
+      "type": "console",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
   "failedRequests": []
 }

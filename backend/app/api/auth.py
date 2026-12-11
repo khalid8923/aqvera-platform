@@ -71,7 +71,15 @@ def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
         )
-    return _issue_tokens(user)
+    tokens = _issue_tokens(user)
+    auth_service.create_session(
+        db,
+        user.id,
+        tokens.refresh_token,
+        user_agent=request.headers.get("user-agent"),
+        ip_address=client_ip(request),
+    )
+    return tokens
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
