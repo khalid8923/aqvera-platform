@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback, createContext, useContext, ReactNode } from "react";
+import { useState, useEffect, useCallback, useRef, createContext, useContext, ReactNode } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { extractErrorMessage } from "@/lib/error-utils";
 
 interface User {
   id: number;
@@ -17,6 +19,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName?: string) => Promise<void>;
+  loginWithGoogle: (credential: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   updateProfile: (data: { full_name?: string; language?: string }) => Promise<void>;
@@ -61,41 +64,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return localStorage.getItem(TOKEN_KEY);
   });
   const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function initAuth() {
-      const currentToken = getToken();
-      if (!currentToken) {
-        if (!cancelled) setIsLoading(false);
-        return;
-      }
-      if (!cancelled) setToken(currentToken);
-      try {
-        const res = await fetch("/api/auth/profile", {
-          headers: { Authorization: `Bearer ${currentToken}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (!cancelled) setUser(data);
-        } else {
-          clearTokens();
-          if (!cancelled) {
-            setToken(null);
-            setUser(null);
-          }
-        }
-      } catch {
-        if (!cancelled) setUser(null);
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    }
-    void initAuth();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const router = useRouter();
+  const pathname = usePathname();
+  const onboardingRedirectDone = useRef(false);
 
   const apiFetch = useCallback(
     async (input: RequestInfo | URL, init: RequestInit = {}) => {
@@ -147,6 +118,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [token]
   );
 
+  const maybeRedirectToOnboarding = useCallback(async () => {
+    if (onboardingRedirectDone.current) return;
+    const exempt = ["/onboarding", "/login", "/register", "/settings"];
+    if (exempt.includes(pathname)) {
+      onboardingRedirectDone.current = true;
+      return;
+    }
+    try {
+      const res = await apiFetch("/api/student/onboarding/status");
+      onboardingRedirectDone.current = true;
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.onboarding_completed === false) {
+        router.push("/onboarding");
+      }
+    } catch {
+      onboardingRedirectDone.current = true;
+    }
+  }, [apiFetch, pathname, router]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function initAuth() {
+      const currentToken = getToken();
+      if (!currentToken) {
+        if (!cancelled) setIsLoading(false);
+        return;
+      }
+      if (!cancelled) setToken(currentToken);
+      try {
+        const res = await fetch("/api/auth/profile", {
+          headers: { Authorization: `Bearer ${currentToken}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) {
+            setUser(data);
+            await maybeRedirectToOnboarding();
+          }
+        } else {
+          clearTokens();
+          if (!cancelled) {
+            setToken(null);
+            setUser(null);
+          }
+        }
+      } catch {
+        if (!cancelled) setUser(null);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+    void initAuth();
+    return () => {
+      cancelled = true;
+    };
+  }, [maybeRedirectToOnboarding]);
+
   const fetchUserProfile = useCallback(async () => {
     const currentToken = getToken();
     if (!currentToken) return;
@@ -172,14 +201,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: "Login failed" }));
-        throw new Error(err.detail || "Login failed");
+        const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
+        throw new Error(extracted.message);
       }
       const data = await res.json();
       setTokens(data.access_token, data.refresh_token);
       setToken(data.access_token);
       await fetchUserProfile();
+      await maybeRedirectToOnboarding();
     },
-    [fetchUserProfile]
+    [fetchUserProfile, maybeRedirectToOnboarding]
+  );
+
+  const loginWithGoogle = useCallback(
+    async (credential: string) => {
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: "Google sign-in failed" }));
+        const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
+        throw new Error(extracted.message);
+      }
+      const data = await res.json();
+      setTokens(data.access_token, data.refresh_token);
+      setToken(data.access_token);
+      await fetchUserProfile();
+      await maybeRedirectToOnboarding();
+    },
+    [fetchUserProfile, maybeRedirectToOnboarding]
   );
 
   const register = useCallback(
@@ -191,7 +243,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: "Registration failed" }));
-        throw new Error(err.detail || "Registration failed");
+        const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
+        throw new Error(extracted.message);
       }
       await login(email, password);
     },
@@ -229,7 +282,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: "Profile update failed" }));
-        throw new Error(err.detail || "Profile update failed");
+        const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
+        throw new Error(extracted.message);
       }
       const updated = await res.json();
       setUser(updated);
@@ -252,7 +306,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: "Preferences update failed" }));
-        throw new Error(err.detail || "Preferences update failed");
+        const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
+        throw new Error(extracted.message);
       }
     },
     [apiFetch]
@@ -270,7 +325,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: "Failed to complete step" }));
-      throw new Error(err.detail || "Failed to complete step");
+      const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
+      throw new Error(extracted.message);
     }
   }, [apiFetch]);
 
@@ -281,6 +337,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAuthenticated: !!token && !!user,
     login,
     register,
+    loginWithGoogle,
     logout,
     refresh: fetchUserProfile,
     updateProfile,

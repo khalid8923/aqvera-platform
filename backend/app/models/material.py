@@ -1,7 +1,7 @@
 """Content processing models: uploaded materials and processing jobs."""
 
 from typing import Optional
-from sqlalchemy import String, Text, ForeignKey, Integer, Boolean, BigInteger, DateTime, func
+from sqlalchemy import JSON, String, Text, ForeignKey, Integer, Boolean, BigInteger, DateTime, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 
@@ -11,6 +11,9 @@ class UploadedMaterial(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    course_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("courses.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     original_filename: Mapped[str] = mapped_column(String(512), nullable=False)
     stored_filename: Mapped[str] = mapped_column(String(512), nullable=False)
     storage_path: Mapped[str] = mapped_column(String(1024), nullable=False)
@@ -60,6 +63,8 @@ class MaterialChunk(Base):
     section: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     page: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     word_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    embedding: Mapped[Optional[list[float]]] = mapped_column(JSON, nullable=True)
+    embedding_model: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
 
     created_at: Mapped[DateTime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

@@ -14,6 +14,8 @@ from ai import (
     AIErrorCategory,
     AIRequest,
     AIResponse,
+    CostRecord,
+    Message,
     ModelCapability,
     ModelConfig,
     ProviderConfig,
@@ -22,6 +24,7 @@ from ai import (
 )
 from ai.cost_control import CostTracker
 from ai.monitoring import LatencyTracker
+from ai.rate_limits import RateLimitPolicy, RequestRateLimiter, estimate_tokens
 from ai.security import PromptInjectionGuard
 
 
@@ -33,6 +36,9 @@ class AIProvider(ABC):
         self._cost_tracker = CostTracker()
         self._latency_tracker = LatencyTracker()
         self._injection_guard = PromptInjectionGuard()
+        self._rate_limiter = RequestRateLimiter(
+            RateLimitPolicy.from_dict(config.rate_limits)
+        )
         self._consecutive_failures = 0
         self._circuit_open = False
 
@@ -61,6 +67,52 @@ class AIProvider(ABC):
     @abstractmethod
     def capabilities_for(self, model: str) -> list[ModelCapability]:
         """Return capabilities for a model."""
+
+    def resolve_model(self, requested: str | None) -> str | None:
+        """Resolve a requested model to one this provider can actually serve.
+
+        Routing is provider-independent, so a request may carry a model id that
+        belongs to a different provider. Adapters must never send an unknown
+        model to a live endpoint. Fall back to the configured default model,
+        then to the first active model.
+        """
+        active = [m.name for m in self.available_models if m.is_active]
+        if requested and requested != "auto" and requested in active:
+            return requested
+        if self.config.default_model and self.config.default_model in active:
+            return self.config.default_model
+        return active[0] if active else None
+
+    async def embed(
+        self,
+        texts: list[str],
+        model: str | None = None,
+        task_type: str | None = None,
+    ) -> list[list[float]]:
+        """Generate embeddings. Adapters that support embeddings override this."""
+        raise NotImplementedError("Provider does not implement embeddings")
+
+    def check_rate_limit(
+        self,
+        messages: list[Message],
+        max_tokens: int | None = None,
+    ) -> AIError | None:
+        """Enforce locally configured free-tier limits before a request."""
+        estimated = sum(estimate_tokens(m.content) for m in messages)
+        estimated += max_tokens or 0
+        decision = self._rate_limiter.check(estimated)
+        if decision.allowed:
+            return None
+        return AIError(
+            category=AIErrorCategory.RATE_LIMIT,
+            message=decision.reason or "Local free-tier rate limit reached",
+            retryable=True,
+            provider_error_code=(
+                f"retry_after={decision.retry_after_seconds}"
+                if decision.retry_after_seconds is not None
+                else None
+            ),
+        )
 
     # --- Cross-cutting concerns (shared by all adapters) ---
 
@@ -95,6 +147,14 @@ class AIProvider(ABC):
     @property
     def circuit_open(self) -> bool:
         return self._circuit_open
+
+    @property
+    def average_latency_ms(self) -> float:
+        return self._latency_tracker.average_ms()
+
+    @property
+    def latency_samples(self) -> int:
+        return self._latency_tracker.count()
 
     def classify_error(self, exc: Exception, provider_error_code: str | None = None) -> AIError:
         text = str(exc).lower()

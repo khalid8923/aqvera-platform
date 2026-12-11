@@ -4,46 +4,69 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Shell } from "@/components/Shell";
+import { Logo } from "@/components/Logo";
+import { Alert } from "@/components/Alert";
+import { Button } from "@/components/Button";
+import { Field, inputClasses } from "@/components/Field";
+import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { useAuth } from "@/components/AuthContext";
+
+interface FieldErrors {
+  fullName?: string;
+  email?: string;
+  password?: string;
+  confirmPassword?: string;
+}
 
 export default function RegisterPage() {
   const router = useRouter();
   const { register } = useAuth();
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [fullName, setFullName] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  function validate() {
-    if (!email || !password || !confirmPassword) {
-      return "Please fill in all fields.";
+  function validate(): FieldErrors {
+    const errors: FieldErrors = {};
+    if (!fullName.trim()) {
+      errors.fullName = "Enter your name so your workspace can address you.";
     }
-    if (password.length < 8) {
-      return "Password must be at least 8 characters.";
+    if (!email.trim()) {
+      errors.email = "Enter your email address.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errors.email = "Enter a valid email address.";
     }
-    if (password !== confirmPassword) {
-      return "Passwords do not match.";
+    if (!password) {
+      errors.password = "Choose a password.";
+    } else if (password.length < 8) {
+      errors.password = "Use at least 8 characters.";
     }
-    return null;
+    if (!confirmPassword) {
+      errors.confirmPassword = "Confirm your password.";
+    } else if (password !== confirmPassword) {
+      errors.confirmPassword = "The passwords do not match.";
+    }
+    return errors;
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const err = validate();
-    if (err) {
-      setError(err);
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    const errors = validate();
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError("");
       return;
     }
     setError("");
     setSubmitting(true);
     try {
-      await register(email, password, fullName || undefined);
+      await register(email.trim(), password, fullName.trim() || undefined);
       router.push("/onboarding");
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Registration failed";
-      setError(message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We could not create your account.");
     } finally {
       setSubmitting(false);
     }
@@ -51,91 +74,136 @@ export default function RegisterPage() {
 
   return (
     <Shell>
-      <div className="max-w-md mx-auto space-y-8 p-6">
-        <div className="flex items-center gap-2 mb-6">
-          <span className="text-ink font-editorial text-2xl font-semibold tracking-tight">
-            AQVERA
-          </span>
+      <div className="mx-auto w-full max-w-md py-10 sm:py-16">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <Link
+            href="/"
+            className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2"
+            aria-label="AQVERA home"
+          >
+            <Logo size={34} />
+          </Link>
+          <h1 className="mt-6 font-editorial text-3xl font-semibold text-ink">
+            Create your account
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Set up a private workspace for your courses, materials, and study tools.
+          </p>
         </div>
 
-        <h1 className="text-3xl font-editorial font-semibold text-center text-ink">
-          Create your account
-        </h1>
+        <div className="rounded-xl border border-border bg-white p-6 sm:p-8">
+          {error ? (
+            <Alert tone="error" title="Account not created" className="mb-5">
+              {error}
+            </Alert>
+          ) : null}
 
-        {error && (
-          <div className="bg-terracotta/10 border border-terracotta/20 text-terracotta rounded-md p-4 text-sm">
-            {error}
-          </div>
-        )}
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+            <Field id="register-name" label="Full name" required error={fieldErrors.fullName}>
+              {(props) => (
+                <input
+                  {...props}
+                  type="text"
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(event) => {
+                    setFullName(event.target.value);
+                    if (fieldErrors.fullName) {
+                      setFieldErrors((current) => ({ ...current, fullName: undefined }));
+                    }
+                  }}
+                  className={inputClasses}
+                  placeholder="Alex Rivera"
+                />
+              )}
+            </Field>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-sm font-medium mb-1 text-ink">Full name</label>
-            <input
-              type="text"
-              autoComplete="name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none text-ink"
-              placeholder="Alex Rivera"
-            />
-          </div>
+            <Field id="register-email" label="Email address" required error={fieldErrors.email}>
+              {(props) => (
+                <input
+                  {...props}
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (fieldErrors.email) {
+                      setFieldErrors((current) => ({ ...current, email: undefined }));
+                    }
+                  }}
+                  className={inputClasses}
+                  placeholder="you@university.edu"
+                />
+              )}
+            </Field>
 
-          <div>
-            <label className="block text-sm font-medium mb-1 text-ink">Email address</label>
-            <input
-              type="email"
+            <Field
+              id="register-password"
+              label="Password"
               required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none text-ink"
-              placeholder="you@university.edu"
-            />
-          </div>
+              hint="At least 8 characters."
+              error={fieldErrors.password}
+            >
+              {(props) => (
+                <input
+                  {...props}
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((current) => ({ ...current, password: undefined }));
+                    }
+                  }}
+                  className={inputClasses}
+                />
+              )}
+            </Field>
 
-          <div>
-            <label className="block text-sm font-medium mb-1 text-ink">Password</label>
-            <input
-              type="password"
+            <Field
+              id="register-confirm-password"
+              label="Confirm password"
               required
-              autoComplete="new-password"
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none text-ink"
-            />
-            <p className="text-xs text-muted mt-1">
-              At least 8 characters.
-            </p>
-          </div>
+              error={fieldErrors.confirmPassword}
+            >
+              {(props) => (
+                <input
+                  {...props}
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(event) => {
+                    setConfirmPassword(event.target.value);
+                    if (fieldErrors.confirmPassword) {
+                      setFieldErrors((current) => ({ ...current, confirmPassword: undefined }));
+                    }
+                  }}
+                  className={inputClasses}
+                />
+              )}
+            </Field>
 
-          <div>
-            <label className="block text-sm font-medium mb-1 text-ink">Confirm password</label>
-            <input
-              type="password"
-              required
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none text-ink"
-            />
-          </div>
+            <Button type="submit" loading={submitting} className="w-full">
+              Create account
+            </Button>
+          </form>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {submitting ? "Creating account…" : "Create account"}
-          </button>
-        </form>
+          <GoogleLoginButton onSuccess={() => router.push("/onboarding")} />
 
-        <p className="text-center text-sm text-muted">
-          Already have an account?{" "}
-          <Link href="/login" className="text-sage-dark hover:text-ink font-medium">
-            Sign in
-          </Link>
+          <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted">
+            Already have an account?{" "}
+            <Link
+              href="/login"
+              className="font-medium text-blue-deep underline-offset-4 hover:text-ink hover:underline"
+            >
+              Sign in
+            </Link>
+          </p>
+        </div>
+
+        <p className="mt-6 text-center text-xs leading-relaxed text-muted">
+          Next, a short setup will help you create your first course.
         </p>
       </div>
     </Shell>

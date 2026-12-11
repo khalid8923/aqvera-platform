@@ -2,7 +2,7 @@
 
 from typing import Optional, List
 from datetime import datetime, timezone, timedelta
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_, func
 
 from app.models.study import (
@@ -410,7 +410,12 @@ def add_assessment_question(
 def get_assessment_with_questions(
     db: Session, assessment_id: int, user_id: int
 ) -> Optional[Assessment]:
-    return get_assessment(db, assessment_id, user_id)
+    return (
+        db.query(Assessment)
+        .options(joinedload(Assessment.questions))
+        .filter(Assessment.id == assessment_id, Assessment.user_id == user_id)
+        .first()
+    )
 
 
 # ============================================================
@@ -522,45 +527,12 @@ def complete_attempt(
     db.commit()
     db.refresh(attempt)
 
-    # Update topic mastery
-    assessment = get_assessment(db, attempt.assessment_id, user_id)
-    if assessment and assessment.topic_id:
-        _update_topic_mastery(db, user_id, assessment.topic_id, score / 100.0)
+    # Update topic mastery from per-question assessment evidence (adaptive engine).
+    from app.services.adaptive import update_mastery_from_attempt
+
+    update_mastery_from_attempt(db, user_id, attempt)
 
     return attempt
-
-
-def _update_topic_mastery(
-    db: Session, user_id: int, topic_id: int, signal: float
-) -> None:
-    """Deterministic mastery update using a simple learning-rate rule."""
-    mastery = (
-        db.query(TopicMastery)
-        .filter(TopicMastery.user_id == user_id, TopicMastery.topic_id == topic_id)
-        .first()
-    )
-    now = datetime.now(timezone.utc)
-    if not mastery:
-        mastery = TopicMastery(
-            user_id=user_id,
-            topic_id=topic_id,
-            estimated_mastery=0.0,
-            confidence=0.0,
-            evidence_count=0,
-            last_interaction_at=now,
-        )
-        db.add(mastery)
-
-    lr = 0.2 / (1.0 + 0.1 * mastery.evidence_count)
-    mastery.estimated_mastery = max(
-        0.0,
-        min(1.0, mastery.estimated_mastery + lr * (signal - mastery.estimated_mastery)),
-    )
-    mastery.evidence_count += 1
-    mastery.confidence = min(1.0, mastery.evidence_count / 10.0)
-    mastery.last_interaction_at = now
-    db.add(mastery)
-    db.commit()
 
 
 # ============================================================

@@ -1,457 +1,1089 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Shell } from "@/components/Shell";
+import { PageContainer } from "@/components/PageHeader";
+import { AuthRequired } from "@/components/AuthRequired";
+import { Alert } from "@/components/Alert";
+import { Button, LinkButton } from "@/components/Button";
+import { Field, inputClasses } from "@/components/Field";
 import { useAuth } from "@/components/AuthContext";
+import { useTranslation } from "@/lib/translations";
+import { Skeleton } from "@/components/Skeleton";
+import {
+  ArrowRightIcon,
+  CheckCircleIcon,
+  ChevronRightIcon,
+} from "@/components/Icons";
 
 type OnboardingStep =
-  | "welcome"
-  | "language"
+  | "education"
+  | "academic-info"
   | "interests"
-  | "course"
-  | "material"
-  | "tutor";
+  | "learning-goals"
+  | "learning-preferences"
+  | "study-habits";
 
-const STEP_TITLES: Record<OnboardingStep, string> = {
-  welcome: "Welcome to AQVERA",
-  language: "Choose your language",
-  interests: "Select your interests",
-  course: "Create your first course",
-  material: "Upload your first material",
-  tutor: "Meet your AI tutor",
+const STEP_ORDER: OnboardingStep[] = [
+  "education",
+  "academic-info",
+  "interests",
+  "learning-goals",
+  "learning-preferences",
+  "study-habits",
+];
+
+interface EducationLevelOption {
+  value: string;
+  label: string;
+  condition?: "university" | "postgraduate" | "school" | "independent" | "other";
+}
+
+const EDUCATION_LEVELS: EducationLevelOption[] = [
+  { value: "school", label: "School student" },
+  { value: "university", label: "University student" },
+  { value: "postgraduate", label: "Postgraduate student" },
+  { value: "independent", label: "Independent learner" },
+  { value: "other", label: "Other" },
+];
+
+const LANGUAGE_CHOICES = [
+  { value: "en", label: "English" },
+  { value: "ar", label: "العربية (Arabic)" },
+  { value: "mixed", label: "Arabic + English" },
+  { value: "auto", label: "Automatic adaptation" },
+];
+
+const EXPLANATION_PREFERENCES = [
+  { value: "simple_explanation", label: "Simple explanation" },
+  { value: "detailed_academic", label: "Detailed academic explanation" },
+  { value: "step_by_step", label: "Step-by-step teaching" },
+  { value: "real_world_examples", label: "Real-world examples" },
+  { value: "worked_problems", label: "Worked problems" },
+  { value: "visual_explanations", label: "Visual explanations when available" },
+];
+
+const TEACHING_INTERACTION_CHOICES = [
+  { value: "explain_first_test_me", label: "Explain first, then test me" },
+  { value: "ask_questions_during", label: "Ask questions during explanation" },
+  { value: "explain_check_after_topic", label: "Explain and check my understanding after each topic" },
+  { value: "adapt_automatically", label: "Adapt the approach automatically" },
+];
+
+const DAILY_STUDY_TIME_CHOICES = [
+  { value: "under_30", label: "Under 30 minutes" },
+  { value: "30_60", label: "30-60 minutes" },
+  { value: "1_2", label: "1–2 hours" },
+  { value: "2_4", label: "2-4 hours" },
+  { value: "over_4", label: "More than 4 hours" },
+  { value: "variable", label: "Variable" },
+];
+
+const STUDY_PLAN_PREFERENCES = [
+  { value: "daily", label: "Daily plan" },
+  { value: "weekly", label: "Weekly plan" },
+  { value: "none", label: "No study plan" },
+];
+
+const LEARNING_GOALS = [
+  { value: "understand_courses", label: "Understand academic courses" },
+  { value: "prepare_exams", label: "Prepare for exams" },
+  { value: "solve_exercises", label: "Solve exercises and problems" },
+  { value: "learn_new_skills", label: "Learn new skills" },
+  { value: "study_new_field", label: "Study a new field" },
+  { value: "improve_performance", label: "Improve academic performance" },
+  { value: "explore_advanced", label: "Explore advanced topics" },
+];
+
+interface OnboardingState {
+  education_level: string | null;
+  country: string | null;
+  institution_type: string | null;
+  institution_name: string | null;
+  faculty: string | null;
+  department: string | null;
+  academic_year: string | null;
+  subjects: string[];
+  academic_interests: string[];
+  learning_goals_list: string[];
+  learning_difficulties: string[];
+  preferred_teaching_language: string | null;
+  explanation_preferences: string[];
+  teaching_interaction_pref: string | null;
+  daily_study_time: string | null;
+  study_plan_preference: string | null;
+}
+
+const INITIAL_STATE: OnboardingState = {
+  education_level: null,
+  country: null,
+  institution_type: null,
+  institution_name: null,
+  faculty: null,
+  department: null,
+  academic_year: null,
+  subjects: [],
+  academic_interests: [],
+  learning_goals_list: [],
+  learning_difficulties: [],
+  preferred_teaching_language: null,
+  explanation_preferences: [],
+  teaching_interaction_pref: null,
+  daily_study_time: null,
+  study_plan_preference: null,
 };
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { completeOnboardingStep, getOnboarding, isLoading } = useAuth();
-  const [currentStep, setCurrentStep] = useState<OnboardingStep>("welcome");
-  const [onboardingLoading, setOnboardingLoading] = useState(false);
+  const { isAuthenticated, isLoading, apiFetch } = useAuth();
+  const { t } = useTranslation();
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
+  const [globalError, setGlobalError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [state, setState] = useState<OnboardingState>(INITIAL_STATE);
+  const [completed, setCompleted] = useState(false);
+
+  const STEP_TITLES: Record<OnboardingStep, string> = {
+    education: t("onboarding.step.education"),
+    "academic-info": t("onboarding.step.academic-info"),
+    interests: t("onboarding.step.interests"),
+    "learning-goals": t("onboarding.step.learning-goals"),
+    "learning-preferences": t("onboarding.step.learning-preferences"),
+    "study-habits": t("onboarding.step.study-habits"),
+  };
+
+  const STEP_DESCRIPTIONS: Record<OnboardingStep, string> = {
+    education: t("onboarding.desc.education"),
+    "academic-info": t("onboarding.desc.academic-info"),
+    interests: t("onboarding.desc.interests"),
+    "learning-goals": t("onboarding.desc.learning-goals"),
+    "learning-preferences": t("onboarding.desc.learning-preferences"),
+    "study-habits": t("onboarding.desc.study-habits"),
+  };
+
+  const currentStep = STEP_ORDER[currentStepIndex];
+  const progress = Math.round(((currentStepIndex + 1) / STEP_ORDER.length) * 100);
+
+  const isStepComplete = (step: OnboardingStep): boolean => {
+    switch (step) {
+      case "education":
+        return Boolean(state.education_level);
+      case "academic-info":
+        if (state.education_level === "university" || state.education_level === "postgraduate") {
+          return Boolean(state.faculty && state.department && state.academic_year);
+        }
+        return true;
+      case "interests":
+        return state.academic_interests.length > 0;
+      case "learning-goals":
+        return state.learning_goals_list.length > 0;
+      case "learning-preferences":
+        return Boolean(state.preferred_teaching_language) && state.explanation_preferences.length > 0 && Boolean(state.teaching_interaction_pref);
+      case "study-habits":
+        return Boolean(state.daily_study_time) && Boolean(state.study_plan_preference);
+      default:
+        return false;
+    }
+  };
+
+  const validateCurrentStep = (): string | null => {
+    switch (currentStep) {
+      case "education":
+        if (!state.education_level) return t("onboarding.error.education_level");
+        if (
+          (state.education_level === "university" || state.education_level === "postgraduate") &&
+          !state.institution_name
+        ) {
+          return t("onboarding.error.institution_name");
+        }
+        return null;
+      case "academic-info":
+        if (state.education_level === "university" || state.education_level === "postgraduate") {
+          if (!state.faculty) return t("onboarding.error.faculty");
+          if (!state.department) return t("onboarding.error.department");
+          if (!state.academic_year) return t("onboarding.error.academic_year");
+        }
+        return null;
+      case "interests":
+        if (state.academic_interests.length === 0) return t("onboarding.error.interests");
+        return null;
+      case "learning-goals":
+        if (state.learning_goals_list.length === 0) return t("onboarding.error.goals");
+        return null;
+      case "learning-preferences":
+        if (!state.preferred_teaching_language) return t("onboarding.error.language");
+        if (state.explanation_preferences.length === 0) return t("onboarding.error.explanation_prefs");
+        if (!state.teaching_interaction_pref) return t("onboarding.error.teaching_interaction");
+        return null;
+      case "study-habits":
+        if (!state.daily_study_time) return t("onboarding.error.daily_study_time");
+        if (!state.study_plan_preference) return t("onboarding.error.study_plan");
+        return null;
+      default:
+        return null;
+    }
+  };
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     let cancelled = false;
-    async function initOnboarding() {
-      setOnboardingLoading(true);
+    (async () => {
       try {
-        const data = await getOnboarding();
-        if (data) {
-          // Find the first incomplete step
-          const order: OnboardingStep[] = [
-            "welcome",
-            "language",
-            "interests",
-            "course",
-            "material",
-            "tutor",
-          ];
-          const stepKeys: Record<OnboardingStep, string> = {
-            welcome: "welcome_seen",
-            language: "language_selected",
-            interests: "interests_selected",
-            course: "first_course_created",
-            material: "first_material_uploaded",
-            tutor: "tutor_introduced",
-          };
-          for (const s of order) {
-            const key = stepKeys[s];
-            if (!cancelled && !(data as Record<string, boolean>)[key]) {
-              setCurrentStep(s);
-              break;
-            }
-          }
-          if (!cancelled && data.completed) {
-            router.push("/dashboard");
-          }
+        const res = await apiFetch("/api/student/onboarding/status");
+        if (!res.ok) {
+          if (!cancelled) setGlobalError("Could not load your profile. You can still continue.");
+          if (!cancelled) setInitialLoading(false);
+          return;
+        }
+        const data = await res.json();
+        if (cancelled) return;
+        if (data.onboarding_completed) {
+          setCompleted(true);
+        } else if (data.profile) {
+          const profile = data.profile as unknown as Partial<OnboardingState>;
+          setState({
+            education_level: profile.education_level ?? null,
+            country: profile.country ?? null,
+            institution_type: profile.institution_type ?? null,
+            institution_name: profile.institution_name ?? null,
+            faculty: profile.faculty ?? null,
+            department: profile.department ?? null,
+            academic_year: profile.academic_year ?? null,
+            subjects: Array.isArray(profile.subjects) ? profile.subjects : [],
+            academic_interests: Array.isArray(profile.academic_interests) ? profile.academic_interests : [],
+            learning_goals_list: Array.isArray(profile.learning_goals_list) ? profile.learning_goals_list : [],
+            learning_difficulties: Array.isArray(profile.learning_difficulties) ? profile.learning_difficulties : [],
+            preferred_teaching_language: profile.preferred_teaching_language ?? null,
+            explanation_preferences: Array.isArray(profile.explanation_preferences) ? profile.explanation_preferences : [],
+            teaching_interaction_pref: profile.teaching_interaction_pref ?? null,
+            daily_study_time: profile.daily_study_time ?? null,
+            study_plan_preference: profile.study_plan_preference ?? null,
+          });
+          const firstIncomplete = STEP_ORDER.findIndex((step) => !isStepComplete(step));
+          if (firstIncomplete >= 0) setCurrentStepIndex(firstIncomplete);
         }
       } catch {
-        // ignore
+        if (!cancelled) setGlobalError("We could not load your profile. You can still continue.");
       } finally {
-        if (!cancelled) setOnboardingLoading(false);
+        if (!cancelled) {
+          setInitialLoading(false);
+        }
       }
-    }
-    if (!isLoading) {
-      void initOnboarding();
-    }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [isLoading, getOnboarding, router]);
+  }, [apiFetch, isAuthenticated]);
 
-  async function completeStep(step: OnboardingStep) {
-    setOnboardingLoading(true);
-    try {
-      const keyMap: Record<OnboardingStep, string> = {
-        welcome: "welcome_seen",
-        language: "language_selected",
-        interests: "interests_selected",
-        course: "first_course_created",
-        material: "first_material_uploaded",
-        tutor: "tutor_introduced",
-      };
-      await completeOnboardingStep(keyMap[step]);
+  const currentStepComplete = isStepComplete(currentStep);
 
-      const order: OnboardingStep[] = [
-        "welcome",
-        "language",
-        "interests",
-        "course",
-        "material",
-        "tutor",
-      ];
-      const currentIndex = order.indexOf(currentStep);
-      if (currentIndex + 1 < order.length) {
-        setCurrentStep(order[currentIndex + 1]);
-      } else {
-        router.push("/dashboard");
-      }
-    } catch {
-      // error handled by UI
-    } finally {
-      setOnboardingLoading(false);
+  const saveCurrentStep = useCallback(async () => {
+    const error = validateCurrentStep();
+    if (error) {
+      setStepErrors((prev) => ({ ...prev, [currentStep]: error }));
+      return false;
     }
-  }
+    setStepErrors((prev) => {
+      const next = { ...prev };
+      delete next[currentStep];
+      return next;
+    });
+    setSaving(true);
+    setGlobalError("");
+    try {
+      const res = await apiFetch("/api/student/onboarding/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...state, step: currentStep }),
+      });
+      if (!res.ok) {
+        const detail = await res.json().catch(() => ({ detail: "Save failed" }));
+        throw new Error(typeof detail.detail === "string" ? detail.detail : t("onboarding.error.save"));
+      }
+      return true;
+    } catch (saveError) {
+      setGlobalError(saveError instanceof Error ? saveError.message : t("onboarding.error.save"));
+      return false;
+    } finally {
+      if (!isNaN(currentStepIndex)) setSaving(false);
+    }
+  }, [apiFetch, currentStep, currentStepIndex, state, validateCurrentStep, t]);
 
-  if (isLoading || onboardingLoading) {
+  const handleNext = async () => {
+    const ok = await saveCurrentStep();
+    if (!ok) return;
+    if (currentStepIndex + 1 >= STEP_ORDER.length) {
+      await completeOnboarding();
+    } else {
+      setCurrentStepIndex((i) => i + 1);
+    }
+  };
+
+  const completeOnboarding = async () => {
+    setSaving(true);
+    try {
+      const res = await apiFetch("/api/student/onboarding/complete", {
+        method: "POST",
+      });
+      if (!res.ok) throw new Error("Could not complete onboarding.");
+      setCompleted(true);
+    } catch (completeError) {
+      setGlobalError(
+        completeError instanceof Error ? completeError.message : "Could not complete onboarding."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSkip = async () => {
+    if (currentStepIndex + 1 >= STEP_ORDER.length) {
+      setCompleted(true);
+      return;
+    }
+    setCurrentStepIndex((i) => i + 1);
+  };
+
+  if (isLoading || initialLoading) {
     return (
       <Shell>
-        <div className="flex flex-col items-center justify-center h-64">
-          <p className="text-muted">Setting up your account…</p>
-        </div>
+        <PageContainer width="3xl">
+          <div className="mx-auto max-w-2xl space-y-5">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-64 w-full rounded-xl" />
+          </div>
+        </PageContainer>
       </Shell>
     );
   }
 
-  const stepConfigs: Record<OnboardingStep, () => React.ReactNode> = {
-    welcome: () => (
-      <WelcomeStep onNext={() => completeStep("welcome")} />
-    ),
-    language: () => (
-      <LanguageStep onNext={() => completeStep("language")} />
-    ),
-    interests: () => (
-      <InterestsStep onNext={() => completeStep("interests")} />
-    ),
-    course: () => (
-      <CourseStep onNext={() => completeStep("course")} />
-    ),
-    material: () => (
-      <MaterialStep onNext={() => completeStep("material")} />
-    ),
-    tutor: () => (
-      <TutorStep onNext={() => completeStep("tutor")} />
-    ),
-  };
+  if (!isAuthenticated) {
+    return (
+      <Shell>
+        <AuthRequired
+          title="Sign in to set up your academic profile"
+          description="Complete a short onboarding to personalize AQVERA for your studies."
+        />
+      </Shell>
+    );
+  }
+
+  if (completed) {
+    return (
+      <Shell>
+        <PageContainer width="3xl">
+          <div className="rounded-xl border border-border bg-white p-8 text-center sm:p-10">
+            <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-white/25 text-ink">
+              <CheckCircleIcon size={24} />
+            </div>
+            <h1 className="font-editorial text-3xl font-semibold text-ink">{t("onboarding.profile_complete")}</h1>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
+              Your preferences are saved and will personalize your learning experience. You can edit
+              them anytime from Settings.
+            </p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
+              <Button onClick={() => router.push("/dashboard")}>
+                Go to dashboard
+                <ArrowRightIcon size={16} />
+              </Button>
+              <LinkButton href="/courses" variant="secondary">
+                Open course library
+              </LinkButton>
+            </div>
+          </div>
+        </PageContainer>
+      </Shell>
+    );
+  }
 
   return (
     <Shell>
-      <div className="max-w-2xl mx-auto space-y-8 p-6">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-ink font-editorial text-2xl font-semibold tracking-tight">
-            AQVERA
-          </span>
+      <PageContainer width="3xl">
+        <div className="mx-auto max-w-2xl">
+          <div className="mb-6">
+            <div className="mb-2 flex items-center justify-between text-xs text-muted">
+              <span>{t("onboarding.step", { current: currentStepIndex + 1, total: STEP_ORDER.length })}</span>
+              <LinkButton href="/dashboard" variant="ghost" size="sm">
+                {t("onboarding.skip_for_now")}
+              </LinkButton>
+            </div>
+            <div
+              className="h-1.5 w-full overflow-hidden rounded-full bg-surface"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              aria-label="Onboarding progress"
+            >
+              <div
+                className="h-full rounded-full bg-orange transition-all duration-300 motion-reduce:transition-none"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+
+          {globalError ? (
+            <Alert tone="error">{globalError}</Alert>
+          ) : null}
+
+          <div className="rounded-xl border border-border bg-white p-6 sm:p-8">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink">
+              {t("onboarding.title")}
+            </p>
+            <h1 className="mt-2 font-editorial text-2xl font-semibold text-ink sm:text-3xl">
+              {STEP_TITLES[currentStep]}
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              {STEP_DESCRIPTIONS[currentStep]}
+            </p>
+
+            <div className="mt-8 space-y-6">
+              {currentStep === "education" && (
+                <EducationStep
+                  state={state}
+                  setState={setState}
+                  errors={stepErrors}
+                  currentStep={currentStep}
+                />
+              )}
+              {currentStep === "academic-info" && (
+                <AcademicInfoStep
+                  state={state}
+                  setState={setState}
+                  errors={stepErrors}
+                  currentStep={currentStep}
+                />
+              )}
+              {currentStep === "interests" && (
+                <InterestsStep
+                  state={state}
+                  setState={setState}
+                  errors={stepErrors}
+                  currentStep={currentStep}
+                />
+              )}
+              {currentStep === "learning-goals" && (
+                <LearningGoalsStep
+                  state={state}
+                  setState={setState}
+                  errors={stepErrors}
+                  currentStep={currentStep}
+                />
+              )}
+              {currentStep === "learning-preferences" && (
+                <LearningPreferencesStep
+                  state={state}
+                  setState={setState}
+                  errors={stepErrors}
+                  currentStep={currentStep}
+                />
+              )}
+              {currentStep === "study-habits" && (
+                <StudyHabitsStep
+                  state={state}
+                  setState={setState}
+                  errors={stepErrors}
+                  currentStep={currentStep}
+                />
+              )}
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-muted">
+            <span>
+              {currentStepIndex} of {STEP_ORDER.length} steps saved
+            </span>
+            <div className="flex items-center gap-2">
+              {currentStepIndex > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setCurrentStepIndex((i) => i - 1)}
+                  disabled={saving}
+                >
+                  <ChevronRightIcon size={14} className="rotate-180" />
+                  {t("onboarding.previous")}
+                </Button>
+              ) : null}
+              <Button
+                onClick={handleNext}
+                loading={saving}
+                disabled={!currentStepComplete}
+              >
+                {currentStepIndex + 1 >= STEP_ORDER.length ? t("onboarding.finish") : t("onboarding.continue")}
+                {!saving && currentStepIndex + 1 < STEP_ORDER.length ? <ArrowRightIcon size={16} /> : null}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleSkip}
+                disabled={saving}
+              >
+                {t("onboarding.skip_this_step")}
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center gap-2 text-sm text-muted">
+            <span>Not ready to finish?</span>
+            <LinkButton href="/settings" variant="ghost" size="sm">
+              Edit your profile anytime in Settings
+            </LinkButton>
+          </div>
         </div>
-
-        <div className="bg-white border border-border rounded-xl p-8">
-          <h2 className="text-2xl font-editorial font-semibold text-ink mb-2">
-            {STEP_TITLES[currentStep]}
-          </h2>
-          <p className="text-muted text-sm mb-6">
-            Step {["welcome", "language", "interests", "course", "material", "tutor"].indexOf(currentStep) + 1} of 6
-          </p>
-
-          {stepConfigs[currentStep]()}
-        </div>
-
-        <p className="text-center text-sm text-muted">
-          Already have an account?{" "}
-          <Link href="/login" className="text-sage-dark hover:text-ink font-medium">
-            Sign in
-          </Link>
-        </p>
-      </div>
+      </PageContainer>
     </Shell>
   );
 }
 
-function WelcomeStep({ onNext }: { onNext: () => void }) {
+function EducationStep({
+  state,
+  setState,
+  errors,
+  currentStep,
+}: {
+  state: OnboardingState;
+  setState: React.Dispatch<React.SetStateAction<OnboardingState>>;
+  errors: Record<string, string>;
+  currentStep: OnboardingStep;
+}) {
+  const { t } = useTranslation();
+  const eduLabels: Record<string, string> = {
+    school: t("onboarding.school"),
+    university: t("onboarding.university"),
+    postgraduate: t("onboarding.postgraduate"),
+    independent: t("onboarding.independent"),
+    other: t("onboarding.other"),
+  };
   return (
-    <div className="text-center">
-      <div className="w-16 h-16 rounded-full bg-sage/10 flex items-center justify-center mx-auto mb-6 text-sage-dark text-2xl">
-        🎓
-      </div>
-      <h3 className="text-xl font-semibold text-ink mb-3">Welcome to AQVERA</h3>
-      <p className="text-muted mb-6 max-w-sm mx-auto leading-relaxed">
-        AQVERA helps you turn your course materials into a structured learning
-        experience with AI tutoring, assessments, and progress tracking.
-      </p>
-      <button
-        onClick={onNext}
-        className="bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy transition-colors"
-      >
-        Get started
-      </button>
-    </div>
-  );
-}
-
-function LanguageStep({ onNext }: { onNext: () => void }) {
-  const [language, setLanguage] = useState("en");
-  const languages = [
-    { code: "en", label: "English" },
-    { code: "ar", label: "العربية (Arabic)" },
-    { code: "es", label: "Español" },
-    { code: "fr", label: "Français" },
-    { code: "de", label: "Deutsch" },
-  ];
-
-  return (
-    <div className="space-y-4">
-      <p className="text-muted">
-        Select your preferred language for the platform interface and learning
-        content.
-      </p>
-      <div className="space-y-3">
-        {languages.map((l) => (
-          <button
-            key={l.code}
-            onClick={() => setLanguage(l.code)}
-            className={`w-full text-left px-4 py-3 rounded-md border text-sm ${
-              language === l.code
-                ? "bg-sage/50 border-sage-dark text-ink font-medium"
-                : "border-border text-muted hover:bg-surface"
-            }`}
-          >
-            {l.label}
-          </button>
-        ))}
-      </div>
-      <button
-        onClick={onNext}
-        disabled={!language}
-        className="w-full bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy disabled:opacity-50 transition-colors"
-      >
-        Continue
-      </button>
-    </div>
-  );
-}
-
-function InterestsStep({ onNext }: { onNext: () => void }) {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const interests = [
-    "Mathematics",
-    "Programming & Computer Science",
-    "Physics",
-    "Chemistry",
-    "Biology & Life Sciences",
-    "History",
-    "Literature & Writing",
-    "Economics",
-    "Psychology",
-    "Languages",
-  ];
-
-  function toggle(interest: string) {
-    const next = new Set(selected);
-    if (next.has(interest)) next.delete(interest);
-    else next.add(interest);
-    setSelected(next);
-  }
-
-  return (
-    <div className="space-y-4">
-      <p className="text-muted">
-        Select the academic areas you&apos;re interested in. This helps AQVERA
-        recommend relevant courses and materials.
-      </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {interests.map((interest) => (
-          <button
-            key={interest}
-            onClick={() => toggle(interest)}
-            className={`px-4 py-3 rounded-md border text-sm ${
-              selected.has(interest)
-                ? "bg-sage/50 border-sage-dark text-ink font-medium"
-                : "border-border text-muted hover:bg-surface"
-            }`}
-          >
-            {interest}
-          </button>
-        ))}
-      </div>
-      <button
-        onClick={onNext}
-        disabled={selected.size === 0}
-        className="w-full bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy disabled:opacity-50 transition-colors"
-      >
-        Continue
-      </button>
-    </div>
-  );
-}
-
-function CourseStep({ onNext }: { onNext: () => void }) {
-  const [title, setTitle] = useState("");
-  const [domain, setDomain] = useState("mathematics");
-  const [error, setError] = useState("");
-
-  const domains = [
-    { id: "mathematics", label: "Mathematics & Statistics" },
-    { id: "computer_science", label: "Programming & Computer Science" },
-    { id: "physics", label: "Physics" },
-    { id: "chemistry", label: "Chemistry" },
-    { id: "biology", label: "Biology & Life Sciences" },
-    { id: "history", label: "History" },
-    { id: "literature", label: "Literature & Writing" },
-    { id: "economics", label: "Economics" },
-    { id: "psychology", label: "Psychology" },
-    { id: "languages", label: "Languages" },
-  ];
-
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault();
-    if (!title.trim()) {
-      setError("Please enter a course title");
-      return;
-    }
-    setError("");
-    try {
-      const res = await fetch("/api/courses", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, subject_domain: domain }),
-      });
-      if (!res.ok) throw new Error("Failed to create course");
-      await onNext();
-    } catch {
-      setError("Failed to create course. Please try again.");
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <p className="text-muted">
-        Create your first course to begin organizing your learning materials.
-      </p>
-      {error && (
-        <div className="bg-terracotta/10 border border-terracotta/20 text-terracotta rounded-md p-3 text-sm">
-          {error}
-        </div>
-      )}
-      <form onSubmit={handleCreate} className="space-y-3">
-        <div>
-          <label className="block text-sm font-medium mb-1 text-ink">Course title</label>
-          <input
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none text-ink"
-            placeholder="e.g. Introduction to Calculus"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium mb-1 text-ink">Subject domain</label>
-          <select
-            value={domain}
-            onChange={(e) => setDomain(e.target.value)}
-            className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none text-ink bg-white"
-          >
-            {domains.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.label}
-              </option>
+    <div className="space-y-5">
+      <Field id="onboarding-education-level" label={t("onboarding.field.education_level")} required error={errors[currentStep]}>
+        {(props) => (
+          <div {...props} className="space-y-2">
+            {EDUCATION_LEVELS.map((option) => (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition-colors ${
+                  state.education_level === option.value
+                    ? "border-orange bg-orange-light text-ink"
+                    : "border-border text-ink hover:bg-surface/60"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="education-level"
+                  value={option.value}
+                  checked={state.education_level === option.value}
+                  onChange={() => {
+                    setState((prev) => ({
+                      ...prev,
+                      education_level: option.value,
+                      institution_type: option.value === "university" || option.value === "postgraduate" ? "university" : null,
+                      institution_name: null,
+                      faculty: null,
+                      department: null,
+                      academic_year: null,
+                    }));
+                  }}
+                  className="h-4 w-4 accent-orange"
+                />
+                {eduLabels[option.value]}
+              </label>
             ))}
-          </select>
-        </div>
-        <button
-          type="submit"
-          className="w-full bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy transition-colors"
-        >
-          Create course
-        </button>
-      </form>
+          </div>
+        )}
+      </Field>
+
+      {(state.education_level === "university" || state.education_level === "postgraduate") && (
+        <>
+           <Field id="onboarding-country" label={t("onboarding.field.country")}>
+            {(props) => (
+              <input
+                {...props}
+                value={state.country || ""}
+                onChange={(event) => setState((prev) => ({ ...prev, country: event.target.value }))}
+                className={inputClasses}
+                placeholder={t("onboarding.placeholder.country")}
+              />
+            )}
+          </Field>
+          <Field id="onboarding-institution-name" label={t("onboarding.field.institution_name")}>
+            {(props) => (
+              <input
+                {...props}
+                value={state.institution_name || ""}
+                onChange={(event) => setState((prev) => ({ ...prev, institution_name: event.target.value }))}
+                className={inputClasses}
+                placeholder={t("onboarding.placeholder.institution")}
+              />
+            )}
+          </Field>
+      </>)}
+
+      {state.education_level === "school" && (
+        <Field id="onboarding-school-name" label="School / institution name (optional)">
+          {(props) => (
+            <input
+              {...props}
+              value={state.institution_name || ""}
+              onChange={(event) => setState((prev) => ({ ...prev, institution_name: event.target.value }))}
+              className={inputClasses}
+              placeholder={t("onboarding.placeholder.school")}
+            />
+          )}
+        </Field>
+      )}
     </div>
   );
 }
 
-function MaterialStep({ onNext }: { onNext: () => void }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState("");
+function AcademicInfoStep({
+  state,
+  setState,
+  errors,
+  currentStep,
+}: {
+  state: OnboardingState;
+  setState: React.Dispatch<React.SetStateAction<OnboardingState>>;
+  errors: Record<string, string>;
+  currentStep: OnboardingStep;
+}) {
+  const { t } = useTranslation();
+  const showUniversityFields =
+    state.education_level === "university" || state.education_level === "postgraduate";
 
-  async function handleUpload(e: React.FormEvent) {
-    e.preventDefault();
-    if (!file) return;
-    setError("");
-    setUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    try {
-      const res = await fetch("/api/materials/upload", {
-        method: "POST",
-        body: formData,
-      });
-      if (!res.ok) throw new Error("Upload failed");
-      await onNext();
-    } catch {
-      setError("Failed to upload material. Please try again.");
-    } finally {
-      setUploading(false);
-    }
+  return (
+    <div className="space-y-5">
+      {showUniversityFields ? (
+        <>
+          <Field id="onboarding-faculty" label={t("onboarding.field.faculty")} required error={errors[currentStep]}>
+            {(props) => (
+              <input
+                {...props}
+                value={state.faculty || ""}
+                onChange={(event) => setState((prev) => ({ ...prev, faculty: event.target.value }))}
+                className={inputClasses}
+                placeholder={t("onboarding.placeholder.faculty")}
+              />
+            )}
+          </Field>
+          <Field id="onboarding-department" label={t("onboarding.field.department")} required error={errors[currentStep]}>
+            {(props) => (
+              <input
+                {...props}
+                value={state.department || ""}
+                onChange={(event) => setState((prev) => ({ ...prev, department: event.target.value }))}
+                className={inputClasses}
+                placeholder={t("onboarding.placeholder.department")}
+              />
+            )}
+          </Field>
+          <Field id="onboarding-academic-year" label="Current academic year" required error={errors[currentStep]}>
+            {(props) => (
+              <select {...props} value={state.academic_year || ""} onChange={(event) => setState((prev) => ({ ...prev, academic_year: event.target.value }))} className={inputClasses}>
+                <option value="">Select your year</option>
+                <option value="foundation">Foundation year</option>
+                <option value="year_1">Year 1</option>
+                <option value="year_2">Year 2</option>
+                <option value="year_3">Year 3</option>
+                <option value="year_4">Year 4</option>
+                <option value="year_5">Year 5</option>
+                <option value="masters_year_1">Master&apos;s year 1</option>
+                <option value="masters_year_2">Master&apos;s year 2</option>
+                <option value="phd_year_1">PhD year 1</option>
+                <option value="phd_year_2">PhD year 2</option>
+                <option value="phd_year_3">PhD year 3</option>
+                <option value="phd_year_4">PhD year 4</option>
+                <option value="other">Other</option>
+              </select>
+            )}
+          </Field>
+          <Field id="onboarding-subjects" label="Current subjects or courses">
+            {(props) => (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-2">
+                  Separate subjects with commas.
+                </p>
+                <div {...props} className="space-y-2">
+                  <input
+                    id="onboarding-subjects-input"
+                    value={state.subjects.join(", ")}
+                    onChange={(event) => {
+                      const raw = event.target.value;
+                      setState((prev) => ({
+                        ...prev,
+                        subjects: raw
+                          .split(",")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      }));
+                    }}
+                    className={inputClasses}
+                    placeholder={t("onboarding.placeholder.subjects")}
+                  />
+                  {state.subjects.length > 0 && (
+                    <p className="mt-1 text-xs text-muted">
+                      {state.subjects.length} subject(s): {state.subjects.join(", ")}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </Field>
+        </>
+      ) : (
+        <div className="rounded-lg border border-border bg-surface/50 p-4">
+          <p className="text-sm text-muted">
+            Faculty, department, and academic year are shown for university and postgraduate students.
+            Since you selected &quot;{state.education_level}&quot;, these fields are not applicable.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InterestsStep({
+  state,
+  setState,
+  errors,
+  currentStep,
+}: {
+  state: OnboardingState;
+  setState: React.Dispatch<React.SetStateAction<OnboardingState>>;
+  errors: Record<string, string>;
+  currentStep: OnboardingStep;
+}) {
+  function toggle(interest: string) {
+    setState((prev) => ({
+      ...prev,
+      academic_interests: prev.academic_interests.includes(interest)
+        ? prev.academic_interests.filter((i) => i !== interest)
+        : [...prev.academic_interests, interest],
+    }));
   }
 
   return (
     <div className="space-y-4">
-      <p className="text-muted">
-        Upload your first learning material (PDF, DOCX, PPTX, or TXT). AQVERA
-        will process it so you can ask questions and generate study content.
+      <p className="text-sm leading-relaxed text-muted">
+        Select all academic fields that interest you. These help AQVERA recommend relevant
+        courses and topics.
       </p>
-      {error && (
-        <div className="bg-terracotta/10 border border-terracotta/20 text-terracotta rounded-md p-3 text-sm">
-          {error}
-        </div>
-      )}
-      <div>
-        <label className="block text-sm font-medium mb-2 text-ink">Choose file</label>
-        <input
-          type="file"
-          accept=".pdf,.docx,.pptx,.txt"
-          onChange={(e) => {
-            if (e.target.files?.[0]) setFile(e.target.files[0]);
-          }}
-          className="w-full border border-border rounded-md px-3 py-2 text-sm"
-        />
+      <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        {[
+          "programming",
+          "mathematics",
+          "physics",
+          "chemistry",
+          "biology",
+          "engineering",
+          "economics",
+          "history",
+          "literature",
+          "psychology",
+          "philosophy",
+          "arabic_language",
+          "english_language",
+          "medicine",
+          "geography",
+          "sociology",
+        ].map((interest) => {
+          const checked = state.academic_interests.includes(interest);
+          const label = interest
+            .split("_")
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(" ");
+          return (
+            <label
+              key={interest}
+              className={`flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm transition-colors ${
+                checked
+                  ? "border-orange bg-orange-light text-ink"
+                  : "border-transparent text-ink hover:bg-surface/70"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => toggle(interest)}
+                className="mt-0.5 h-4 w-4 accent-orange"
+              />
+              {label}
+            </label>
+          );
+        })}
       </div>
-      <button
-        onClick={handleUpload}
-        disabled={!file || uploading}
-        className="w-full bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy disabled:opacity-50 transition-colors"
-      >
-        {uploading ? "Processing…" : "Upload material"}
-      </button>
+      <p className="mt-2 text-xs text-muted">
+        {state.academic_interests.length} selected.
+        {errors[currentStep] ? ` ${errors[currentStep]}` : ""}
+      </p>
     </div>
   );
 }
 
-function TutorStep({ onNext }: { onNext: () => void }) {
+function LearningGoalsStep({
+  state,
+  setState,
+  errors,
+  currentStep,
+}: {
+  state: OnboardingState;
+  setState: React.Dispatch<React.SetStateAction<OnboardingState>>;
+  errors: Record<string, string>;
+  currentStep: OnboardingStep;
+}) {
+  function toggle(goal: string) {
+    setState((prev) => ({
+      ...prev,
+      learning_goals_list: prev.learning_goals_list.includes(goal)
+        ? prev.learning_goals_list.filter((g) => g !== goal)
+        : [...prev.learning_goals_list, goal],
+    }));
+  }
+
   return (
-    <div className="text-center">
-      <div className="w-16 h-16 rounded-full bg-sage/10 flex items-center justify-center mx-auto mb-6 text-sage-dark text-2xl">
-        💬
-      </div>
-      <h3 className="text-xl font-semibold text-ink mb-3">Meet your AI tutor</h3>
-      <p className="text-muted mb-6 max-w-sm mx-auto leading-relaxed">
-        Your AI tutor can answer questions about your course materials, explain
-        difficult concepts, and help you prepare for assessments. Ask anything
-        in your course workspace.
+    <div className="space-y-4">
+      <p className="text-sm leading-relaxed text-muted">
+        What are your main learning goals? Select all that apply.
       </p>
-      <button
-        onClick={onNext}
-        className="bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy transition-colors"
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {LEARNING_GOALS.map((goal) => {
+          const checked = state.learning_goals_list.includes(goal.value);
+          return (
+            <label
+              key={goal.value}
+              className={`flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm transition-colors ${
+                checked
+                  ? "border-orange bg-orange-light text-ink"
+                  : "border-transparent text-ink hover:bg-surface/70"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => toggle(goal.value)}
+                className="mt-0.5 h-4 w-4 accent-orange"
+              />
+              {goal.label}
+            </label>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        {state.learning_goals_list.length} selected.
+        {errors[currentStep] ? ` ${errors[currentStep]}` : ""}
+      </p>
+    </div>
+  );
+}
+
+function LearningPreferencesStep({
+  state,
+  setState,
+  errors,
+  currentStep,
+}: {
+  state: OnboardingState;
+  setState: React.Dispatch<React.SetStateAction<OnboardingState>>;
+  errors: Record<string, string>;
+  currentStep: OnboardingStep;
+}) {
+  const { t } = useTranslation();
+  const languageLabels: Record<string, string> = {
+    en: t("onboarding.language.english"),
+    ar: t("onboarding.language.arabic"),
+    mixed: t("onboarding.language.mixed"),
+    auto: t("onboarding.language.auto"),
+  };
+  const tiLabels: Record<string, string> = {
+    explain_first_test_me: t("onboarding.ti.explain_first_test_me"),
+    ask_questions_during: t("onboarding.ti.ask_questions_during"),
+    explain_check_after_topic: t("onboarding.ti.explain_check_after_topic"),
+    adapt_automatically: t("onboarding.ti.adapt_automatically"),
+  };
+  function toggleExplanation(pref: string) {
+    setState((prev) => ({
+      ...prev,
+      explanation_preferences: prev.explanation_preferences.includes(pref)
+        ? prev.explanation_preferences.filter((p) => p !== pref)
+        : [...prev.explanation_preferences, pref],
+    }));
+  }
+
+  const isRTL = state.preferred_teaching_language === "ar";
+
+  return (
+    <div className="space-y-6">
+      <Field
+        id="onboarding-preferred-language"
+        label={t("onboarding.field.language")}
+        required
+        error={errors[currentStep]}
       >
-        Finish setup
-      </button>
+        {(props) => (
+          <div {...props} className="space-y-2">
+            {LANGUAGE_CHOICES.map((option) => (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition-colors ${
+                  state.preferred_teaching_language === option.value
+                    ? "border-orange bg-orange-light text-ink"
+                    : "border-border text-ink hover:bg-surface/60"
+                }`}
+                dir={isRTL ? "rtl" : "ltr"}
+              >
+                <input
+                  type="radio"
+                  name="preferred-language"
+                  value={option.value}
+                  checked={state.preferred_teaching_language === option.value}
+                  onChange={() => setState((prev) => ({ ...prev, preferred_teaching_language: option.value }))}
+                  className="h-4 w-4 accent-orange"
+                />
+                {languageLabels[option.value]}
+              </label>
+            ))}
+          </div>
+        )}
+      </Field>
+
+      <Field id="onboarding-explanation-prefs" label="Preferred explanation styles">
+        {(_props) => (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-2">
+              Select all that apply.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {EXPLANATION_PREFERENCES.map((pref) => {
+                const checked = state.explanation_preferences.includes(pref.value);
+                return (
+                  <label
+                    key={pref.value}
+                    className={`flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm transition-colors ${
+                      checked
+                        ? "border-orange bg-orange-light text-ink"
+                        : "border-transparent text-ink hover:bg-surface/70"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleExplanation(pref.value)}
+                      className="mt-0.5 h-4 w-4 accent-orange"
+                    />
+                    {pref.label}
+                  </label>
+                );
+              })}
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              {state.explanation_preferences.length} selected.
+            </p>
+          </div>
+        )}
+      </Field>
+
+      <Field id="onboarding-teaching-interaction" label={t("onboarding.field.teaching_interaction")} required error={errors[currentStep]}>
+        {(props) => (
+          <div {...props} className="space-y-2">
+            {TEACHING_INTERACTION_CHOICES.map((item) => (
+              <label
+                key={item.value}
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition-colors ${
+                  state.teaching_interaction_pref === item.value
+                    ? "border-orange bg-orange-light text-ink"
+                    : "border-border text-ink hover:bg-surface/60"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="teaching-interaction"
+                  value={item.value}
+                  checked={state.teaching_interaction_pref === item.value}
+                  onChange={() => setState((prev) => ({ ...prev, teaching_interaction_pref: item.value }))}
+                  className="h-4 w-4 accent-orange"
+                />
+                {tiLabels[item.value]}
+              </label>
+            ))}
+          </div>
+        )}
+      </Field>
+    </div>
+  );
+}
+
+function StudyHabitsStep({
+  state,
+  setState,
+  errors,
+  currentStep,
+}: {
+  state: OnboardingState;
+  setState: React.Dispatch<React.SetStateAction<OnboardingState>>;
+  errors: Record<string, string>;
+  currentStep: OnboardingStep;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-5">
+      <Field id="onboarding-daily-study-time" label={t("onboarding.field.daily_study_time")} required error={errors[currentStep]}>
+        {(props) => (
+          <div {...props} className="space-y-2">
+            {DAILY_STUDY_TIME_CHOICES.map((choice) => (
+              <label
+                key={choice.value}
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition-colors ${
+                  state.daily_study_time === choice.value
+                    ? "border-orange bg-orange-light text-ink"
+                    : "border-border text-ink hover:bg-surface/60"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="daily-study-time"
+                  value={choice.value}
+                  checked={state.daily_study_time === choice.value}
+                  onChange={() => setState((prev) => ({ ...prev, daily_study_time: choice.value }))}
+                  className="h-4 w-4 accent-orange"
+                />
+                {choice.label}
+              </label>
+            ))}
+          </div>
+        )}
+      </Field>
+
+      <Field id="onboarding-study-plan-preference" label={t("onboarding.field.study_plan")} required error={errors[currentStep]}>
+        {(props) => (
+          <div {...props} className="space-y-2">
+            {STUDY_PLAN_PREFERENCES.map((choice) => (
+              <label
+                key={choice.value}
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition-colors ${
+                  state.study_plan_preference === choice.value
+                    ? "border-orange bg-orange-light text-ink"
+                    : "border-border text-ink hover:bg-surface/60"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="study-plan-preference"
+                  value={choice.value}
+                  checked={state.study_plan_preference === choice.value}
+                  onChange={() => setState((prev) => ({ ...prev, study_plan_preference: choice.value }))}
+                  className="h-4 w-4 accent-orange"
+                />
+                {choice.label}
+              </label>
+            ))}
+          </div>
+        )}
+      </Field>
     </div>
   );
 }

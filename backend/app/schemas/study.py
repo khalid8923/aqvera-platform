@@ -263,6 +263,20 @@ class AssessmentQuestionRead(AssessmentQuestionBase):
         from_attributes = True
 
 
+class StudentAssessmentQuestionRead(BaseModel):
+    """Student-facing question: correct answer and option correctness are hidden."""
+
+    id: int
+    question_type: str
+    stem: str
+    options: Optional[str] = None  # JSON, with is_correct stripped
+    points: Optional[float] = 1.0
+    order_index: Optional[int] = 0
+
+    class Config:
+        from_attributes = True
+
+
 # --- Assessment Attempts ---
 
 class AssessmentAttemptBase(BaseModel):
@@ -318,6 +332,7 @@ class TopicMasteryRead(BaseModel):
     estimated_mastery: float
     confidence: float
     evidence_count: int
+    mastery_state: str
     last_interaction_at: Optional[datetime] = None
 
     class Config:

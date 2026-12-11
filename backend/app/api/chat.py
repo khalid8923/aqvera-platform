@@ -7,14 +7,17 @@ from app.models.message import Message
 from app.models.course import Course, User
 from app.schemas.chat import (
     ConversationCreate,
+    ConversationUpdate,
     ConversationRead,
     ConversationWithMessages,
     MessageRead,
     MessageCreate,
+    MessageUpdate,
     AIStatus,
 )
 from app.services import chat as chat_service
 from app.core.config import settings
+from app.api.tutor import ai_configured, primary_provider
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -23,18 +26,23 @@ router = APIRouter(prefix="/conversations", tags=["conversations"])
 def ai_status():
     """Return whether a real AI provider is configured.
 
-    AQVERA does not depend on a single commercial AI API. No provider has been
-    selected yet (see docs/architecture/AI_ARCHITECTURE.md — Initial Provider
-    Selection is OPEN), so assistant generation is unavailable until a provider
-    is configured. This endpoint never fabricates AI responses.
+    AQVERA does not depend on a single commercial AI API. When no provider key
+    is configured, assistant generation is unavailable and the frontend must
+    not present MockProvider responses as real AI. This endpoint never
+    fabricates AI responses.
     """
+    configured = ai_configured()
     return AIStatus(
-        configured=False,
-        provider=None,
+        configured=configured,
+        provider=primary_provider() if configured else None,
         message=(
-            "No AI provider is configured. Select and configure a provider "
-            "(OpenAI, Anthropic, Ollama, Azure OpenAI, or custom) before "
-            "assistant responses can be generated."
+            "AI provider is configured. Assistant responses are available."
+            if configured
+            else (
+                "No AI provider is configured. Select and configure a provider "
+                "(OpenAI-compatible, Anthropic, etc.) before assistant "
+                "responses can be generated."
+            )
         ),
     )
 
@@ -97,8 +105,17 @@ def send_message(
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
+    if message_in.role != "user":
+        raise HTTPException(status_code=422, detail="Only user messages can be created here")
+    if not message_in.content.strip() and not message_in.attachments:
+        raise HTTPException(status_code=422, detail="Message content or an attachment is required")
+
     user_message = chat_service.create_message(
-        db, conversation_id, message_in.role, message_in.content
+        db,
+        conversation_id,
+        "user",
+        message_in.content,
+        attachments=message_in.attachments,
     )
     return user_message
 
@@ -117,17 +134,56 @@ def list_messages(
     return chat_service.get_messages(db, conversation_id, skip=skip, limit=limit)
 
 
+@router.patch("/{conversation_id}/messages/{message_id}", response_model=MessageRead)
+def edit_message(
+    conversation_id: int,
+    message_id: int,
+    message_in: MessageUpdate,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    updated = chat_service.update_message(
+        db, conversation_id, message_id, current_user.id, message_in.content
+    )
+    if not updated:
+        raise HTTPException(status_code=404, detail="Message not found")
+    return updated
+
+
+@router.delete(
+    "/{conversation_id}/messages/{message_id}/following",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_following_messages(
+    conversation_id: int,
+    message_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    success = chat_service.delete_messages_after(
+        db, conversation_id, message_id, current_user.id
+    )
+    if not success:
+        raise HTTPException(status_code=404, detail="Message not found")
+    return None
+
+
 @router.patch("/{conversation_id}", response_model=ConversationRead)
 def update_conversation(
     conversation_id: int,
-    title: str,
+    conv_in: Optional[ConversationUpdate] = None,
+    title: Optional[str] = Query(None),
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
     conversation = chat_service.get_conversation(db, conversation_id, current_user.id)
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
-    return chat_service.update_conversation_title(db, conversation, title)
+    new_title = (conv_in.title if conv_in else title) or ""
+    new_title = new_title.strip()
+    if not new_title:
+        raise HTTPException(status_code=422, detail="Conversation title is required")
+    return chat_service.update_conversation_title(db, conversation, new_title)
 
 
 @router.delete("/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)

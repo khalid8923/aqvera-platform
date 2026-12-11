@@ -1,83 +1,199 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Shell } from "@/components/Shell";
-import { AQVERAHorizontalLogo } from "@/components/AQVERALogo";
-import { useRouter } from "next/navigation";
+import { PageContainer, PageHeader } from "@/components/PageHeader";
+import { AuthRequired } from "@/components/AuthRequired";
+import { Button } from "@/components/Button";
+import { Badge } from "@/components/Badge";
+import { Alert } from "@/components/Alert";
+import { EmptyState } from "@/components/EmptyState";
+import { ListSkeleton } from "@/components/Skeleton";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { CourseFormDialog } from "@/components/CourseFormDialog";
+import { Field, inputClasses } from "@/components/Field";
 import { useAuth } from "@/components/AuthContext";
-
-interface Course {
-  id: number;
-  title: string;
-  university: string | null;
-  department: string | null;
-  course_code: string | null;
-  semester: string | null;
-  description: string | null;
-  primary_language: string;
-  subject_domain: string | null;
-  is_archived: boolean;
-  owner_id: number;
-  created_at: string;
-  updated_at: string;
-}
+import { ACADEMIC_SECTIONS, getSectionByDomain } from "@/lib/sections";
+import { formatDate } from "@/lib/format";
+import type { Course } from "@/lib/types";
+import {
+  ArrowRightIcon,
+  BookIcon,
+  EditIcon,
+  LockIcon,
+  PlusIcon,
+  SearchIcon,
+  TrashIcon,
+} from "@/components/Icons";
 
 export default function CoursesPage() {
+  return (
+    <Suspense
+      fallback={
+        <Shell>
+          <PageContainer>
+            <div className="mb-8 h-28 animate-pulse rounded bg-surface motion-reduce:animate-none" />
+            <ListSkeleton count={5} />
+          </PageContainer>
+        </Shell>
+      }
+    >
+      <CoursesContent />
+    </Suspense>
+  );
+}
+
+function CoursesContent() {
+  const searchParams = useSearchParams();
+  const { apiFetch, isAuthenticated, isLoading } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
-  const { apiFetch, isAuthenticated, isLoading } = useAuth();
+  const [search, setSearch] = useState(searchParams.get("q") ?? "");
+  const [domain, setDomain] = useState(searchParams.get("domain") ?? "all");
+  const [formOpen, setFormOpen] = useState(searchParams.get("create") === "1");
+  const [editing, setEditing] = useState<Course | null>(null);
+  const [deleting, setDeleting] = useState<Course | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [publishing, setPublishing] = useState<number | null>(null);
 
-  const router = useRouter();
-
-  async function fetchCourses() {
+  const loadCourses = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await apiFetch(
-        `/api/courses?include_archived=${showArchived}`
-      );
-      if (!res.ok) throw new Error("Failed to load courses");
-      setCourses(await res.json());
       setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Unknown error");
+      const res = await apiFetch("/api/courses?include_archived=true&limit=500");
+      if (!res.ok) throw new Error("We could not load your course library.");
+      setCourses((await res.json()) as Course[]);
+    } catch (loadError) {
+      setError(
+        loadError instanceof Error ? loadError.message : "We could not load your course library."
+      );
     } finally {
       setLoading(false);
     }
-  }
+  }, [apiFetch]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
     let cancelled = false;
-    async function load() {
+    void (async () => {
       try {
         setLoading(true);
-        const res = await apiFetch(
-          `/api/courses?include_archived=${showArchived}`
-        );
-        if (!res.ok) throw new Error("Failed to load courses");
-        if (!cancelled) setCourses(await res.json());
-        if (!cancelled) setError(null);
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Unknown error");
+        setError(null);
+        const res = await apiFetch("/api/courses?include_archived=true&limit=500");
+        if (!res.ok) throw new Error("We could not load your course library.");
+        const data = (await res.json()) as Course[];
+        if (!cancelled) setCourses(data);
+      } catch (loadError) {
+        if (!cancelled) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "We could not load your course library."
+          );
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
-    }
-    load();
+    })();
+
     return () => {
       cancelled = true;
     };
-  }, [apiFetch, showArchived, isAuthenticated]);
+  }, [apiFetch, isAuthenticated]);
+
+  const filteredCourses = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return courses
+      .filter((course) => (showArchived ? true : !course.is_archived))
+      .filter((course) => (domain === "all" ? true : course.subject_domain === domain))
+      .filter((course) => {
+        if (!query) return true;
+        return [course.title, course.course_code, course.description, course.semester]
+          .filter(Boolean)
+          .some((value) => value!.toLowerCase().includes(query));
+      })
+      .sort((a, b) => {
+        if (a.is_archived !== b.is_archived) return a.is_archived ? 1 : -1;
+        return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+      });
+  }, [courses, domain, search, showArchived]);
+
+  const totalActive = courses.filter((course) => !course.is_archived).length;
+  const hasCourses = courses.length > 0;
+  const filtersActive = search.trim().length > 0 || domain !== "all" || showArchived;
+
+  async function handleArchive(course: Course) {
+    setBusyId(course.id);
+    setActionError("");
+    try {
+      const res = await apiFetch(`/api/courses/${course.id}/archive`, { method: "PATCH" });
+      if (!res.ok) throw new Error("We could not archive this course.");
+      await loadCourses();
+    } catch (archiveError) {
+      setActionError(
+        archiveError instanceof Error ? archiveError.message : "We could not archive this course."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDelete() {
+    if (!deleting) return;
+    setDeleteLoading(true);
+    setActionError("");
+    try {
+      const res = await apiFetch(`/api/courses/${deleting.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("We could not delete this course.");
+      setCourses((current) => current.filter((course) => course.id !== deleting.id));
+      setDeleting(null);
+    } catch (deleteError) {
+      setActionError(
+        deleteError instanceof Error ? deleteError.message : "We could not delete this course."
+      );
+    } finally {
+      setDeleteLoading(false);
+    }
+  }
+
+  async function handlePublish(course: Course) {
+    setPublishing(course.id);
+    setActionError("");
+    try {
+      const res = await apiFetch(
+        `/api/courses/${course.id}/${course.is_published ? "unpublish" : "publish"}`,
+        { method: "POST" }
+      );
+      if (!res.ok) throw new Error("We could not update the course visibility.");
+      await loadCourses();
+    } catch (publishError) {
+      setActionError(
+        publishError instanceof Error ? publishError.message : "We could not update the course visibility."
+      );
+    } finally {
+      setPublishing(null);
+    }
+  }
+
+  function resetFilters() {
+    setSearch("");
+    setDomain("all");
+    setShowArchived(false);
+  }
 
   if (isLoading) {
     return (
       <Shell>
-        <div className="flex flex-col items-center justify-center h-64">
-          <p className="text-muted">Loading your account…</p>
-        </div>
+        <PageContainer>
+          <div className="mb-8 h-28 animate-pulse rounded bg-surface motion-reduce:animate-none" />
+          <ListSkeleton count={5} />
+        </PageContainer>
       </Shell>
     );
   }
@@ -85,465 +201,297 @@ export default function CoursesPage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <div className="max-w-md mx-auto text-center py-20 bg-paper text-ink p-6">
-          <h2 className="text-xl font-semibold mb-3">Sign in required</h2>
-          <p className="text-muted mb-6">
-            Please sign in to access your course library.
-          </p>
-          <Link href="/login" className="text-sage-dark hover:text-ink font-medium">
-            Sign in
-          </Link>
-        </div>
+        <AuthRequired description="Sign in to open your course library and manage your academic courses." />
       </Shell>
     );
   }
-
-  async function handleCreate(formData: FormData) {
-    const res = await apiFetch("/api/courses", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: formData.get("title"),
-        university: formData.get("university") || undefined,
-        department: formData.get("department") || undefined,
-        course_code: formData.get("course_code") || undefined,
-        semester: formData.get("semester") || undefined,
-        description: formData.get("description") || undefined,
-        primary_language: formData.get("primary_language") || "en",
-        subject_domain: formData.get("subject_domain") || undefined,
-      }),
-    });
-    if (!res.ok) {
-      setError("Failed to create course");
-      return;
-    }
-    const newCourse = await res.json();
-    setCourses([newCourse, ...courses]);
-    setError(null);
-    const modal = document.getElementById("create-course-modal");
-    if (modal) modal.classList.add("hidden");
-  }
-
-  async function handleUpdate(id: number, formData: FormData) {
-    const updates: Record<string, unknown> = {};
-    const fields = ["title", "university", "department", "course_code", "semester", "description", "primary_language", "subject_domain"];
-    fields.forEach((f) => {
-      const val = formData.get(f);
-      if (val !== null && val !== "") updates[f] = val;
-    });
-    const isArchived = formData.get("is_archived");
-    if (isArchived !== null) updates["is_archived"] = isArchived === "on";
-
-    const res = await apiFetch(`/api/courses/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updates),
-    });
-    if (!res.ok) {
-      setError("Failed to update course");
-      return;
-    }
-    setError(null);
-    const modal = document.getElementById(`edit-course-modal-${id}`);
-    if (modal) modal.classList.add("hidden");
-    fetchCourses();
-  }
-
-  async function handleArchive(id: number) {
-    const res = await apiFetch(`/api/courses/${id}/archive`, {
-      method: "PATCH",
-    });
-    if (!res.ok) {
-      setError("Failed to archive course");
-      return;
-    }
-    setError(null);
-    fetchCourses();
-  }
-
-  async function handleDelete(id: number) {
-    if (!confirm("Are you sure you want to delete this course?")) return;
-    const res = await apiFetch(`/api/courses/${id}`, {
-      method: "DELETE",
-    });
-    if (!res.ok) {
-      setError("Failed to delete course");
-      return;
-    }
-    setError(null);
-    fetchCourses();
-  }
-
-  if (loading) {
-    return (
-      <Shell>
-        <div className="flex flex-col items-center justify-center h-64">
-          <p className="text-muted">Loading courses…</p>
-        </div>
-      </Shell>
-    );
-  }
-
-  const visibleCourses = showArchived ? courses : courses.filter((c) => !c.is_archived);
 
   return (
     <Shell>
-      <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <AQVERAHorizontalLogo size={20} variant="light" className="hidden lg:block" />
-              <span className="text-ink font-editorial text-2xl font-semibold tracking-tight">
-                Course Library
-              </span>
-            </div>
-            <p className="text-muted">Manage your academic courses.</p>
-          </div>
-          <button
-            onClick={() => {
-              const modal = document.getElementById("create-course-modal");
-              if (modal) modal.classList.remove("hidden");
-            }}
-            className="bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy transition-colors flex items-center gap-2"
-          >
-            <span>+</span> Create course
-          </button>
-        </div>
+      <PageContainer>
+        <PageHeader
+          eyebrow="Workspace"
+          title="Course Library"
+          description="Every course you own, with its materials, lessons, and study activity in one place."
+          meta={
+            !loading ? (
+              <p className="text-sm text-muted">
+                {totalActive} active {totalActive === 1 ? "course" : "courses"}
+                {courses.length - totalActive > 0
+                  ? ` · ${courses.length - totalActive} archived`
+                  : ""}
+              </p>
+            ) : null
+          }
+          actions={
+            <Button onClick={() => setFormOpen(true)}>
+              <PlusIcon size={17} />
+              Create course
+            </Button>
+          }
+        />
 
-        {error && (
-          <div className="bg-terracotta/10 border border-terracotta/20 text-terracotta rounded-md p-4 mb-6">
-            {error}
-          </div>
-        )}
-
-        <div className="flex items-center gap-4 mb-6">
-          <button
-            onClick={() => setShowArchived(!showArchived)}
-            className={`px-3 py-1.5 rounded border rounded-md text-sm ${
-              showArchived ? "bg-surface text-ink border-border" : "bg-white text-muted border-border hover:bg-surface"
-            }`}
-          >
-            {showArchived ? "Hide archived" : "Show archived"}
-          </button>
-        </div>
-
-        {visibleCourses.length === 0 && (
-          <div className="bg-white border border-border rounded-xl p-16 text-center">
-            <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center mx-auto mb-6">
-              <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-                <path
-                  d="M16 2 L4 14 L16 26 L28 14 L16 2 Z"
-                  fill="#101D2B"
-                  stroke="#315C50"
-                  strokeWidth="1.5"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-            <h2 className="text-xl font-semibold mb-3">
-              {showArchived ? "No archived courses" : "No courses yet"}
-            </h2>
-            <p className="text-muted max-w-xs mx-auto mb-6">
-              {showArchived
-                ? "You have no archived courses."
-                : "Create your first course to get started."}
-            </p>
-            {!showArchived && (
+        {error ? (
+          <Alert tone="error" title="Course library unavailable" className="mb-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <span>{error}</span>
               <button
-                onClick={() => {
-                  const modal = document.getElementById("create-course-modal");
-                  if (modal) modal.classList.remove("hidden");
-                }}
-                className="bg-ink text-white px-6 py-3 rounded-md text-sm font-medium hover:bg-navy transition-colors"
+                type="button"
+                onClick={() => void loadCourses()}
+                className="font-semibold underline underline-offset-4 hover:text-ink"
               >
-                Create your first course
+                Try again
               </button>
-            )}
-          </div>
-        )}
+            </div>
+          </Alert>
+        ) : null}
 
-        {visibleCourses.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse bg-white">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="px-4 py-3 text-xs font-medium text-muted">Title</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted">Code</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted">Domain</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted">Semester</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted">Status</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {visibleCourses.map((course) => (
-                  <tr key={course.id} className="hover:bg-surface/50 transition-colors">
-                    <td className="px-4 py-4">
-                      <div className="font-semibold text-ink">{course.title}</div>
-                      {course.description && (
-                        <div className="text-xs text-muted mt-1">
-                          {course.description}
+        {actionError ? (
+          <Alert tone="error" className="mb-6">
+            {actionError}
+          </Alert>
+        ) : null}
+
+        <div className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-white p-4 lg:flex-row lg:items-end">
+          <Field id="course-search" label="Search courses" className="flex-1">
+            {(props) => (
+              <div className="relative">
+                <SearchIcon
+                  size={17}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                />
+                <input
+                  {...props}
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  className={`${inputClasses} pl-9`}
+                  placeholder="Search by title, code, or description"
+                />
+              </div>
+            )}
+          </Field>
+
+          <div className="flex flex-wrap items-start gap-1 sm:flex-row sm:items-center sm:justify-between lg:flex-1 lg:min-w-0">
+            <span className="text-sm font-semibold text-ink">Academic section</span>
+            <div className="flex flex-wrap gap-1.5 mt-1.5 sm:mt-0" role="tablist" aria-label="Filter by academic section">
+              <Button
+                variant={domain === "all" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => setDomain("all")}
+                role="tab"
+                aria-selected={domain === "all"}
+              >
+                All sections
+              </Button>
+              {ACADEMIC_SECTIONS.map((section) => (
+                <Button
+                  key={section.domain}
+                  variant={domain === section.domain ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => setDomain(section.domain)}
+                  role="tab"
+                  aria-selected={domain === section.domain}
+                >
+                  {section.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 mt-3 sm:mt-0 lg:flex-1 lg:min-w-0">
+            <Button
+              type="button"
+              variant={showArchived ? "primary" : "secondary"}
+              aria-pressed={showArchived}
+              size="sm"
+              onClick={() => setShowArchived((value) => !value)}
+            >
+              {showArchived ? "Hide archived" : "Show archived"}
+            </Button>
+          </div>
+        </div>
+
+        {loading ? (
+          <ListSkeleton count={5} />
+        ) : !hasCourses ? (
+          <EmptyState
+            icon={<BookIcon size={22} />}
+            title="No courses yet"
+            description="Create your first course to organize materials, follow lessons, and track study activity."
+            action={
+              <Button onClick={() => setFormOpen(true)}>
+                <PlusIcon size={17} />
+                Create your first course
+              </Button>
+            }
+          />
+        ) : filteredCourses.length === 0 ? (
+          <EmptyState
+            icon={<SearchIcon size={22} />}
+            title="No courses match your filters"
+            description={
+              showArchived
+                ? "Try a different search term or academic section."
+                : "Try a different search term, section, or include archived courses."
+            }
+            action={
+              <Button variant="secondary" onClick={resetFilters}>
+                Clear filters
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-muted" aria-live="polite">
+              Showing {filteredCourses.length} of {courses.length}{" "}
+              {courses.length === 1 ? "course" : "courses"}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+              {filteredCourses.map((course) => {
+                const section = getSectionByDomain(course.subject_domain ?? "");
+                return (
+                  <article
+                    key={course.id}
+                    className="rounded-xl border border-border bg-white p-5 hover:border-baby-blue/50 hover:shadow-sm transition-all duration-200"
+                  >
+                    <div className="flex flex-col gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-start gap-2">
+                          <h2 className="font-editorial text-lg font-semibold text-ink min-w-0 flex-1">
+                            <Link
+                              href={`/courses/${course.id}`}
+                              className="underline-offset-4 hover:text-ink hover:underline truncate block"
+                            >
+                              {course.title}
+                            </Link>
+                          </h2>
+                          {course.is_archived ? <Badge tone="warm">Archived</Badge> : null}
                         </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-muted">
-                      {course.course_code || "—"}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-muted">
-                      {course.subject_domain || "—"}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-muted">
-                      {course.semester || "—"}
-                    </td>
-                    <td className="px-4 py-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium ${
-                          course.is_archived
-                            ? "bg-terracotta/10 text-terracotta border border-terracotta/20"
-                            : "bg-sage/10 text-sage-dark border border-sage/20"
-                        }`}
-                      >
-                        {course.is_archived ? "Archived" : "Active"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => router.push(`/courses/${course.id}`)}
-                          className="px-3 py-1.5 rounded border border-border text-sm hover:bg-surface"
+                        <p className="mt-1 text-xs text-muted">
+                          {[
+                            course.course_code,
+                            section?.label ?? course.subject_domain,
+                            course.semester,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ") || "No course details yet"}
+                        </p>
+                        {course.description ? (
+                          <p className="mt-2 line-clamp-2 text-sm text-muted">{course.description}</p>
+                        ) : null}
+                        <p className="mt-2 text-xs text-muted">
+                          Updated {formatDate(course.updated_at)}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-border">
+                        <Link
+                          href={`/courses/${course.id}`}
+                          className="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium text-ink transition-colors hover:bg-surface"
                         >
                           Open
-                        </button>
-                        <button
-                          onClick={() => {
-                            const modal = document.getElementById(`edit-course-modal-${course.id}`);
-                            if (modal) modal.classList.remove("hidden");
-                          }}
-                          className="px-3 py-1.5 rounded border border-border text-sm hover:bg-surface"
+                          <ArrowRightIcon size={14} />
+                        </Link>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setEditing(course)}
+                          aria-label={`Edit ${course.title}`}
                         >
-                          Edit
-                        </button>
-                        {!course.is_archived && (
-                          <button
-                            onClick={() => handleArchive(course.id)}
-                            className="px-3 py-1.5 rounded border border-border text-sm hover:bg-surface"
-                          >
-                            Archive
-                          </button>
-                        )}
-                        <button
-                          onClick={() => handleDelete(course.id)}
-                          className="px-3 py-1.5 rounded border border-border text-sm hover:bg-surface text-terracotta"
+                          <EditIcon size={15} />
+                          <span className="hidden sm:inline">Edit</span>
+                        </Button>
+                        {!course.is_archived ? (
+                          <>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => void handlePublish(course)}
+                              loading={publishing === course.id}
+                            >
+                              {course.is_published ? (
+                                <>
+                                  <LockIcon size={15} />
+                                  <span className="hidden sm:inline">Unpublish</span>
+                                </>
+                              ) : (
+                                <>
+                                  <LockIcon size={15} fill="white" />
+                                  <span className="hidden sm:inline">Publish</span>
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => void handleArchive(course)}
+                              loading={busyId === course.id}
+                            >
+                              <span className="hidden sm:inline">Archive</span>
+                            </Button>
+                          </>
+                        ) : null}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDeleting(course)}
+                          aria-label={`Delete ${course.title}`}
                         >
-                          Delete
-                        </button>
+                          <TrashIcon size={15} />
+                          <span className="hidden sm:inline">Delete</span>
+                        </Button>
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </>
         )}
 
-        {/* Create course modal */}
-        <div
-          id="create-course-modal"
-          className="fixed inset-0 z-50 hidden"
-          aria-modal="true"
-          role="dialog"
-        >
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => document.getElementById("create-course-modal")?.classList.add("hidden")} />
-          <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-xl p-8 w-full max-w-md shadow-xl border border-border">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="font-editorial text-xl font-semibold">Create course</h2>
-              <button
-                onClick={() => document.getElementById("create-course-modal")?.classList.add("hidden")}
-                className="p-2 text-muted hover:text-ink"
-              >
-                ✕
-              </button>
-            </div>
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              handleCreate(new FormData(e.target as HTMLFormElement));
-            }}>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1">Course title *</label>
-                  <input
-                    name="title"
-                    required
-                    className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                  />
-                </div>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">University</label>
-                    <input name="university" className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Department</label>
-                    <input name="department" className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none" />
-                  </div>
-                </div>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Course code</label>
-                    <input name="course_code" className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none" placeholder="e.g. MATH101" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Semester</label>
-                    <input name="semester" className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none" placeholder="e.g. Fall 2026" />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Subject domain</label>
-                  <input
-                    name="subject_domain"
-                    className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                    placeholder="e.g. Mathematics"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Description</label>
-                  <textarea
-                    name="description"
-                    rows={3}
-                    className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                  />
-                </div>
-                <div className="flex justify-end gap-3 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => document.getElementById("create-course-modal")?.classList.add("hidden")}
-                    className="px-4 py-2 text-muted border border-border rounded-md hover:bg-surface"
-                  >
-                    Cancel
-                  </button>
-                  <button type="submit" className="bg-ink text-white px-6 py-2 rounded-md hover:bg-navy transition-colors">
-                    Create course
-                  </button>
-                </div>
-              </div>
-            </form>
+        {filtersActive && filteredCourses.length > 0 ? (
+          <div className="mt-4">
+            <Button variant="link" size="sm" onClick={resetFilters}>
+              Clear filters
+            </Button>
           </div>
-        </div>
+        ) : null}
+      </PageContainer>
 
-        {/* Edit course modals */}
-        {visibleCourses.map((course) => (
-          <div
-            key={course.id}
-            id={`edit-course-modal-${course.id}`}
-            className="fixed inset-0 z-50 hidden"
-            aria-modal="true"
-            role="dialog"
-          >
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => document.getElementById(`edit-course-modal-${course.id}`)?.classList.add("hidden")} />
-            <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-xl p-8 w-full max-w-md shadow-xl border border-border">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="font-editorial text-xl font-semibold">Edit course</h2>
-                <button
-                  onClick={() => document.getElementById(`edit-course-modal-${course.id}`)?.classList.add("hidden")}
-                  className="p-2 text-muted hover:text-ink"
-                >
-                  ✕
-                </button>
-              </div>
-              <form onSubmit={(e) => {
-                e.preventDefault();
-                handleUpdate(course.id, new FormData(e.target as HTMLFormElement));
-              }}>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Course title *</label>
-                    <input
-                      name="title"
-                      defaultValue={course.title}
-                      required
-                      className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                    />
-                  </div>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium mb-1">University</label>
-                      <input
-                        name="university"
-                        defaultValue={course.university || ""}
-                        className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Department</label>
-                      <input
-                        name="department"
-                        defaultValue={course.department || ""}
-                        className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Course code</label>
-                      <input
-                        name="course_code"
-                        defaultValue={course.course_code || ""}
-                        className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Semester</label>
-                      <input
-                        name="semester"
-                        defaultValue={course.semester || ""}
-                        className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Subject domain</label>
-                    <input
-                      name="subject_domain"
-                      defaultValue={course.subject_domain || ""}
-                      className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Description</label>
-                    <textarea
-                      name="description"
-                      defaultValue={course.description || ""}
-                    rows={3}
-                      className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2 pt-2">
-                    <input
-                      name="is_archived"
-                      type="checkbox"
-                      defaultChecked={course.is_archived}
-                      className="rounded border-border"
-                    />
-                    <label className="text-sm text-muted">Archived</label>
-                  </div>
-                  <div className="flex justify-end gap-3 pt-6">
-                    <button
-                      type="button"
-                      onClick={() => document.getElementById(`edit-course-modal-${course.id}`)?.classList.add("hidden")}
-                      className="px-4 py-2 text-muted border border-border rounded-md hover:bg-surface"
-                    >
-                      Cancel
-                    </button>
-                    <button type="submit" className="bg-ink text-white px-6 py-2 rounded-md hover:bg-navy transition-colors">
-                      Save changes
-                    </button>
-                  </div>
-                </div>
-              </form>
-            </div>
-          </div>
-        ))}
-      </div>
+      {formOpen ? (
+        <CourseFormDialog
+          defaultDomain={domain !== "all" ? domain : undefined}
+          onClose={() => setFormOpen(false)}
+          onSaved={(course) => setCourses((current) => [course, ...current])}
+        />
+      ) : null}
+
+      {editing ? (
+        <CourseFormDialog
+          initial={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(course) =>
+            setCourses((current) =>
+              current.map((item) => (item.id === course.id ? course : item))
+            )
+          }
+        />
+      ) : null}
+
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => void handleDelete()}
+        title="Delete course"
+        description={
+          deleting
+            ? `“${deleting.title}” and its workspace links will be removed. This cannot be undone.`
+            : "This course will be removed. This cannot be undone."
+        }
+        confirmLabel="Delete course"
+        loading={deleteLoading}
+      />
     </Shell>
   );
 }

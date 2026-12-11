@@ -10,8 +10,8 @@ A feature is WORKING only when it passes a complete user workflow (persistence +
 
 | ID | Name | Description | Frontend | Backend | Database | AI/Provider | Test Evidence | Status | Blocker |
 |----|------|-------------|----------|---------|----------|-------------|---------------|--------|---------|
-| AI-01 | Contextual AI Tutor | Conversational AI tutor grounded in course materials | UI ONLY | PARTIALLY WORKING | None | MockProvider | ai/tests/test_ai_subsystem.py: tutor tests pass | PARTIALLY WORKING | No live provider configured |
-| AI-02 | Source-Grounded Q&A | Answers cite retrieved material chunks | UI ONLY | PARTIALLY WORKING | material_chunks | MockProvider | ai/tests/test_ai_subsystem.py: tutor_with_sources | PARTIALLY WORKING | No live provider, no embedding retrieval |
+| AI-01 | Contextual AI Tutor | Conversational AI tutor grounded in course materials | UI ONLY | PARTIALLY WORKING | None | GeminiProvider (configurable) | ai/tests/test_ai_subsystem.py: tutor tests pass; tutor context integration added | PARTIALLY WORKING | — |
+| AI-02 | Source-Grounded Q&A | Answers cite retrieved material chunks | UI ONLY | PARTIALLY WORKING | material_chunks | Gemini embeddings / keyword | ai/tests/test_ai_subsystem.py: tutor_with_sources; improved _keyword_score + hybrid search | PARTIALLY WORKING | Embedding provider not configured |
 | AI-03 | Simple Explanation | Simplified explanation of a concept | NOT IMPLEMENTED | NOT IMPLEMENTED | None | None | None | NOT IMPLEMENTED | No workflow built |
 | AI-04 | Deep Explanation | Detailed, comprehensive explanation | NOT IMPLEMENTED | NOT IMPLEMENTED | None | None | None | NOT IMPLEMENTED | No workflow built |
 | AI-05 | Prerequisite Explanation | Explain prerequisites for a topic | NOT IMPLEMENTED | NOT IMPLEMENTED | None | None | None | NOT IMPLEMENTED | No workflow built |

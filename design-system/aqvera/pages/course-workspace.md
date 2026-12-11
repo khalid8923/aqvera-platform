@@ -10,7 +10,7 @@ None for the implemented shell. Future sections (materials, activities, progress
 
 ## Page-specific notes
 
-- Max-width `max-w-5xl mx-auto p-6`, `min-h-screen bg-paper`.
+- Max-width `max-w-5xl mx-auto p-6`, `min-h-screen bg-background`.
 - Breadcrumb navigation: text-xs text-muted.
 - Course title: Crimson Text `text-2xl font-semibold`.
 - Metadata grid: `grid md:grid-cols-4 gap-4` text-sm cards (`bg-surface border border-border rounded-xl p-4`).

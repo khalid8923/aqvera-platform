@@ -84,6 +84,9 @@ class Topic(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     course_id: Mapped[int] = mapped_column(Integer, ForeignKey("courses.id", ondelete="CASCADE"), nullable=False, index=True)
+    module_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("modules.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     order_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -91,10 +94,12 @@ class Topic(Base):
     created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     course = relationship("Course")
+    module = relationship("Module", back_populates="topics")
     notes = relationship("Note", back_populates="topic")
     flashcard_decks = relationship("FlashcardDeck", back_populates="topic", cascade="all, delete-orphan")
     assessments = relationship("Assessment", back_populates="topic", cascade="all, delete-orphan")
     mastery_records = relationship("TopicMastery", back_populates="topic", cascade="all, delete-orphan")
+    lessons = relationship("Lesson", back_populates="topic", cascade="all, delete-orphan", order_by="Lesson.order_index")
 
 
 class FlashcardDeck(Base):
@@ -257,6 +262,7 @@ class TopicMastery(Base):
     estimated_mastery: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)  # 0.0 to 1.0
     confidence: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     evidence_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    mastery_state: Mapped[str] = mapped_column(String(32), default="not_started", nullable=False)
     last_interaction_at: Mapped[Optional[DateTime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

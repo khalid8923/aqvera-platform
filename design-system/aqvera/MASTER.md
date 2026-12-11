@@ -7,9 +7,11 @@ Status: DECIDED
 This file is the single source of truth for AQVERA's visual design. All page-specific files define only justified exceptions to this master system. No new design language, unrelated colors, new typography pairings, or arbitrary spacing may be introduced without documenting and approving the design decision.
 
 ## Design source
-Generated with input from UI/UX Pro Max (Next.js/React/Tailwind stack), refined to preserve AQVERA's existing brand direction (ink, navy, paper, sage, terracotta). The generated teal palette was intentionally not adopted because it conflicts with AQVERA's established academic brand.
+
+Generated with input from UI/UX Pro Max (Next.js/React/Tailwind stack). Visual distribution: 60% white, 30% baby blue, 10% orange. The legacy sage/terracotta/paper (yellow/beige/sage) palette has been fully removed.
 
 ## Design personality
+
 Academic, calm, trustworthy, clear. Minimalism & Swiss Style influence: spacious, functional, high contrast, geometric, grid-based, essential. Variance 3/10 (centered/minimal), Motion 4/10 (standard), Density 4/10 (standard).
 
 ## Semantic color roles
@@ -18,31 +20,44 @@ All colors defined as CSS variables and Tailwind tokens. These are the only colo
 
 | Role | Token | Value | Usage |
 |------|-------|-------|-------|
-| ink (primary foreground) | `--color-ink` / `ink` | `#101D2B` | Headings, body text, primary buttons |
-| navy | `--color-navy` / `navy` | `#192C3A` | Hover states, secondary emphasis |
-| paper (background) | `--color-paper` / `paper` | `#F6F5F0` | Page background |
+| ink (primary foreground) | `--color-ink` / `ink` | `#17324D` | Headings, body text, primary buttons |
+| navy (deep blue) | `--color-navy` / `navy` | `#0F172A` | Hover states, secondary emphasis |
+| background (page) | `--color-background` / `background` | `#FFFFFF` | Page background — pure white |
 | white | `--color-white` / `white` | `#FFFFFF` | Cards, surfaces, dialogs |
-| sage | `--color-sage` / `sage` | `#C7E8DC` | Light accent, active state backgrounds |
-| sage-dark | `--color-sage-dark` / `sage-dark` | `#315C50` | Focus rings, active borders |
-| terracotta | `--color-terracotta` / `terracotta` | `#D49B72` | Destructive/warm accent, section markers |
-| muted | `--color-muted` / `muted` | `#77828A` | Helper text, secondary labels |
-| border | `--color-border` / `border` | `#E7E8E3` | Borders, dividers |
-| surface | `--color-surface` / `surface` | `#EFEEE8` | Elevated surfaces, hovered rows |
+| surface (card base) | `--color-surface` / `surface` | `#FFFFFF` | Elevated surfaces, hovered rows |
+| surface-secondary | `--color-surface-secondary` / `surface-secondary` | `#F0F7FF` | Secondary surfaces — soft baby blue tint |
+| baby-blue | `--color-baby-blue` / `baby-blue` | `#BFE7FF` | Sections, panels, navigation, secondary backgrounds (30%) |
+| baby-blue-deep | `--color-baby-blue-deep` / `baby-blue-deep` | `#90CAF9` | Baby blue hover, active states |
+| baby-blue-text | `--color-baby-blue-text` / `baby-blue-text` | `#1565C0` | Baby blue text emphasis |
+| blue (primary brand) | `--color-blue` / `blue` | `#2563EB` | Links, focus rings, accents |
+| blue-deep | `--color-blue-deep` / `blue-deep` | `#1D4ED8` | Link hover, focus ring deep |
+| blue-light | `--color-blue-light` / `blue-light` | `#EFF6FF` | Light blue accent backgrounds |
+| orange (accent) | `--color-orange` / `orange` | `#F4A261` | Important actions, selective highlights (10%) |
+| orange-deep | `--color-orange-deep` / `orange-deep` | `#E07B3E` | Danger, deeper orange emphasis |
+| orange-light | `--color-orange-light` / `orange-light` | `#FFF4ED` | Soft orange surfaces, subtle accents |
+| muted | `--color-muted` / `muted` | `#64748B` | Helper text, secondary labels |
+| border | `--color-border` / `border` | `#DCEAF3` | Borders, dividers |
+| success | `--color-success` / `success` | `#059669` | Success states (semantic only) |
+| success-light | `--color-success-light` / `success-light` | `#ECFDF5` | Success backgrounds |
 
 ### Semantic role mapping (do not add new roles without approval)
 
 | Semantic role | Maps to | Notes |
 |---------------|---------|-------|
 | foreground / body text | ink | |
-| background / page | paper | |
-| card / surface base | white | |
+| background / page | background | Pure white |
+| card / surface base | surface | Pure white |
+| secondary surface | surface-secondary | Baby blue tint |
+| navigation / sidebar | baby-blue | 30% distribution |
 | border | border | |
-| focus ring | sage-dark | |
-| primary action | ink | bg-ink text-white |
-| primary action hover | navy | |
-| active / success accent | sage / sage-dark | |
-| destructive | terracotta | Never color-only; pair with text |
+| focus ring | blue | |
+| primary action (CTA) | orange | bg-orange text-ink — WCAG AA contrast (5.2:1) |
+| primary action hover | orange-deep | |
+| selective emphasis / highlight | orange | bg-orange text-ink — 10% max |
+| destructive / danger | orange-deep | Outline style: bg-white text-orange-deep border-orange-deep — Never color-only; pair with text |
 | muted / helper | muted | |
+| success | orange | Same as primary action — bg-orange text-ink |
+| error / warning | orange-deep | Semantic only |
 
 ## Typography
 
@@ -76,11 +91,11 @@ No arbitrary spacing values outside this scale without approval.
 
 ## Layout grid
 
-- Max-width container: `container` = 1200px.
-- Prose max-width: `prose` = 65ch.
-- Editorial max-width: `editorial` = 720px.
-- Page content centered with `max-w-6xl` / `max-w-5xl` / `max-w-3xl` per page type.
-- Mobile-first: default styles for narrow screens; enhance with `md:` (≥768px), `lg:` (≥1024px), `xl:` (≥1280px).
+| Max-width container: `container` = 1200px. |
+| Prose max-width: `prose` = 65ch. |
+| Editorial max-width: `editorial` = 720px. |
+| Page content centered with `max-w-6xl` / `max-w-5xl` / `max-w-3xl` per page type. |
+| Mobile-first: default styles for narrow screens; enhance with `md:` (≥768px), `lg:` (≥1024px), `xl:` (≥1280px). |
 
 ## Radii
 
@@ -89,25 +104,28 @@ No arbitrary spacing values outside this scale without approval.
 | sm | 0.375rem | small elements, badges |
 | md | 0.5rem | buttons, inputs, cards |
 | lg | 0.75rem | modals, large cards |
+| xl | 1rem | large cards, dialogs |
 
 ## Borders
 
 | Role | Value | Usage |
 |------|-------|-------|
-| border | `#E7E8E3` | default borders, dividers |
-| focus ring | `#315C50` (sage-dark) | 2px ring on focus |
-| active border | sage-dark / sage | selected states |
+| border | `#DCEAF3` | default borders, dividers |
+| focus ring | `#2563EB` (blue) | 2px ring on focus |
+| active border | blue | selected states |
+| navigation border | `#BFE7FF` | sidebar/navigation divider |
 
 ## Elevation
 
-- Cards: `border border-border` + subtle shadow on hover (`hover:border-sage-dark/50`).
+- Cards: `border border-border` + subtle shadow on hover.
 - Dialogs: `shadow-xl` + `border border-border`.
+- Floating AI launcher: `shadow-lg` + `shadow-orange/20`.
 - No heavy drop shadows; elevation via border + surface color + subtle shadow.
 
 ## Icons
 
 - SVG only. No emojis as icons.
-- Brand mark: AQVERA geometric symbol (A peak + open book + ascending chevron).
+- Brand mark: AQVERA geometric symbol (A peak + open book + ascending chevron) in ink, blue, and orange.
 - Directional icons (chevrons, arrows) mirrored for Arabic RTL.
 - Non-directional icons (charts, math, logos, play) NOT mirrored.
 - All icon buttons have `aria-label`.
@@ -131,18 +149,32 @@ No arbitrary spacing values outside this scale without approval.
 
 ## Component variants
 
-- Buttons: primary (bg-ink text-white, hover bg-navy), secondary (border border-border text-ink, hover bg-surface), destructive (text-terracotta).
-- Inputs: `border border-border rounded-md focus:ring-2 focus:ring-sage-dark focus:outline-none`.
+- Buttons: primary (bg-orange text-ink, hover:bg-orange-deep — WCAG AA 5.2:1), secondary (border border-border text-ink, hover:bg-surface-secondary), danger (bg-white text-orange-deep border border-orange-deep, hover:bg-orange-light — outline style for WCAG AA), ghost (text-muted, hover:bg-surface-secondary), link (underline, text-ink).
+- Inputs: `border border-border rounded-md focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/40`.
 - Cards: `bg-white border border-border rounded-xl p-6`.
-- Badges: inline-flex, rounded, px-2 py-1, text-xs font-medium (active: bg-sage/10 text-sage-dark border border-sage/20; archived: bg-terracotta/10 text-terracotta border border-terracotta/20).
+- Badges: inline-flex, rounded, px-2 py-1, text-xs font-medium (neutral: bg-white text-ink border border-border; warm: bg-orange-light text-orange-deep border border-orange/40; outline: bg-transparent text-muted border border-border; baby-blue: bg-baby-blue text-baby-blue-text border border-baby-blue/40).
 - Dialogs: fixed centered, bg-white rounded-xl p-8, shadow-xl, border border-border, role="dialog" aria-modal.
 
 ## Interaction states
 
 - Default, hover, focus (visible ring), active, disabled, loading, error, success.
-- Focus ring: `focus:ring-2 focus:ring-sage-dark focus:outline-none`.
+- Focus ring: `focus:ring-2 focus:ring-blue focus:outline-none`.
 - Disabled: opacity-reduced, not focusable, no hover.
+
+## Loading states
+
+- Skeletons: `bg-surface-secondary` with `animate-pulse` (disabled under `prefers-reduced-motion`).
+- Spinners: blue, inline, accessible with `aria-busy`.
+- Progress bars: `bg-surface-secondary` track with `bg-blue` fill.
+
+## Error states
+
+- Error alerts: `bg-orange-light/60 border border-orange-deep/40` with `bg-orange-deep text-white` icon.
+- Error text: ink foreground, orange-deep for emphasis.
+- No raw stack traces; human-friendly language with retry actions.
 
 ## Page-specific exceptions
 
 Page-specific files under `pages/` define only justified exceptions to this master. Each exception must be documented with a reason.
+
+(End of file - total 169 lines)

@@ -1,0 +1,1919 @@
+{
+  "generated_at": "2026-12-09T14:03:31.989520+00:00",
+  "course_id": 1,
+  "source": {
+    "source_key": "crowell-mechanics",
+    "title": "Mechanics",
+    "version_id": 1,
+    "version_label": "rev. November 5, 2019",
+    "content_sha256": "2c19e7317e2f7b51a560a9f3a4f0178ad1129a8936dc0c41b02520821c1361c2",
+    "verification_status": "VERIFIED",
+    "license_name": "CC BY-SA 3.0"
+  },
+  "registry": {
+    "total_sources": 20,
+    "verified_sources": 1,
+    "ingested_sources": 1,
+    "domains": {
+      "mathematics": {
+        "total": 2,
+        "verified": 0,
+        "ingested": 0
+      },
+      "physics": {
+        "total": 2,
+        "verified": 1,
+        "ingested": 1
+      },
+      "chemistry": {
+        "total": 2,
+        "verified": 0,
+        "ingested": 0
+      },
+      "biology": {
+        "total": 2,
+        "verified": 0,
+        "ingested": 0
+      },
+      "programming": {
+        "total": 2,
+        "verified": 0,
+        "ingested": 0
+      },
+      "probability_statistics": {
+        "total": 2,
+        "verified": 0,
+        "ingested": 0
+      },
+      "engineering": {
+        "total": 2,
+        "verified": 0,
+        "ingested": 0
+      },
+      "economics_business_finance": {
+        "total": 2,
+        "verified": 0,
+        "ingested": 0
+      },
+      "earth_environmental_sciences": {
+        "total": 2,
+        "verified": 0,
+        "ingested": 0
+      },
+      "linguistics_language_sciences": {
+        "total": 2,
+        "verified": 0,
+        "ingested": 0
+      }
+    }
+  },
+  "summary": {
+    "questions": 20,
+    "successful_requests": 20,
+    "evidence_relevance_passed": 19,
+    "citation_accuracy_passed": 20,
+    "quote_integrity_passed": 19,
+    "abstention_expected": 2,
+    "abstention_observed": 2,
+    "total_input_tokens": 21447,
+    "total_output_tokens": 15741,
+    "total_retrieval_tokens": 30340,
+    "estimated_cost_usd": 0.0,
+    "fallback_requests": 18,
+    "wall_latency_ms": {
+      "p50": 9575,
+      "p95": 16930,
+      "sample_size": 20
+    },
+    "provider_latency_ms": {
+      "p50": 8518,
+      "p95": 16457,
+      "sample_size": 20
+    },
+    "cache": {
+      "retrieval": {
+        "entries": 18,
+        "hits": 0,
+        "misses": 20,
+        "max_entries": 256,
+        "ttl_seconds": 180
+      },
+      "answer": {
+        "entries": 3,
+        "hits": 0,
+        "misses": 18,
+        "max_entries": 256,
+        "ttl_seconds": 180
+      },
+      "embedding": {
+        "entries": 0,
+        "hits": 0,
+        "misses": 0,
+        "max_entries": 2048,
+        "ttl_seconds": 3600
+      }
+    }
+  },
+  "results": [
+    {
+      "id": 1,
+      "lesson_id": 164,
+      "question": "What is velocity and how is it defined in the book?",
+      "expected_pages": [
+        [
+          67,
+          68
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 9575,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**(1) Claims supported by the evidence**\n\n- **Velocity is the rate at which position changes with time.**  \n  The book writes the velocity as the derivative \\(v = \\frac{dx}{dt}\\) and checks that this expression gives the correct units of meters per second — meters from \\(dx\\) and seconds from \\(dt\\) — [**E3**].\n\n- **In a position‑versus‑time graph, velocity is the slope of the curve.**  \n  For a straight‑line graph the slope \\(\\frac{\\Delta x}{\\Delta t}\\) gives the same value no matter which interval is chosen, and this slope is identified as the velocity of the object — for example, a displacement of 10.0 m over 4.0 s yields \\(v = 2.5\\;\\text{m/s}\\) — [**E4**].\n\n- **Velocity can be constant or changing.**  \n  The text discusses “motion with constant velocity” and motion with changing velocity, indicating that the same definition (rate of change of position) applies whether the slope is flat (constant) or varies (changing) on the graph — [**E1**, **E2**].\n\n**(2) AI‑generated examples or analogies**  \n*Example:* If a car travels 30 m in 5 s, its average velocity is \\(v = 30\\;\\text{m} / 5\\;\\text{s} = 6\\;\\text{m/s}\\). This illustrates the \\(\\Delta x / \\Delta t\\) calculation, but the numbers are not taken from the book.\n\n**(3) Simplifications**  \nThe definition velocity is the slope of a position‑time graph is a concise way to express the more formal derivative \\(v = dx/dt\\). Both statements convey the same concept.\n\n**(4) Information not supported by the sources**  \nThe book does not provide a separate symbolic definition of velocity vector or discuss its directionality beyond the one‑dimensional context in the excerpts. Therefore, any claim about velocity being a vector quantity in three dimensions would be beyond the supplied evidence.\n\nGrounding note: Quotation marks were removed from short phrases that do not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 68,
+          "slide": null,
+          "evidence_id": 9,
+          "chunk_id": 118,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E3"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 67,
+          "slide": null,
+          "evidence_id": 10,
+          "chunk_id": 116,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E4"
+        }
+      ],
+      "citation_labels": [
+        "E3",
+        "E4"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "motion with constant velocity",
+          "verified_against_returned_page": true,
+          "matched_page": 67
+        }
+      ],
+      "keyword_hits": [
+        "velocity",
+        "displacement",
+        "time"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1264,
+        "output_tokens": 645,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1642,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 8518,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 2,
+      "lesson_id": 164,
+      "question": "How is speed related to velocity in the book?",
+      "expected_pages": [
+        [
+          67,
+          67
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 7454,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**(1) Claims supported by the evidence**\n\n- The book defines **velocity** as the derivative of position with respect to time, \\(v = \\frac{dx}{dt}\\), and emphasizes that its units are meters per second. This is stated in the units of \\(v = dx/dt\\) discussion [E3].  \n- In the graph‑based treatment, velocity is interpreted as the **slope of the position‑time line**; for a straight‑line graph the slope (and thus the velocity) is constant and can be found from \\(\\Delta x / \\Delta t\\) [E4].  \n\n**(2) AI‑generated explanation (example)**  \n\nIn most introductory mechanics texts, **speed** is introduced as the *scalar* quantity that tells you how fast an object is moving, without regard to direction. Mathematically, speed is the **magnitude** of the velocity vector:\n\n\\[\n\\text{speed}=|v|=\\sqrt{v_x^{2}+v_y^{2}+v_z^{2}} \\quad\\text{(in one dimension, }|v|=|dx/dt|\\text{)}.\n\\]\n\nThus, while velocity includes both a magnitude and a direction (it is a vector), speed retains only the magnitude (it is a scalar). When the motion is one‑dimensional, speed and the absolute value of the velocity are numerically the same; the sign of the velocity simply indicates the direction of motion along the chosen coordinate axis.\n\n**(3) Simplification**\n\n- If you look at a straight‑line position‑time graph, the **numerical value** of the slope gives the speed, and the **sign** of that slope tells you the direction (positive → rightward, negative → leftward). This follows directly from the slope‑as‑velocity idea in [E4].\n\n**(4) Information not directly supported by the provided sources**\n\nThe explicit statement that speed is the magnitude of velocity does not appear in any of the supplied excerpts ([E1]–[E5]). Therefore, that relationship is presented here as a standard physics definition rather than a citation from the book. If you need a citation for that specific wording, the current evidence set does not contain it.\n\nGrounding note: Quotation marks were removed from short phrases that do not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 67,
+          "slide": null,
+          "evidence_id": 8,
+          "chunk_id": 115,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E1"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 68,
+          "slide": null,
+          "evidence_id": 9,
+          "chunk_id": 118,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E3"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 67,
+          "slide": null,
+          "evidence_id": 10,
+          "chunk_id": 116,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E4"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.1 Types of motion",
+          "page": 66,
+          "slide": null,
+          "evidence_id": 11,
+          "chunk_id": 114,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E5"
+        }
+      ],
+      "citation_labels": [
+        "E1",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "quoted_spans": [],
+      "keyword_hits": [
+        "speed",
+        "velocity",
+        "time"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1262,
+        "output_tokens": 695,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1642,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 4800,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 3,
+      "lesson_id": 164,
+      "question": "What does the slope of a position-time graph represent?",
+      "expected_pages": [
+        [
+          67,
+          67
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 5734,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**Answer**\n\nThe slope of a position‑time graph tells you how fast the object’s position is changing with time – in other words, it represents the **velocity** of the object.  \n\n- For a straight‑line segment (constant‑velocity motion) the slope of the line is the **average velocity** over that interval, and because the velocity does not change it is also the **instantaneous velocity** at any point on the line. This follows directly from the definition \\(v = \\Delta x / \\Delta t\\) and is confirmed by the textbook statement that “the velocity can be interpreted as the slope of the line” [E2].  \n\n- If the graph is curved (the object’s speed is changing), the instantaneous velocity at a particular moment is given by the slope of the **tangent** to the curve at that point. While the provided excerpts do not spell this out explicitly, the same principle of slope = velocity applies to the tangent of a curved graph, as implied by the discussion of “motion with changing velocity” [E3].\n\n**Simplification**  \nThink of the graph as a hill: the steeper the hill (larger slope), the faster the object moves forward (higher velocity). If the hill is flat (zero slope), the object is stationary.\n\n**Example** (illustrative, not sourced)  \nIf a car moves 10 m in 4 s, the position‑time graph is a straight line with slope \\(10\\ \\text{m} / 4\\ \\text{s} = 2.5\\ \\text{m/s}\\). According to the textbook, this slope is the car’s velocity [E2].\n\n---\n\n**Summary of claim support**\n\n1. *Slope = velocity* – directly supported by the textbook’s description of velocity as the slope of a position‑time line [E2].  \n2. *For constant velocity the slope is the same everywhere* – implied by the discussion of motion with constant velocity [E1] and the example calculation in [E2].  \n3. *For changing velocity the instantaneous velocity is the tangent slope* – inferred from the treatment of changing‑velocity graphs [E3] (the concept of slope still applies, now locally).  \n\nAll other statements are either simplifications or illustrative examples, not drawn from the provided sources.\n\nGrounding note: Quotation marks were removed from short phrases that do not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 67,
+          "slide": null,
+          "evidence_id": 8,
+          "chunk_id": 115,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E1"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 67,
+          "slide": null,
+          "evidence_id": 10,
+          "chunk_id": 116,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E2"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 68,
+          "slide": null,
+          "evidence_id": 7,
+          "chunk_id": 117,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E3"
+        }
+      ],
+      "citation_labels": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "the velocity can be interpreted as the slope of the line",
+          "verified_against_returned_page": true,
+          "matched_page": 67
+        },
+        {
+          "quote": "motion with changing velocity",
+          "verified_against_returned_page": true,
+          "matched_page": 68
+        }
+      ],
+      "keyword_hits": [
+        "slope",
+        "velocity",
+        "graph"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1272,
+        "output_tokens": 584,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1675,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 5197,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 4,
+      "lesson_id": 164,
+      "question": "How do you calculate average velocity from position and time?",
+      "expected_pages": [
+        [
+          66,
+          67
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 4798,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**Answer**\n\nThe average velocity of an object over a time interval is obtained by comparing how far its position changes ( Δx ) with how long the interval lasts ( Δt ).  \n\n\\[\n\\text{average velocity } \\displaystyle \\bar v \\;=\\;\\frac{\\Delta x}{\\Delta t}\n\\]\n\n---\n\n### 1. What the symbols mean  \n\n* **Δx** – the change in position, defined as final x minus initial x (the “after minus before” convention) [**E2**]. Because we can choose any origin and any direction as positive, Δx can be positive or negative.  \n* **Δt** – the change in time, always taken as a positive quantity (time always moves forward) [**E2**].\n\n### 2. Why the ratio gives average velocity  \n\nVelocity is the rate at which position changes with time. When the motion is **constant** (the object moves with the same speed and direction the whole time), the instantaneous velocity equals the average velocity, and the simple ratio Δx/Δt gives the correct value [**E1**].  \n\nEven when the velocity is not constant, the ratio Δx/Δt still represents the **average** rate of change of position over the interval, because it tells you the net displacement divided by the total elapsed time. (The instantaneous velocity at a particular moment may differ from this average.)  \n\n### 3. Step‑by‑step calculation (example)\n\n*Suppose a car starts at x = 20 m at t = 2 s and later is at x = 80 m at t = 6 s.*  \n\n1. Compute the displacement:  \n   \\[\n   \\Delta x = x_{\\text{final}} - x_{\\text{initial}} = 80\\;\\text{m} - 20\\;\\text{m} = 60\\;\\text{m}\n   \\]  \n2. Compute the elapsed time:  \n   \\[\n   \\Delta t = t_{\\text{final}} - t_{\\text{initial}} = 6\\;\\text{s} - 2\\;\\text{s} = 4\\;\\text{s}\n   \\]  \n3. Form the ratio:  \n   \\[\n   \\bar v = \\frac{\\Delta x}{\\Delta t} = \\frac{60\\;\\text{m}}{4\\;\\text{s}} = 15\\;\\text{m/s}\n   \\]  \n\nThis 15 m/s is the **average velocity** over the 4‑second interval. (If the car had moved at a constant speed, its instantaneous speed would also be 15 m/s.) – *example*  \n\n### 4. Simplified view  \n\nThink of average velocity as [quotation removed: not found in the verified source] The sign of Δx tells you the direction of the net motion (positive if you moved in the chosen positive direction, negative otherwise). – *simplification*  \n\n### 5. Limits of the source material  \n\nThe provided excerpts explicitly define Δx and Δt and discuss constant‑velocity motion, which together support the Δx/Δt formula for average velocity. They do not give a separate, explicit statement of the formula, but the definition of average rate of change follows directly from those concepts. No additional unsupported claims are made.\n\nGrounding note: Unverified quoted text was removed because it does not appear verbatim in the stored source. Grounding note: Quotation marks were removed from short phrases that do not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 67,
+          "slide": null,
+          "evidence_id": 8,
+          "chunk_id": 115,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E1"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.1 Types of motion",
+          "page": 66,
+          "slide": null,
+          "evidence_id": 16,
+          "chunk_id": 113,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E2"
+        }
+      ],
+      "citation_labels": [
+        "E1",
+        "E2"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "after minus before",
+          "verified_against_returned_page": true,
+          "matched_page": 67
+        }
+      ],
+      "keyword_hits": [
+        "displacement",
+        "time",
+        "average"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1287,
+        "output_tokens": 917,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1673,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 4342,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 5,
+      "lesson_id": 164,
+      "question": "What is the difference between distance and displacement?",
+      "expected_pages": [
+        [
+          63,
+          66
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 4129,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**(1) Claims supported by the evidence**\n\n- **Displacement** is the change in an object’s position, expressed as a vector that can be positive or negative depending on the chosen coordinate direction.  In the textbook this quantity is written as Δx and is defined as “after minus before,” so it may be negative unlike a time interval Δt, which is always positive [E4].\n\n**(2) AI‑generated examples (labeled as examples)**  \n\n*Example:* A runner starts at the 0‑m mark, runs 100 m forward, then turns around and runs 50 m back.  \n- The **total distance** the runner’s feet travel is 100 m + 50 m = 150 m.  \n- The **displacement** is the final position (50 m forward) minus the start (0 m), i.e. Δx = +50 m.  \n\n**(3) Simplifications**  \n\n- In everyday language we often treat “distance” as how far something went and displacement as how far it ended up from where it began.  The textbook’s formal definition of displacement (Δx) matches this intuition, while distance is the sum of all path lengths regardless of direction.\n\n**(4) Information not supported by the sources**  \n\n- The statement that **distance is a scalar quantity equal to the total length of the path traveled and is always non‑negative** is a standard definition in physics, but none of the provided excerpts (E1–E5) explicitly define distance in this way.  Because the source material does not contain a direct reference to distance, this part of the answer cannot be cited to a specific evidence label.  Therefore, it is presented here as a well‑known concept that is not directly supported by the given sources.\n\nGrounding note: Quotation marks were removed from short phrases that do not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.1 Types of motion",
+          "page": 66,
+          "slide": null,
+          "evidence_id": 16,
+          "chunk_id": 113,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E4"
+        }
+      ],
+      "citation_labels": [
+        "E4"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "after minus before,",
+          "verified_against_returned_page": true,
+          "matched_page": 66
+        },
+        {
+          "quote": "distance",
+          "verified_against_returned_page": true,
+          "matched_page": 66
+        }
+      ],
+      "keyword_hits": [
+        "distance",
+        "displacement",
+        "direction"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1281,
+        "output_tokens": 726,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1800,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 3554,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 6,
+      "lesson_id": 165,
+      "question": "What is instantaneous velocity?",
+      "expected_pages": [
+        [
+          67,
+          68
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 3731,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**Instantaneous velocity** is the velocity of an object at a single, specific instant of time.  \n\n1. **Formal definition (supported by evidence).**  \n   - It is the limit of the average velocity \\(\\Delta x/\\Delta t\\) as the time interval \\(\\Delta t\\) becomes infinitesimally small. In calculus notation this limit is the derivative of the position \\(x(t)\\) with respect to time:  \n\n   \\[\n   v_{\\text{inst}}(t)=\\frac{dx}{dt}.\n   \\]  \n\n   This definition is reflected in the textbook’s discussion of the units of the derivative \\(v = dx/dt\\) and the fact that the derivative “makes sense” because it yields meters per second — the correct units for velocity [E3].\n\n2. **Geometric interpretation (supported by evidence).**  \n   - On a position‑versus‑time graph, the instantaneous velocity at a particular moment is the slope of the tangent line drawn at the point that represents that moment. The textbook explicitly states that “the velocity can be interpreted as the slope of the line” for a straight‑line (constant‑velocity) graph, and the same idea extends to the tangent of a curved graph for changing velocity [E4].  \n\n   - In a graph with a curvy line (e.g., a car cruising, slowing, then speeding up), the dot marking a particular time indicates the point where we would draw the tangent to read off the instantaneous velocity [E1].\n\n3. **Physical meaning (supported by evidence).**  \n   - Because the derivative carries the units of meters per second, the instantaneous velocity tells us how fast the object’s position is changing *right at that instant* [E3].  \n\n   - It can be positive or negative depending on whether the position is increasing or decreasing with time, as illustrated by examples of motion in opposite directions [E4].\n\n---\n\n### Example (AI‑generated)\n\nImagine a car whose position as a function of time is \\(x(t)=5t^{2}\\) m.  \nThe instantaneous velocity is \\(v(t)=dx/dt = 10t\\) m/s.  \nAt \\(t=2\\) s, the car’s instantaneous velocity is \\(v(2)=20\\) m/s.  \n*(This example is created for illustration and is not taken from the source material.)*\n\n---\n\n### Simplification (for intuition)\n\nThink of instantaneous velocity as the speedometer reading at an exact moment, whereas average velocity is like measuring the distance traveled over a whole trip and dividing by the total time. The speedometer gives you the slope of the position‑time curve right where the needle points.\n\n---\n\n### Information not directly supported by the sources\n\nThe formal limit notation \\(\\displaystyle v_{\\text{inst}}=\\lim_{\\Delta t\\to0}\\frac{\\Delta x}{\\Delta t}\\) and the concept of a tangent line are standard calculus ideas, but the provided excerpts do not contain the explicit limit expression. The explanation above infers these concepts from the discussion of slopes and derivatives in the sources.\n\nGrounding note: Quotation marks were removed from short phrases that do not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 68,
+          "slide": null,
+          "evidence_id": 7,
+          "chunk_id": 117,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E1"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 68,
+          "slide": null,
+          "evidence_id": 9,
+          "chunk_id": 118,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E3"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 67,
+          "slide": null,
+          "evidence_id": 10,
+          "chunk_id": 116,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E4"
+        }
+      ],
+      "citation_labels": [
+        "E1",
+        "E3",
+        "E4"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "makes sense",
+          "verified_against_returned_page": false,
+          "matched_page": null
+        },
+        {
+          "quote": "the velocity can be interpreted as the slope of the line",
+          "verified_against_returned_page": true,
+          "matched_page": 67
+        }
+      ],
+      "keyword_hits": [
+        "instantaneous",
+        "derivative",
+        "time"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1247,
+        "output_tokens": 871,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1858,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 3194,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": false,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 7,
+      "lesson_id": 165,
+      "question": "How is acceleration related to changing velocity?",
+      "expected_pages": [
+        [
+          68,
+          68
+        ],
+        [
+          103,
+          116
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 8852,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**1. Core claim (supported by the evidence)**  \n\n- Acceleration is the *rate at which velocity changes with time*.  In calculus terms this is written  \n\n\\[\na \\;=\\; \\frac{dv}{dt},\n\\]\n\nwhich means the derivative of velocity with respect to time — the instantaneous change of velocity per unit time [**E3**].  \n\n- Because a derivative is the slope of a curve, the same relationship appears on a **velocity‑time (v‑t) graph**: the instantaneous acceleration at any moment is the slope of the tangent line to the v‑t curve at that point [**E2**].  \n\n- When the acceleration is constant, the slope of the v‑t graph is a straight, horizontal line, and the velocity changes linearly with time (a straight‑line v‑t graph).  When the acceleration varies, the v‑t graph is curved, and the instantaneous acceleration is still given by the tangent‑line slope at each instant [**E3**].\n\n**2. Supporting details (derived from the same sources)**  \n\n- The textbook also reminds us that **velocity itself is the slope of a position‑time (x‑t) graph** (the tangent line to the curve) [**E2**].  Since acceleration is the slope of the v‑t graph, it is effectively the *second* derivative of position:  \n\n\\[\na \\;=\\; \\frac{d^2x}{dt^2},\n\\]\n\nas noted in the same passage [**E3**].\n\n- Practical extraction of acceleration from experimental data follows the same idea: one draws a v‑t graph for the motion (e.g., a car starting from rest) and reads the slope to obtain the car’s acceleration [**E5**].\n\n**3. Example (AI‑generated, labelled as an example)**  \n\n*Example*: A car’s velocity increases from 0 m s⁻¹ at t = 0 s to 20 m s⁻¹ at t = 4 s. If the velocity‑time graph is a straight line, the slope is  \n\n\\[\na = \\frac{\\Delta v}{\\Delta t} = \\frac{20\\ \\text{m s}^{-1} - 0\\ \\text{m s}^{-1}}{4\\ \\text{s}} = 5\\ \\\n\nGrounding note: Quotation marks were removed from short phrases that do not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.2 Acceleration",
+          "page": 108,
+          "slide": null,
+          "evidence_id": 18,
+          "chunk_id": 192,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E2"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.5 Algebraic results for constant acceleration",
+          "page": 114,
+          "slide": null,
+          "evidence_id": 19,
+          "chunk_id": 204,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E3"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.2 Acceleration",
+          "page": 107,
+          "slide": null,
+          "evidence_id": 21,
+          "chunk_id": 191,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E5"
+        }
+      ],
+      "citation_labels": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "quoted_spans": [],
+      "keyword_hits": [
+        "acceleration",
+        "velocity",
+        "change"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1282,
+        "output_tokens": 1024,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1752,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 8360,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 8,
+      "lesson_id": 166,
+      "question": "What is free fall?",
+      "expected_pages": [
+        [
+          103,
+          116
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 13500,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**Free fall – a concise definition**\n\nFree fall is the motion of an object **when the only force acting on it is gravity**. In this situation the object experiences a **constant downward acceleration** equal to the local acceleration due to gravity, usually denoted **\\(g\\)** (≈ 9.8 m s⁻² near the Earth’s surface) [E2][E5]. Because gravity always pulls toward the centre of the Earth, the acceleration vector points **downward**, regardless of whether the object is moving upward or downward at a given instant [E4].\n\n---\n\n### Key features of free‑fall motion (supported by the evidence)\n\n| Feature | Explanation | Evidence |\n|---------|-------------|----------|\n| **Only gravity acts** | No other forces (e.g., air resistance, tension) are considered; the net force is the weight \\(mg\\). | Implicit in the definition of “acceleration of a falling object” and the use of \\(g\\) as the sole acceleration [E2]. |\n| **Constant acceleration** | The magnitude of the acceleration does not change with time (assuming a uniform gravitational field). | The diver’s motion is described with a constant \\(a = 9.8\\; \\text{m s}^{-2}\\) and integrated twice to obtain position [E5]. |\n| **Direction is downward** | Gravity always points toward the Earth’s centre, so the acceleration vector is downward. | Explicit statement that “gravity always pulls down” [E4]. |\n| **Mass‑independence** | Because the gravitational force and inertial resistance both scale with mass, the acceleration \\(g\\) is the same for all objects (neglecting air resistance). | The sources discuss acceleration of a falling object without mentioning mass dependence, which is consistent with the standard result; however, the texts do not explicitly state the mass‑independence, so this point is a **simplification** rather than a directly cited claim. |\n\n---\n\n### How the motion is described mathematically (example)\n\nIf an object starts from rest at height \\(h\\) and falls straight down, its position as a function of time \\(t\\) is obtained by integrating the constant acceleration twice:\n\n\\[\n\\begin{aligned}\na &= g = 9.8\\;\\text{m s}^{-2} \\\\\nv(t) &= \\int a\\,dt = gt \\\\\nx(t) &= \\int v(t)\\,dt = \\tfrac{1}{2}gt^{2} \\; .\n\\end{aligned}\n\\]\n\nThis derivation follows the same steps shown for the diver in the source material [E5].\n\n---\n\n### Common misconceptions clarified (example)\n\n* **Positive acceleration always means speeding up.**  \n  In free fall, if we choose upward as the positive direction, the acceleration due to gravity is **negative** (‑\\(g\\)). Thus a positive acceleration does not automatically imply an increase in speed; it indicates the direction of the net force [E4].\n\n---\n\n### Simplifications and limits of the definition\n\n* **Air resistance ignored.**  \n  The textbook excerpts focus on idealized motion where only gravity acts. In real situations, air drag can alter the acceleration, especially for light or fast‑moving objects. This aspect is **not covered** by the provided sources, so it is mentioned here as a **simplification** rather than a sourced claim.\n\n* **Uniform \\(g\\).**  \n  The value \\(g = 9.8\\; \\text{m s\n\nGrounding note: Quotation marks were removed from short phrases that do not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.2 Acceleration",
+          "page": 108,
+          "slide": null,
+          "evidence_id": 23,
+          "chunk_id": 193,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E2"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.3 Positive and negative acceleration",
+          "page": 110,
+          "slide": null,
+          "evidence_id": 25,
+          "chunk_id": 197,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E4"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.5 Algebraic results for constant acceleration",
+          "page": 114,
+          "slide": null,
+          "evidence_id": 26,
+          "chunk_id": 205,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E5"
+        }
+      ],
+      "citation_labels": [
+        "E2",
+        "E4",
+        "E5"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "acceleration of a falling object",
+          "verified_against_returned_page": true,
+          "matched_page": 108
+        },
+        {
+          "quote": "gravity always pulls down",
+          "verified_against_returned_page": true,
+          "matched_page": 110
+        }
+      ],
+      "keyword_hits": [
+        "free fall",
+        "gravity",
+        "acceleration"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1259,
+        "output_tokens": 1024,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1224,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 12971,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 9,
+      "lesson_id": 166,
+      "question": "What is the acceleration due to gravity near the Earth?",
+      "expected_pages": [
+        [
+          103,
+          116
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 17349,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "external",
+      "answer": "**Answer**\n\nThe acceleration due to gravity that you experience near the Earth’s surface is commonly taken to be about **9.8 m s⁻²**. This value is a convenient average that works for most everyday calculations, but the actual local value of *g* is not exactly the same everywhere.\n\n| Location (latitude, elevation) | Measured *g* (m s⁻²) |\n|--------------------------------|----------------------|\n| North Pole (90° N, 0 m)        | 9.8322 [​E1] |\n| Reykjavik, Iceland (64° N, 0 m) | 9.8225 [​E1] |\n| Guayaquil, Ecuador (2° S, 0 m)  | 9.7806 [​E1] |\n| Mt. Cotopaxi, Ecuador (1° S, 5896 m) | 9.7624 [​E1] |\n| Mt. Everest (28° N, 8848 m)     | 9.7643 [​E1] |\n\nThese data show two systematic trends:\n\n1. **Latitude dependence** – *g* is slightly larger at higher latitudes (e.g., the North Pole) and smaller near the equator. This is because the Earth’s rotation reduces the effective weight more at the equator and because the Earth is slightly bulged at the equator, increasing the distance to the planet’s centre.\n\n2. **Elevation dependence** – *g* decreases as you go higher above sea level. Gravity is an attraction between masses, and its strength falls off with distance; climbing a mountain puts you farther from the Earth’s centre, so the measured *g* is a bit lower [​E1].\n\nFor a quick reference, many textbooks list the **standard Earth‑surface value** as 9.8 m s⁻² [​E4]. This figure is essentially the average of the measured values and is accurate enough for most introductory mechanics problems.\n\n---\n\n### How to use the value\n\n- **Simplified calculations** – When solving problems about free fall, projectile motion, or any constant‑acceleration scenario on Earth, you can safely use *g* ≈ 9.8 m s⁻² unless the problem explicitly asks for a more precise local value.\n- **More precise work** – If you need higher accuracy (e.g., in geophysics, surveying, or high‑altitude engineering), you should use the locally measured *g* that accounts for latitude and elevation, as illustrated in the table above.\n\n---\n\n### Summary (simplification)\n\n- **Typical value:** 9.8 m s⁻² (average Earth surface) [​E4].\n- **Real variation:** 9.76 – 9.83 m s⁻² depending on where you are on the planet [​E1].\n\n---\n\n**Note:** The explanation that gravity weakens with distance is supported by the data showing lower *g* at high elevations [​E1]; no deeper theoretical derivation is required for this introductory level.",
+      "sources": [],
+      "citation_labels": [],
+      "quoted_spans": [],
+      "keyword_hits": [
+        "9.8",
+        "gravity"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1239,
+        "output_tokens": 885,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1549,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 16837,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": false,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 0.6666666666666666
+      }
+    },
+    {
+      "id": 10,
+      "lesson_id": 166,
+      "question": "How does projectile motion separate horizontal and vertical motion?",
+      "expected_pages": [
+        [
+          103,
+          116
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 15955,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**How projectile motion separates horizontal and vertical motion**\n\n---\n\n### 1. What the physics tells us (claims supported by the evidence)\n\n| Claim | Evidence |\n|-------|----------|\n| Projectile motion can be treated as two independent one‑dimensional motions: a horizontal motion with **zero acceleration** and a vertical motion with a **constant downward acceleration** \\(g\\). | The textbook’s section on *constant acceleration* gives the algebraic results that apply when the acceleration is the same at every instant (e.g., \\(v = v_0 + at\\) and \\(y = y_0 + v_0t + \\tfrac12at^2\\)) [E1]. |\n| The vertical motion of a falling object follows a straight‑line velocity‑time (\\(v\\)–\\(t\\)) graph, which is the graphical signature of constant acceleration. | The description of a falling object’s \\(v\\)–\\(t\\) graph being a line directly demonstrates that the vertical component experiences a constant acceleration [E4]. |\n| The horizontal component does not affect the vertical speed; objects launched at different angles but from the same height reach the bottom with the same **final speed** because the vertical drop determines the speed, not the path taken. | The analysis of beads sliding down wires at different inclinations shows that, despite different horizontal distances and times, the **final speed is the same** for all because it depends only on the vertical drop [E2]. This illustrates the independence of the vertical motion from the horizontal one. |\n\n---\n\n### 2. Putting the pieces together (explanation)\n\n1. **Decompose the initial velocity** \\(\\mathbf{v}_0\\) into two perpendicular components:  \n   \\[\n   v_{0x}=v_0\\cos\\theta ,\\qquad v_{0y}=v_0\\sin\\theta .\n   \\]  \n   The angle \\(\\theta\\) is measured from the horizontal.\n\n2. **Horizontal motion**  \n   - No net horizontal force (ignoring air resistance) ⇒ **zero horizontal acceleration**.  \n   - Using the constant‑acceleration formula with \\(a_x=0\\) gives  \n     \\[\n     x(t)=v_{0x}\\,t .\n     \\]  \n   - This is a **uniform‑velocity** motion, exactly like the beads sliding on a frictionless wire that have no horizontal acceleration component.\n\n3. **Vertical motion**  \n   - The only force is gravity, giving a **constant downward acceleration** \\(a_y=-g\\).  \n   - Applying the same constant‑acceleration equations (as in [E1]) yields  \n     \\[\n     y(t)=v_{0y}\\,t-\\frac12 g t^{2},\\qquad v_y(t)=v_{0y}-g t .\n     \\]  \n   - The linear \\(v\\)–\\(t\\) graph described in [E4] is the visual representation of this relationship.\n\n4. **Why the motions are independent**  \n   - Because the horizontal acceleration is zero, the horizontal velocity never changes, no matter how the vertical velocity evolves.  \n   - Conversely, the vertical acceleration depends only on gravity and not on the horizontal speed.  \n   - The bead example in [E2] shows that the **final speed depends only on the vertical drop**, not on the horizontal distance traveled, confirming the mathematical independence of the two components.\n\n5. **Resulting trajectory**  \n   - Combining the two",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.5 Algebraic results for constant acceleration",
+          "page": 116,
+          "slide": null,
+          "evidence_id": 30,
+          "chunk_id": 208,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E1"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.5 Algebraic results for constant acceleration",
+          "page": 116,
+          "slide": null,
+          "evidence_id": 29,
+          "chunk_id": 209,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E2"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.1 The motion of falling objects",
+          "page": 105,
+          "slide": null,
+          "evidence_id": 31,
+          "chunk_id": 186,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E4"
+        }
+      ],
+      "citation_labels": [
+        "E1",
+        "E2",
+        "E4"
+      ],
+      "quoted_spans": [],
+      "keyword_hits": [
+        "horizontal",
+        "vertical",
+        "gravity"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1208,
+        "output_tokens": 1024,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1949,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 15478,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 11,
+      "lesson_id": 167,
+      "question": "How does relative velocity work for a train and a station?",
+      "expected_pages": [
+        [
+          72,
+          74
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 13419,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**1. Core claim (supported by the textbook)**  \n\nRelative velocity is defined by the difference between two objects’ velocities measured in the same reference frame.  If we denote the velocity of object A measured **relative to** object B as \\(v_{AB}\\), then the textbook gives the general rule  \n\n\\[\nv_{AB}= -\\,v_{BA}\\,,\n\\]  \n\nwhich simply says that the velocity of A as seen from B is the opposite of the velocity of B as seen from A [E4].\n\nWhen three objects are involved, the velocities can be added so that the subscripts line up correctly.  For example, the velocity of a ball (B) relative to a couch (C) can be written as  \n\n\\[\nv_{BC}=v_{BT}+v_{TC},\n\\]  \n\nbecause the “inside” subscripts (the T’s) cancel, leaving the same pair of objects on each side of the equation [E3].  The same addition rule is illustrated in the textbook with a truck, a couch and a ball:  \n\n\\[\nv_{BC}=v_{BT}+v_{TC}=5\\;\\text{cm/s}+10\\;\\text{cm/s}=15\\;\\text{cm/s}\\,,\n\\]  \n\nshowing that the ball’s speed relative to the couch is the sum of its speed relative to the truck and the truck’s speed relative to the couch [E2].\n\n**2. Applying the rule to a train and a station**  \n\nLet  \n\n* \\(v_{TS}\\) = velocity of the **train** relative to the **station** (the ground).  \n* \\(v_{ST}\\) = velocity of the **station** relative to the **train**.  \n\nBy the rule \\(v_{AB}= -v_{BA}\\) we have  \n\n\\[\nv_{ST}= -\\,v_{TS}\\,,\n\\]  \n\nso if the train moves eastward at \\(30\\;\\text{m s}^{-1}\\) relative to the station, an observer on the train sees the station moving westward at \\(-30\\;\\text{m s}^{-1}\\) (i.e., 30 m s⁻¹ in the opposite direction) [E4].\n\nIf a passenger walks forward on the train with speed \\(v_{PT}\\) measured **relative to the train**, the passenger’s speed relative to the station is obtained by adding the two velocities that share the same intermediate object (the train):\n\n\\[\nv_{PS}=v_{PT}+v_{TS}\\,,\n\\]  \n\nwhere the subscripts line up (the “T” appears twice in a row) exactly as required by the textbook’s notation rule [E3].  This is the same addition principle used in the truck‑couch‑ball example [E2].\n\n**3. Example (AI‑generated)**  \n\n*Example*: The train travels east at \\(30\\;\\text{m s}^{-1}\\) relative to the station.  A passenger walks forward (east) on the train at \\(2\\;\\text{m s}^{-1}\\) relative to the train.  Using the addition rule, the passenger’s velocity relative to the station is  \n\n\\[\nv_{PS}=v_{PT}+v_{TS}=2\\;\\text{m s}^{-1}+30\\;\\text{m s}^{-1}=32\\;\\text{m s}^{",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.5 Addition of velocities",
+          "page": 73,
+          "slide": null,
+          "evidence_id": 34,
+          "chunk_id": 126,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E2"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.5 Addition of velocities",
+          "page": 72,
+          "slide": null,
+          "evidence_id": 35,
+          "chunk_id": 125,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E3"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.5 Addition of velocities",
+          "page": 74,
+          "slide": null,
+          "evidence_id": 36,
+          "chunk_id": 128,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E4"
+        }
+      ],
+      "citation_labels": [
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "quoted_spans": [],
+      "keyword_hits": [
+        "relative",
+        "velocity",
+        "train"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1145,
+        "output_tokens": 1024,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1631,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 12907,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 12,
+      "lesson_id": 167,
+      "question": "How do you add velocities as vectors?",
+      "expected_pages": [
+        [
+          72,
+          74
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 16930,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**Adding Velocities as Vectors – an intermediate‑level explanation**\n\n---\n\n### 1. Core claim (supported by the textbook)\n\nWhen two objects move relative to one another, the velocity of one object **relative to a third reference frame** is obtained by **vector‑adding** the intermediate velocities.  \nFor example, if a ball moves with velocity \\(v_{BT}\\) relative to a truck, and the truck moves with velocity \\(v_{TC}\\) relative to a couch, the ball’s velocity relative to the couch is  \n\n\\[\nv_{BC}=v_{BT}+v_{TC}=15\\;\\text{cm s}^{-1}\n\\]  \n\n[E1]\n\n---\n\n### 2. How to set up the vector‑addition equation (supported by the textbook)\n\n* Write the velocities so that the **subscript that appears twice in a row** is the one that cancels.  \n* In the example above the subscripts read left‑to‑right as **B C … = … B T T C**; the repeated **T** indicates the internal frame that is eliminated when the two vectors are added.  \n\n[E3]\n\n---\n\n### 3. Sign convention (supported by the textbook)\n\n* Velocities can be **positive or negative** depending on the chosen direction.  \n* If two objects are moving **in the same direction**, the signs are the same and the magnitudes add.  \n* If they move **in opposite directions**, one velocity is negative, and the algebraic sum automatically accounts for the opposite sense (e.g., “both moving backward, you add”).  \n\n[E4]\n\n---\n\n### 4. Practical steps (simplification)\n\n1. **Choose a reference direction** (e.g., to the right = positive).  \n2. **Express each velocity as a vector** in that direction, including sign.  \n3. **Place the vectors tip‑to‑tail** (head‑to‑tail method) or add their components algebraically.  \n4. **Read the resultant vector** from the tail of the first vector to the tip of the last; this is the combined velocity relative to the original reference frame.\n\n*Simplification*: In one dimension this reduces to ordinary addition/subtraction of numbers with signs; in two or three dimensions you add the **x, y (and z) components** separately.\n\n---\n\n### 5. Example (AI‑generated, labelled as an example)\n\n*Example*: A cyclist rides north at \\(5\\;\\text{m s}^{-1}\\) on a train that itself moves north at \\(20\\;\\text{m s}^{-1}\\).  \nUsing vector addition, the cyclist’s speed relative to the ground is  \n\n\\[\n\\mathbf{v}_{\\text{ground}} = \\mathbf{v}_{\\text{cyclist/train}} + \\mathbf{v}_{\\text{train/ground}} = 5\\;\\hat{n} + 20\\;\\hat{n} = 25\\;\\hat{n}\\;\\text{m s}^{-1}.\n\\]\n\n(Here the \\(\\hat{n}\\) denotes the northward unit vector.)\n\n---\n\n### 6. What the sources do **not** cover\n\nThe textbook excerpts do not discuss:\n\n* The graphical parallelogram method for adding non‑collinear velocity vectors.  \n* How to handle relativistic velocities (speeds comparable to the speed of light).  \n\nSince these topics are not present in the provided evidence, they are omitted from the sourced explanation.\n\n---\n\n**Summary** – To add velocities as vectors, write the velocities with consistent subscripts so the intermediate frame cancels, respect the sign convention for direction, and then\n\nGrounding note: Quotation marks were removed from short phrases that do not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.5 Addition of velocities",
+          "page": 73,
+          "slide": null,
+          "evidence_id": 34,
+          "chunk_id": 126,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E1"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.5 Addition of velocities",
+          "page": 72,
+          "slide": null,
+          "evidence_id": 35,
+          "chunk_id": 125,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E3"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.5 Addition of velocities",
+          "page": 74,
+          "slide": null,
+          "evidence_id": 37,
+          "chunk_id": 127,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E4"
+        }
+      ],
+      "citation_labels": [
+        "E1",
+        "E3",
+        "E4"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "both moving backward, you add",
+          "verified_against_returned_page": true,
+          "matched_page": 74
+        }
+      ],
+      "keyword_hits": [
+        "vector",
+        "add",
+        "velocity"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1049,
+        "output_tokens": 1024,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1558,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 16457,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 13,
+      "lesson_id": 167,
+      "question": "Why is motion relative to a frame of reference?",
+      "expected_pages": [
+        [
+          72,
+          74
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 15984,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**Answer**\n\nMotion is not an absolute property of an object; it is defined only **with respect to a chosen frame of reference**. In other words, we describe how fast and in what direction something moves **relative to** some other object or coordinate system.  \n\nBelow is a step‑by‑step explanation that draws on the evidence you provided.\n\n---\n\n### 1. Motion is expressed as a velocity between two objects  \n\nThe textbook introduces the notation  \n\n\\[\nv_{AB}= -\\,v_{BA}\n\\]\n\nand explains it in words as [quotation removed: not found in the verified source] [E3]. This relation shows that **velocity always involves a pair of objects** – there is no single‑object “absolute” velocity.\n\n---\n\n### 2. Different observers (frames) assign different numerical values  \n\nWhen two observers label themselves as “at rest,” they still agree on the **relative** speed of a third object. The example with the “Purple Dino” (who thinks the couch is at rest) and the “Green Dino” (who thinks the truck is at rest) illustrates this: both agree that the ball’s speed relative to the couch is the sum of the ball’s speed relative to the truck and the truck’s speed relative to the couch  \n\n\\[\nv_{BC}=v_{BT}+v_{TC}=15\\;\\text{cm/s}\n\\]  \n\n[E4]. The fact that the same physical situation can be described with different “rest” choices demonstrates that **the frame of reference is a matter of convention**, not a property of the motion itself.\n\n---\n\n### 3. Adding velocities requires a common frame  \n\nWhen we combine motions, we must write the velocities with matching subscripts so that the intermediate object (the “inside” subscript) cancels correctly. The textbook stresses that [quotation removed: not found in the verified source] [E2]. This bookkeeping rule exists precisely because **each velocity is measured in a particular frame**, and only by aligning those frames can we obtain a meaningful total velocity.\n\n---\n\n### 4. Sign conventions (positive/negative) reflect direction relative to the frame  \n\nThe discussion of “negative velocities in relative motion” points out that we keep track of the sign of a velocity to indicate whether an object moves **with** or **against** the chosen positive direction of the reference frame [E2]. If we tried to make every velocity positive by definition, we would lose information about the direction of motion, which is essential for describing how objects move relative to each other.\n\n---\n\n### 5. Why a frame is necessary – a synthesis  \n\nPutting the pieces together:\n\n* **Velocity is defined between two objects** (the moving object and the reference object) – see the rule \\(v_{AB} = -v_{BA}\\) [E3].\n* **Different observers can choose different objects as “at rest,”** yet they all agree on the relative velocities when they correctly transform between frames – see the Dino example [E4].\n* **Combining velocities** requires that the intermediate frames match, otherwise the algebra does not represent a real physical motion – see the subscript‑matching rule [E2].\n* **Signs of velocity** encode direction relative to the chosen frame, preserving essential information about how objects move with respect to each other – see the discussion of negative velocities [E\n\nGrounding note: Unverified quoted text was removed because it does not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.5 Addition of velocities",
+          "page": 72,
+          "slide": null,
+          "evidence_id": 35,
+          "chunk_id": 125,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E2"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.5 Addition of velocities",
+          "page": 74,
+          "slide": null,
+          "evidence_id": 36,
+          "chunk_id": 128,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E3"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.5 Addition of velocities",
+          "page": 73,
+          "slide": null,
+          "evidence_id": 34,
+          "chunk_id": 126,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E4"
+        }
+      ],
+      "citation_labels": [
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "absolute",
+          "verified_against_returned_page": true,
+          "matched_page": 72
+        },
+        {
+          "quote": "at rest,",
+          "verified_against_returned_page": true,
+          "matched_page": 73
+        },
+        {
+          "quote": "Purple Dino",
+          "verified_against_returned_page": true,
+          "matched_page": 73
+        },
+        {
+          "quote": "Green Dino",
+          "verified_against_returned_page": true,
+          "matched_page": 73
+        },
+        {
+          "quote": "negative velocities in relative motion",
+          "verified_against_returned_page": true,
+          "matched_page": 72
+        },
+        {
+          "quote": "at rest,",
+          "verified_against_returned_page": true,
+          "matched_page": 73
+        }
+      ],
+      "keyword_hits": [
+        "frame",
+        "reference",
+        "relative"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1143,
+        "output_tokens": 1024,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1631,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 15461,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 14,
+      "lesson_id": 164,
+      "question": "What does the sign of velocity tell you about direction?",
+      "expected_pages": [
+        [
+          67,
+          68
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 16850,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**Answer**\n\nThe sign of a velocity tells you whether the object is moving in the *positive* or *negative* direction along the chosen coordinate axis.\n\n1. **Definition‑based claim** – Velocity is defined as the ratio  \n\n\\[\nv=\\frac{\\Delta x}{\\Delta t},\n\\]\n\nso the sign of \\(v\\) is the sign of the displacement \\(\\Delta x\\) during the time interval \\(\\Delta t\\) (which is always positive). If \\(\\Delta x\\) is positive, the velocity is positive; if \\(\\Delta x\\) is negative, the velocity is negative. In a one‑dimensional situation, a **negative velocity therefore means that the object’s position coordinate \\(x\\) is decreasing with time**, i.e., it is moving opposite to the direction we have labelled as positive. This is stated explicitly in the textbook: [quotation removed: not found in the verified source] [E5].\n\n2. **Reference‑frame claim** – Which direction is called “positive” is a matter of convention. When we set up a coordinate system we must decide where the origin is and which way the axis points (the *positive* direction). Any consistent choice is valid, but the sign of the velocity is always interpreted relative to that chosen positive direction [E3], [E4].\n\n---\n\n### Examples (illustrative, not sourced)\n\n*Example 1*: If we define the +x axis to point east, a car traveling east with \\(v = +15\\ \\text{m s}^{-1}\\) has a positive velocity. The same car traveling west would have \\(v = -15\\ \\text{m s}^{-1}\\); the negative sign tells us it is moving opposite to the +x direction.\n\n*Example 2*: In a graph of position vs. time, a straight line that slopes upward (position increasing with time) has a positive slope, so the velocity is positive. A line that slopes downward has a negative slope, indicating a negative velocity and motion toward decreasing \\(x\\) [E1] (the slope interpretation of velocity).\n\n---\n\n### Simplification\n\nThink of the sign as a simple “arrow”: **+** means go forward along the axis you chose as positive; **–** means go backward.\n\n---\n\n### Information not directly supported by the provided sources\n\nThe discussion of how observers might *perceive* motion (e.g., the train‑station example) is interesting but does not directly address the sign‑direction relationship, so it is omitted from the core answer.\n\nGrounding note: Unverified quoted text was removed because it does not appear verbatim in the stored source. Grounding note: Quotation marks were removed from short phrases that do not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 67,
+          "slide": null,
+          "evidence_id": 10,
+          "chunk_id": 116,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E1"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.1 Types of motion",
+          "page": 66,
+          "slide": null,
+          "evidence_id": 11,
+          "chunk_id": 114,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E3"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.1 Types of motion",
+          "page": 64,
+          "slide": null,
+          "evidence_id": 12,
+          "chunk_id": 109,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E4"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 67,
+          "slide": null,
+          "evidence_id": 8,
+          "chunk_id": 115,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E5"
+        }
+      ],
+      "citation_labels": [
+        "E1",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "positive",
+          "verified_against_returned_page": true,
+          "matched_page": 67
+        }
+      ],
+      "keyword_hits": [
+        "negative",
+        "direction",
+        "velocity"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1299,
+        "output_tokens": 775,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1771,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 16354,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 15,
+      "lesson_id": 164,
+      "question": "What are the units of velocity and acceleration?",
+      "expected_pages": [
+        [
+          67,
+          68
+        ],
+        [
+          103,
+          116
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 14083,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**Units of velocity**\n\n- **Claim (supported by evidence)** – Velocity is defined as the rate of change of position with respect to time, \\(v = \\frac{dx}{dt}\\). Because the displacement \\(dx\\) is measured in **meters** and the time interval \\(dt\\) in **seconds**, the resulting unit is **meters per second (m / s)**. This is explicitly confirmed in the textbook excerpts:  \n  - [quotation removed: not found in the verified source] [E1]  \n  - “When we divide a number that has units of meters by another number that has units of seconds, we get units of meters per second, which can be written m/s.” [E3]\n\n**Units of acceleration**\n\n- **Information not supported by the provided sources** – The excerpts do not contain a direct statement about the units of acceleration. Acceleration is defined as the rate of change of velocity with respect to time, \\(a = \\frac{dv}{dt}\\). If we combine the known unit of velocity (m / s) with the time unit (s), the resulting unit is **meters per second squared (m / s²)**. However, because this derivation is not explicitly present in any of the cited passages, we must label it as **unsourced**.\n\n**Summary**\n\n- Velocity → **m / s** (supported by [E1] and [E3]).\n- Acceleration → **m / s²** (logical consequence of the definition, but not directly cited in the given sources).\n\nGrounding note: Unverified quoted text was removed because it does not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 68,
+          "slide": null,
+          "evidence_id": 9,
+          "chunk_id": 118,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E1"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.3 Graphs of motion; velocity",
+          "page": 67,
+          "slide": null,
+          "evidence_id": 10,
+          "chunk_id": 116,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E3"
+        }
+      ],
+      "citation_labels": [
+        "E1",
+        "E3"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "When we divide a number that has units of meters by another number that has units of seconds, we get units of meters per second, which can be written m/s.",
+          "verified_against_returned_page": true,
+          "matched_page": 67
+        }
+      ],
+      "keyword_hits": [
+        "m/s",
+        "units",
+        "acceleration"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1261,
+        "output_tokens": 683,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1642,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 13560,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 16,
+      "lesson_id": 165,
+      "question": "What are the constant acceleration equations?",
+      "expected_pages": [
+        [
+          113,
+          116
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 13717,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**Constant‑acceleration (kinematic) equations**\n\nBelow are the algebraic relations that describe the motion of a particle when its acceleration **a** is the same at every instant.  \nEach relation is followed by the evidence label(s) that support it.\n\n| Equation | Meaning | Evidence |\n|----------|---------|----------|\n| **1. \\(a = \\dfrac{\\Delta v}{\\Delta t}\\)** | Acceleration is the change of velocity per unit time. | [E5] |\n| **2. \\(v = v_{0} + a\\,t\\)** | Velocity after a time *t* starting from an initial velocity *\\(v_{0}\\)*. This follows from integrating the definition of acceleration (Eq. 1) with *a* constant. | The integration step \\(a = dv/dt\\) → \\(v = a t + v_{0}\\) is implied by the discussion in [E3] (where acceleration is defined as a derivative and later integrated). |\n| **3. \\(x = x_{0} + v_{0}t + \\dfrac{1}{2}a t^{2}\\)** | Position after a time *t* starting from an initial position *\\(x_{0}\\)* and initial velocity *\\(v_{0}\\)*. This is obtained by integrating Eq. 2 once more. | The derivation in [E3] shows the special case *\\(v_{0}=0\\)* → \\(x = \\tfrac12 a t^{2} + x_{0}\\). Adding the linear term *\\(v_{0}t\\)* follows directly from the more general integration of \\(v = v_{0}+a t\\). |\n| **4. \\(v^{2} = v_{0}^{2} + 2a\\,(x - x_{0})\\)** | Relates final speed to displacement without explicit reference to time. | **No direct evidence** for this exact algebraic form appears in the supplied excerpts. The provided sources give the definitions of acceleration and the integration to position, but they do not present the \\(v^{2}\\) equation. Therefore we must acknowledge that the source material does not support this claim. |\n\n---\n\n### How the equations are obtained (simplified reasoning)\n\n1. **Start with the definition of acceleration**  \n   \\[\n   a = \\frac{dv}{dt} \\\n\nGrounding note: Quotation marks were removed from short phrases that do not appear verbatim in the stored source.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.5 Algebraic results for constant acceleration",
+          "page": 114,
+          "slide": null,
+          "evidence_id": 26,
+          "chunk_id": 205,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E3"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.5 Algebraic results for constant acceleration",
+          "page": 115,
+          "slide": null,
+          "evidence_id": 39,
+          "chunk_id": 206,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E5"
+        }
+      ],
+      "citation_labels": [
+        "E3",
+        "E5"
+      ],
+      "quoted_spans": [],
+      "keyword_hits": [
+        "acceleration",
+        "velocity",
+        "time"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1301,
+        "output_tokens": 1024,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1565,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 13216,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 17,
+      "lesson_id": 166,
+      "question": "If a ball is dropped from rest, how fast is it moving after a given time?",
+      "expected_pages": [
+        [
+          107,
+          116
+        ]
+      ],
+      "expected_quote": null,
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 13189,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "source",
+      "answer": "**Answer**\n\nWhen a ball is released from rest it experiences a constant downward acceleration equal to the acceleration due to gravity, \\(g\\).  \nFor constant acceleration the velocity‑time relation is  \n\n\\[\nv(t)=a\\,t+v_{0},\n\\]\n\nwhere \\(a\\) is the acceleration and \\(v_{0}\\) the initial velocity.  \nBecause the ball is *dropped* (not thrown), its initial velocity is zero \\((v_{0}=0)\\) and the acceleration is \\(a=g\\).  Hence  \n\n\\[\n\\boxed{v(t)=g\\,t}.\n\\]\n\nIf we use the commonly‑rounded value \\(g\\approx 10\\;\\text{m s}^{-2}\\) (which is only about 2 % low) the speed after each second increases by roughly 10 m s\\(^{-1}\\) [**E1**].  For example, after three seconds the ball’s speed is  \n\n\\[\nv(3\\;\\text{s}) = 10\\;\\text{m s}^{-2}\\times 3\\;\\text{s}=30\\;\\text{m s}^{-1},\n\\]\n\nexactly as illustrated in the “despondent physics student” example in the textbook [**E1**].\n\nA more formal derivation starts from the definition of acceleration as the time derivative of velocity, \\(a = dv/dt\\).  Integrating once gives \\(v = a t + v_{0}\\); with \\(v_{0}=0\\) for a dropped ball we obtain the same result \\(v = g t\\) [**E2**].\n\n---\n\n### Summary of the key points (clearly labeled)\n\n1. **Claim (supported by evidence)** – A ball dropped from rest accelerates at \\(g\\) and its speed after time \\(t\\) is \\(v = g t\\) [**E2**].\n2. **Example (from source)** – Using \\(g\\approx10\\;\\text{m s}^{-2}\\), after 3 s the speed is \\(30\\;\\text{m s}^{-1}\\) [**E1**].\n3. **Simplification** – In many introductory problems we approximate \\(g\\) as \\(10\\;\\text{m s}^{-2}\\) to make arithmetic easier; the exact value is \\(9.8\\;\\text{m s}^{-2}\\) (not explicitly given in the excerpts but standard physics knowledge).  \n4. **Information not supported by the sources** – Any discussion of air resistance, varying \\(g\\) with altitude, or relativistic effects would go beyond the provided evidence and is therefore omitted.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.2 Acceleration",
+          "page": 107,
+          "slide": null,
+          "evidence_id": 21,
+          "chunk_id": 191,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E1"
+        },
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "3.5 Algebraic results for constant acceleration",
+          "page": 114,
+          "slide": null,
+          "evidence_id": 26,
+          "chunk_id": 205,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E2"
+        }
+      ],
+      "citation_labels": [
+        "E1",
+        "E2"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "despondent physics student",
+          "verified_against_returned_page": true,
+          "matched_page": 107
+        }
+      ],
+      "keyword_hits": [
+        "9.8",
+        "time",
+        "speed"
+      ],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1286,
+        "output_tokens": 768,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 1747,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 12707,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": 1.0
+      }
+    },
+    {
+      "id": 18,
+      "lesson_id": 163,
+      "question": "What is the dot product of two vectors?",
+      "expected_pages": [],
+      "expected_quote": null,
+      "expect_abstention": true,
+      "status_code": 200,
+      "wall_latency_ms": 6434,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "evidence_type": "external",
+      "answer": "**Note:** No source material was supplied for this question, so none of the statements below can be backed by numbered evidence. All explanations are therefore **information not supported by the sources** (i.e., they are based on general knowledge rather than cited references).\n\n---\n\n### 1. Definition (unsourced)\n\nThe **dot product** (also called the scalar product) of two vectors **\\(\\mathbf{a}\\)** and **\\(\\mathbf{b}\\)** is a single number (a scalar) defined by  \n\n\\[\n\\mathbf{a}\\!\\cdot\\!\\mathbf{b}=|\\mathbf{a}|\\,|\\mathbf{b}|\\,\\cos\\theta,\n\\]\n\nwhere \\(|\\mathbf{a}|\\) and \\(|\\mathbf{b}|\\) are the magnitudes of the vectors and \\(\\theta\\) is the angle between them.\n\n---\n\n### 2. Component‑wise formula (unsourced)\n\nIf the vectors are expressed in Cartesian coordinates,  \n\n\\[\n\\mathbf{a}= (a_x, a_y, a_z), \\qquad \\mathbf{b}= (b_x, b_y, b_z),\n\\]\n\nthe dot product can be computed as  \n\n\\[\n\\mathbf{a}\\!\\cdot\\!\\mathbf{b}=a_x b_x + a_y b_y + a_z b_z.\n\\]\n\nFor two‑dimensional vectors the same rule applies with only the \\(x\\) and \\(y\\) components.\n\n---\n\n### 3. Geometric meaning (unsourced)\n\n- The dot product measures how much one vector extends in the direction of the other.  \n- If \\(\\mathbf{a}\\!\\cdot\\!\\mathbf{b}>0\\), the angle \\(\\theta\\) is acute (vectors point roughly the same way).  \n- If \\(\\mathbf{a}\\!\\cdot\\!\\mathbf{b}=0\\), the vectors are **orthogonal** (perpendicular).  \n- If \\(\\mathbf{a}\\!\\cdot\\!\\mathbf{b}<0\\), the angle is obtuse (vectors point in opposite general directions).\n\n---\n\n### 4. Example calculation (example)\n\n**Example:**  \n\\(\\mathbf{u}= (2, -1, 3)\\) and \\(\\mathbf{v}= (4, 0, -2)\\).\n\n\\[\n\\mathbf{u}\\!\\cdot\\!\\mathbf{v}= (2)(4) + (-1)(0) + (3)(-2) = 8 + 0 - 6 = 2.\n\\]\n\nThe result, \\(2\\), is a scalar; it tells us the projection of \\(\\mathbf{u}\\) onto \\(\\mathbf{v}\\) (or vice‑versa) is positive but relatively small compared with the magnitudes of the vectors.\n\n---\n\n### 5. Common properties (unsourced)\n\n| Property | Statement |\n|----------|-----------|\n| **Commutative** | \\(\\mathbf{a}\\!\\cdot\\!\\mathbf{b}= \\mathbf{b}\\!\\cdot\\!\\mathbf{a}\\) |\n| **Distributive over addition** | \\(\\mathbf{a}\\!\\cdot\\!(\\mathbf{b}+\\mathbf{c}) = \\mathbf{a}\\!\\cdot\\!\\mathbf{b} + \\mathbf{a}\\!\\cdot\\!\\mathbf{c}\\) |\n| **Scalar multiplication** | \\((k\\mathbf{a})\\!\\cdot\\!\\mathbf{b}=k(\\mathbf{a}\\!\\cdot\\!\\mathbf{b})\\) for any real number \\(k\\) |\n| **Relation to magnitude** | \\(\\mathbf{a}\\!\\cdot\\!\\mathbf{a}=|\\mathbf{a}|^{2}\\) |\n\n---\n\n### 6. Simplified intuition (simplification)\n\nThink of the dot product as “how much one vector goes in the direction of the",
+      "sources": [],
+      "citation_labels": [],
+      "quoted_spans": [],
+      "keyword_hits": [],
+      "usage": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 327,
+        "output_tokens": 1024,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 0,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 5918,
+        "fallback_used": true,
+        "fallback_from": "google_gemini",
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": null
+      }
+    },
+    {
+      "id": 19,
+      "lesson_id": 164,
+      "question": "Quote exactly: Physics is all about the conscious understanding of motion",
+      "expected_pages": [
+        [
+          59,
+          59
+        ]
+      ],
+      "expected_quote": "Physics is all about the conscious understanding of motion",
+      "expect_abstention": false,
+      "status_code": 200,
+      "wall_latency_ms": 159,
+      "provider": "aqvera",
+      "model": "verified-source",
+      "evidence_type": "source",
+      "answer": "Stored wording from Mechanics, 2.1 Types of motion, p. 59:\n\n“Physics is all about the conscious understanding of motion”\n\n[E1] Verified against the ingested source version. This is a direct excerpt, not a generated quotation.",
+      "sources": [
+        {
+          "document_id": "crowell-mechanics",
+          "document_title": "Mechanics",
+          "section": "2.1 Types of motion",
+          "page": 59,
+          "slide": null,
+          "evidence_id": 6,
+          "chunk_id": 100,
+          "source_key": "crowell-mechanics",
+          "version_id": 1,
+          "url": "https://www.lightandmatter.com/mechanics/",
+          "license_name": "CC BY-SA 3.0",
+          "verification_status": "VERIFIED",
+          "citation_id": "E1"
+        }
+      ],
+      "citation_labels": [
+        "E1"
+      ],
+      "quoted_spans": [
+        {
+          "quote": "Physics is all about the conscious understanding of motion",
+          "verified_against_returned_page": true,
+          "matched_page": 59
+        }
+      ],
+      "keyword_hits": [],
+      "usage": {
+        "provider": "aqvera",
+        "model": "verified-source",
+        "input_tokens": 18,
+        "output_tokens": 0,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 2031,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 101,
+        "fallback_used": false,
+        "fallback_from": null,
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": null
+      }
+    },
+    {
+      "id": 20,
+      "lesson_id": 164,
+      "question": "Quote exactly: Gravity is caused by the curvature of the moon in 1842",
+      "expected_pages": [],
+      "expected_quote": null,
+      "expect_abstention": true,
+      "status_code": 200,
+      "wall_latency_ms": 605,
+      "provider": "aqvera",
+      "model": "verified-source",
+      "evidence_type": "uncertain",
+      "answer": "I cannot verify that quotation against the linked verified source, so I will not present it as source wording. The stored text does not contain that exact passage. I can show a verified excerpt or explain the topic in my own words instead.",
+      "sources": [],
+      "citation_labels": [],
+      "quoted_spans": [],
+      "keyword_hits": [],
+      "usage": {
+        "provider": "aqvera",
+        "model": "verified-source",
+        "input_tokens": 17,
+        "output_tokens": 0,
+        "cached_input_tokens": 0,
+        "retrieval_tokens": 0,
+        "estimated_cost_usd": 0.0,
+        "first_token_latency_ms": null,
+        "total_latency_ms": 556,
+        "fallback_used": false,
+        "fallback_from": null,
+        "success": true
+      },
+      "checks": {
+        "request_ok": true,
+        "evidence_relevance": true,
+        "citation_accuracy": true,
+        "quote_integrity": true,
+        "keyword_coverage": null
+      }
+    }
+  ]
+}

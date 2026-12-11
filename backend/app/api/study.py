@@ -1,5 +1,6 @@
 """Study features API routes: notes, notebooks, tags, topics, flashcards, assessments, progress."""
 
+import json
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
@@ -17,6 +18,7 @@ from app.schemas.study import (
     FlashcardReviewCreate, FlashcardReviewRead,
     AssessmentCreate, AssessmentUpdate, AssessmentRead,
     AssessmentQuestionCreate, AssessmentQuestionRead,
+    StudentAssessmentQuestionRead,
     AssessmentAttemptCreate, AssessmentAttemptRead,
     AssessmentAnswerCreate, AssessmentAnswerRead,
     TopicMasteryRead,
@@ -334,6 +336,47 @@ def get_assessment(
     if not assessment:
         raise HTTPException(status_code=404, detail="Assessment not found")
     return assessment
+
+
+@router.get(
+    "/assessments/{assessment_id}/questions",
+    response_model=List[StudentAssessmentQuestionRead],
+)
+def list_assessment_questions_student(
+    assessment_id: int,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Return questions for a student to take (correct answers hidden)."""
+    assessment = study_service.get_assessment_with_questions(
+        db, assessment_id, current_user.id
+    )
+    if not assessment:
+        raise HTTPException(status_code=404, detail="Assessment not found")
+    result: list[dict] = []
+    for q in sorted(assessment.questions, key=lambda x: (x.order_index or 0, x.id)):
+        options = q.options
+        if options:
+            try:
+                opts = json.loads(options)
+                opts = [
+                    {k: v for k, v in o.items() if k != "is_correct"}
+                    for o in opts
+                ]
+                options = json.dumps(opts)
+            except Exception:
+                pass
+        result.append(
+            {
+                "id": q.id,
+                "question_type": q.question_type,
+                "stem": q.stem,
+                "options": options,
+                "points": q.points,
+                "order_index": q.order_index,
+            }
+        )
+    return result
 
 
 @router.post("/assessments/{assessment_id}/questions", response_model=AssessmentQuestionRead, status_code=status.HTTP_201_CREATED)

@@ -1,5 +1,6 @@
 """Authentication service: register, login, password hashing, sessions, profile, preferences, onboarding."""
 
+import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -12,9 +13,23 @@ from app.models.auth import (
     EmailVerification,
     UserPreference,
     OnboardingRecord,
+    OAuthAccount,
 )
 from app.schemas.auth import UserRegister, UserLogin, ProfileUpdate, PasswordChange
 from app.core.security import get_password_hash, verify_password
+from app.core.config import settings
+
+GOOGLE_PROVIDER = "google"
+
+
+def hash_token(token: str) -> str:
+    """Hash a high-entropy token (refresh token, reset token, etc.).
+
+    Tokens are already unguessable, so a fast keyed hash is appropriate;
+    bcrypt is unsuitable here because it rejects inputs longer than 72 bytes,
+    which JWT refresh tokens routinely exceed.
+    """
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def get_user_by_email(db: Session, email: str) -> Optional[User]:
@@ -49,6 +64,64 @@ def create_user(db: Session, user_in: UserRegister) -> User:
 
     db.commit()
     return db_user
+
+
+def get_oauth_account(
+    db: Session, provider: str, provider_user_id: str
+) -> Optional[OAuthAccount]:
+    """Look up a linked third-party account by provider and provider subject id."""
+    return (
+        db.query(OAuthAccount)
+        .filter(OAuthAccount.provider == provider, OAuthAccount.provider_user_id == provider_user_id)
+        .first()
+    )
+
+
+def create_oauth_account(
+    db: Session, user_id: int, provider: str, provider_user_id: str, email: str
+) -> OAuthAccount:
+    """Link a third-party account to an AQVERA user."""
+    account = OAuthAccount(
+        user_id=user_id,
+        provider=provider,
+        provider_user_id=provider_user_id,
+        email=email,
+    )
+    db.add(account)
+    db.commit()
+    db.refresh(account)
+    return account
+
+
+def verify_google_id_token(credential: str) -> Optional[dict]:
+    """Verify a Google ID token (OIDC).
+
+    Validates signature, issuer, audience, expiry, and email verification status.
+    Returns the decoded claims dict, or None if the token is invalid.
+    """
+    if not settings.google_oauth_configured:
+        return None
+    try:
+        from google.oauth2 import id_token
+        from google.auth.transport import requests as google_requests
+
+        claims = id_token.verify_oauth2_token(
+            credential,
+            google_requests.Request(),
+            audience=settings.GOOGLE_CLIENT_ID,
+        )
+    except Exception:
+        return None
+
+    # Google hardcodes issuer to these values.
+    issuer = claims.get("iss")
+    if issuer not in ("accounts.google.com", "https://accounts.google.com"):
+        return None
+    if not claims.get("email_verified"):
+        return None
+    if not claims.get("sub"):
+        return None
+    return claims
 
 
 def authenticate_user(db: Session, email: str, password: str) -> Optional[User]:
@@ -183,7 +256,7 @@ def create_session(
     ttl_minutes: int = 30,
 ) -> UserSession:
     """Create a user session with a hashed refresh token."""
-    token_hash = get_password_hash(refresh_token)
+    token_hash = hash_token(refresh_token)
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=ttl_minutes)
     session = UserSession(
         user_id=user_id,
@@ -202,7 +275,7 @@ def get_session_by_refresh_hash(
     db: Session, refresh_token: str
 ) -> Optional[UserSession]:
     """Look up a session by its refresh token hash."""
-    token_hash = get_password_hash(refresh_token)
+    token_hash = hash_token(refresh_token)
     return (
         db.query(UserSession)
         .filter(

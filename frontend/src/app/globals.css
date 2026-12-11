@@ -1,16 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #101d2b;
-  --color-navy: #192c3a;
-  --color-paper: #f6f5f0;
-  --color-white: #ffffff;
-  --color-sage: #c7e8dc;
-  --color-sage-dark: #315c50;
-  --color-terracotta: #d49b72;
-  --color-muted: #4b5563;
-  --color-border: #e7e8e3;
-  --color-surface: #efeee8;
+  --color-ink: #17324D;
+  --color-navy: #0F172A;
+  --color-background: #FFFFFF;
+  --color-white: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: #F0F7FF;
+  --color-baby-blue: #BFE7FF;
+  --color-baby-blue-deep: #90CAF9;
+  --color-baby-blue-text: #1565C0;
+  --color-blue: #2563EB;
+  --color-blue-deep: #1D4ED8;
+  --color-blue-light: #EFF6FF;
+  --color-orange: #F4A261;
+  --color-orange-deep: #E07B3E;
+  --color-orange-light: #FFF4ED;
+  --color-muted: #64748B;
+  --color-border: #DCEAF3;
+  --color-success: #059669;
+  --color-success-light: #ECFDF5;
+
+  /* Mint-green identity for the AQVERA AI chatbot launcher only.
+     Core palette (white/baby blue/orange) is preserved; mint is a documented
+     page-specific exception for the AI tutor launcher and its related states. */
+  --color-mint-surface: #DDF8E7;
+  --color-mint-surface-hover: #C4F6CE;
+  --color-mint-accent: #8AD7A5;
+  --color-dark-green: #17633D;
 
   --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-editorial: "Crimson Text", ui-serif, Georgia, serif;
@@ -18,22 +35,37 @@
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
 }
 
 body {
-  background: var(--color-paper);
+  background: var(--color-background);
   color: var(--color-ink);
   font-family: var(--font-inter);
   margin: 0;
+  min-width: 320px;
+  text-rendering: optimizeLegibility;
 }
 
 html {
   scroll-behavior: smooth;
 }
 
+::selection {
+  background: var(--color-blue-light);
+  color: var(--color-ink);
+}
+
 a {
   color: inherit;
   text-decoration: none;
+}
+
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .sr-only {
@@ -48,10 +80,36 @@ a {
   border-width: 0;
 }
 
-button,
-a[role="button"],
-input[type="button"],
-input[type="submit"] {
-  min-width: 24px;
-  min-height: 24px;
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
+
+/* RTL support */
+[dir="rtl"] {
+  direction: rtl;
+}
+
+[dir="rtl"] .flex {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .flex-col {
+  flex-direction: column;
+}
+
+/* Logical property helpers for RTL */
+.ps-4 { padding-inline-start: 1rem; }
+.pe-4 { padding-inline-end: 1rem; }
+.ms-4 { margin-inline-start: 1rem; }
+.me-4 { margin-inline-end: 1rem; }

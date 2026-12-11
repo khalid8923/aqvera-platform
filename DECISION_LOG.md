@@ -203,7 +203,7 @@ All architectural decisions are recorded here with a status:
 |---|----------|--------|-----------|
 | P2-1 | Auth: Remove development-user fallback from `get_current_user()` | DECIDED | Critical security fix. No silent default user. All protected routes require valid JWT bearer token; unauthenticated requests receive 401. `get_or_create_dev_user()` removed from auth and course services. |
 | P2-2 | Frontend: Migrate all protected API calls from raw `fetch` to `apiFetch` | DECIDED | Dashboard, courses, course workspace, and resources pages now use the auth-aware `apiFetch` client with automatic bearer token injection. Sign-in-required gating added for unauthenticated users. |
-| P2-3 | Migrations: Write complete initial Alembic migration with all table definitions | DECIDED | Replaces empty migration that relied on `create_all()`. `alembic check` passes. Migrations are additive only (no table/column drops). |
+| P2-3 | Migrations: Write complete initial Alembic migration with all table definitions | PARTIAL | Replaces empty migration that relied on `create_all()`. Migrations are additive only (no table/column drops). New migration `i1j2k3l4m5n6` adds `comprehension_questions.mastery_recorded` and applies via `alembic upgrade head`. `alembic check` reports pre-existing model/migration drift unrelated to this change (`courses.owner_id` FK ondelete, `student_profiles.onboarding_completed` nullable) plus a minor `server_default` vs `default` difference on the new `mastery_recorded` column; the migration itself applies cleanly and the DB is at the head revision. |
 | P2-4 | Email: Expose honest configuration state via `/auth/email/config` | DECIDED | SMTP settings added to `.env.example` and `Settings`. `EmailService` raises `EmailNotConfiguredError` when SMTP is absent. No fake email-sending claims. |
 | P2-5 | Background processing: In-process daemon threads instead of Redis/Celery | DECIDED | Redis/Docker unavailable. Material processing runs in a daemon thread; clients poll `/materials/{id}/status`. Thread registry prevents duplicate processing. Revisit for production scale. |
 | P2-6 | Spaced repetition: SM-2 algorithm for flashcard reviews | DECIDED | Simple, explainable, deterministic. Tracks interval, ease factor, repeat count, lapses, next review date. Bayesian KT deferred (D4). |
@@ -217,7 +217,204 @@ All architectural decisions are recorded here with a status:
 | # | Decision | Status | Rationale |
 |---|----------|--------|-----------|
 | PR-1 | Publish the platform as a public GitHub repository under an explicit no-license notice | DECIDED | The source is published for transparency and review. No open-source license was authorized, so no license file was added. |
-| PR-2 | Exclude local databases, uploads, caches, test reports, generated screenshots, and vendored tooling from tracking and history | DECIDED | ackend/aqvera.db contained seeded user accounts with email addresses and password hashes, and user uploads were tracked. Release history was rewritten so these artifacts no longer appear in the published repository. |
+| PR-2 | Exclude local databases, uploads, caches, test reports, generated screenshots, and vendored tooling from tracking | PARTIAL | `backend/.release-backup-20261205-2350/` (aqvera.db.bak + 92 upload files) removed from git tracking via `git rm --cached`; .gitignore updated to cover `.release-backup-*/`, `*.db.bak`, `*.sqlite.bak`, root `aqvera.db`, `*.db`, `*.sqlite`. Local files preserved and backed up outside git. Git history rewrite NOT performed (no force push per policy); sensitive data remains recoverable from commit `09a6acd` in history. |
 | PR-3 | Keep only \.env.example\ with placeholders; all real configuration stays in \ackend/.env\ | DECIDED | Prevents credential leakage. \.gitignore\ now covers environment files, keys, databases, dumps, logs, uploads, and local tooling. |
-| PR-4 | Maintain two repositories: a clean public \qvera-platform\ and a private legacy archive | DECIDED | Force-pushed commits remain retrievable by SHA on GitHub. The legacy repository was renamed to \qvera-legacy-archive\ and made private so the exposed database is not publicly reachable. |
+| PR-4 | Maintain a clean public repository; private legacy archive NOT created | BLOCKED | Force-push and history rewrite are prohibited by policy. No legacy archive repository was created. Sensitive data (400 user records in aqvera.db.bak, ~92 upload files) remains in git history at commit `09a6acd` and is recoverable by SHA. History cleanup requires `git filter-repo`/BFG + force push, which is blocked pending policy review. |
 | PR-5 | Record feature status honestly as implemented, partial, or planned | DECIDED | \README.md\ distinguishes 8 working, 21 partial, and 107 not-implemented/UI-only capabilities, matching \rtifacts/full-transformation/FEATURE_REGISTRY.md\. |
+
+---
+
+## Phase 1: Complete Learning Journey (this continuation)
+
+| # | Decision | Status | Rationale |
+|---|----------|--------|-----------|
+| PJ-1 | New domain models: Lesson, Enrollment, LessonProgress + course detail fields | DECIDED | The existing model had courses and topics but no lesson content, no enrollment, and no lesson progress — making the "start learning → track → resume" journey impossible. Added to backend/app/models/course.py with Alembic migration a3f7d1e2c4b6_add_learning_journey_models.py. Additive only; existing tables/columns preserved via app/db/schema_compat.py. |
+| PJ-2 | Course content and enrollment are owner-scoped; no public catalog of other users' courses | DECIDED | AQVERA's course model is user-owned (no public catalog exists and none may be fabricated per constraints). Discovery surfaces the student's own courses organized by academic section, with honest empty states when no lessons exist. |
+| PJ-3 | Lesson content stored as lightweight structured text (headings, fenced code blocks, blockquotes, paragraphs) rendered client-side | DECIDED | Avoids introducing a rich-text editor or new dependency. A small parser renders the lesson body into readable headings, paragraphs, code blocks, and blockquotes. |
+| PJ-4 | Progress persists via LessonProgress + Enrollment.last_accessed_at/last_lesson_id; "Continue learning" on /progress and course workspace | DECIDED | Connected actual student activity (marking a lesson complete) to persistent DB records. Progress restores after refresh/login. No hardcoded percentages. |
+| PJ-5 | Assessments already connected to TopicMastery via complete_attempt; no new adaptive logic added | DECIDED | Existing assessment → mastery path was preserved and surfaced in the journey; no fake mastery claims or fabricated recommendations. |
+
+---
+
+## Phase 2: Complete User Experience & AI-Powered Learning (this continuation)
+
+| # | Decision | Status | Rationale |
+|---|----------|--------|-----------|
+| PX-1 | AiPanel is context-aware: accepts courseId + lessonId + lessonTitle, passes lesson_id + mode to /ai/tutor/ask | DECIDED | The existing Tutor service already supported modes (explain/simplify/step_by_step/examples/practice/summary/misconception) and lesson_id, but the frontend hardcoded lesson_id=null and offered no explanation choices. Wired lesson context through Shell → AiPanel and added a real mode selector with distinct default questions per mode. No new backend needed. |
+| PX-2 | Explanation modes are functional (distinct `mode` + prefilled question), not decorative | DECIDED | Each mode chip sets the tutor `mode` and prefill the input with a mode-appropriate question, so the tutor actually behaves differently (per Tutor.mode_instructions). Student can change approach at any time. |
+| PX-3 | Lesson page connects to AI Tutor via "Ask AI tutor" button opening AiPanel with lesson context | DECIDED | Shell's AiPanel is now controllable (aiPanelOpen/onAiPanelOpenChange) so the lesson page can open the companion pre-bound to the current course + lesson. Lesson and tutor feel connected. |
+| PX-4 | Dashboard adds "What should I learn next?" recommendations from /api/student/recommendations (real mastery evidence) | DECIDED | Existing adaptive.get_next_best_actions endpoint already produced evidence-grounded next-best actions; surface them on the home screen so students understand what to learn next and why. No fabricated stats. |
+| PX-5 | Multimodal (audio/image generation) left unavailable | DECIDED | The ai/multimodal directory is empty and no zero-cost speech/image capability is verified. Per zero-cost policy, no paid calls and no simulated features; capability honestly left unavailable rather than simulated. |
+| PX-6 | Navigation, course detail, and progress pages preserved from Phase 1; no rewrite | DECIDED | These already satisfied navigation, active states, empty/error/loading states, and ownership. Phase 2 polishes rather than replaces stable systems. |
+
+---
+
+## Final Gap Closure: Public Course Catalog
+
+| # | Decision | Status | Rationale |
+|---|----------|--------|-----------|
+| FG-1 | Add `is_published` (default `False`) to the `courses` table via Alembic migration `c3a7f9e2b1d4_publish_flag_on_courses.py`; existing courses remain private by default | DECIDED | The Course model was owner-scoped with no publishing flag, so no course could be discovered by other students. Additive column only; also registered in `app/db/schema_compat.py` for backward-compatible existing databases. |
+| FG-2 | Course owners can publish/unpublish their own courses via `POST /courses/{id}/publish` and `/unpublish`; published courses discoverable by any authenticated student via `GET /courses/public` and `GET /courses/public/{id}` | DECIDED | Implements the missing public catalog while preserving ownership: draft/unpublished courses stay private, and only the owner may toggle publishing. |
+| FG-3 | Enrollment and lesson/course-content access restricted to published courses (or courses the user owns); students cannot edit another owner's courses | DECIDED | `create_enrollment` rejects enrollment in unpublished non-owned courses; `get_course_for_student` / `get_course_for_content` gate details, lessons, and progress behind publication + enrollment. Frontend authoring UI (topics, lessons, content) is owner-only. |
+| FG-4 | Frontend: public catalog page (`/catalog`), publish/unpublish + authoring fields in CourseFormDialog, course detail supports public student view and owner authoring | DECIDED | Delivers the student-facing discovery + creator publishing workflow end to end, validated by E2E two-user tests. |
+
+---
+
+## Deterministic Academic Tools and Chat Integrity (this continuation)
+
+| # | Decision | Status | Rationale |
+|---|----------|--------|-----------|
+| DT-1 | Implement 240 deterministic tools in `backend/app/tools/` (40 per domain; 20 Core, 10 Advanced, 10 Expert) with stable namespaced IDs | DECIDED | Each tool performs its advertised primary computation with validated inputs. The registry is the source of truth for catalog counts, level splits, and availability. |
+| DT-2 | Expose `GET /tools/catalog`, `POST /tools/execute`, and owner-scoped `GET /tools/results`; persist results in `tool_results` only when a `conversation_id` is supplied | DECIDED | Keeps standalone calculations stateless while allowing exam-relevant results to remain attached to the conversation that produced them. |
+| DT-3 | Execute student code only inside an approved Docker sandbox; report `unavailable` when no daemon/image exists | DECIDED | Never execute untrusted student code in the FastAPI host process. The three sandbox tools have no host fallback. |
+| DT-4 | Label simplified scientific models with explicit assumptions and warnings | DECIDED | VSEPR, crystal-field, Hückel, DNA-melting, hydropathy, and clinical calculators are educational approximations, not experimental validations or diagnoses. |
+| DT-5 | Persist the user message once via the conversations endpoint and the assistant message once via `/ai/tutor/ask`; regenerate through `/ai/tutor/regenerate` which replaces the existing row | DECIDED | Eliminates duplicate messages and stale branches. Regeneration truncates later turns only after generation succeeds, so provider failure preserves the existing conversation. |
+| DT-6 | Store chat attachments as JSON metadata on the message with `material_id`, and forward those IDs to tutor retrieval | DECIDED | Supports attachment-only and mixed messages without a separate attachment table, while preserving a link to the processed material. |
+| DT-7 | Use one reusable `ToolBrowser`/`ToolLauncher`/`ToolResultsPanel` surface on `/tools` and inside chat | DECIDED | Avoids duplicate tool UIs, keeps filtering and result rendering consistent, and connects saved results to the conversation. Existing AQVERA tokens and components are reused; no new design language. |
+| DT-8 | Scope the cached AI runtime to the running event loop | DECIDED | `httpx.AsyncClient` connection pools are loop-bound. Caching a runtime across `TestClient` loops produced `Event loop is closed` failures; loop-scoped caching fixes the order-dependent test failure without changing provider behavior. |
+| DT-9 | Keep the retired external diagnostic probe as a skipped test and replace `networkidle` waits in audit specs with `load` plus a short settle | DECIDED | The probe targets a retired Cloudflare tunnel and is not a product assertion. `networkidle` never settles reliably under the Next.js dev server, causing false timeouts in screenshot and axe audits. |
+| DT-10 | Report tool status as 237 successful executions and 3 Docker-unavailable executions, not as 240/240 product acceptance | DECIDED | Honest evidence: implementation and default-input verification are complete, but sandbox execution and owner product sign-off remain outstanding. |
+
+---
+
+## Experience 2.0: Complete Product, UX/UI Redesign & AI Agent Transformation
+
+| # | Decision | Status | Rationale |
+|---|----------|--------|-----------|
+| EX2-1 | New three-color visual identity: Pure White 60%, Baby Blue 30%, Orange 10% | DECIDED | Owner directive. Replaces legacy sage/terracotta/paper palette. Pure white backgrounds, baby-blue for navigation/sidebar (30%), orange for primary CTAs and highlights (10%). |
+| EX2-2 | Primary buttons: Ink background (#17324D) with white text — WCAG AA 12.6:1 contrast | DECIDED | Owner complained about unreadable blue buttons. Ink provides professional dark contrast, baby-blue reserved for secondary surfaces/focus rings, orange for accents. |
+| EX2-3 | Design system via CSS variables + Tailwind 4 | DECIDED | Native browser support, no build step for tokens, works with Tailwind 4's `@theme` directive. Single source of truth in `globals.css` and `MASTER.md`. |
+| EX2-4 | Floating AI Agent with three capability levels (Ask, Navigate, Plan) | DECIDED | Level 1: chat/explain. Level 2: typed navigation actions (client-side routing). Level 3: server-authorized creation actions (study plans, flashcards, quizzes, bookmarks) with confirmation dialogs. |
+| EX2-5 | Agent action architecture: TypeScript types + Pydantic validation + server endpoints | DECIDED | Prevents LLM hallucination, enables validation, authorization, and audit trail. 19 actions defined, 11 navigation (instant), 4 creation (server). |
+| EX2-6 | Voice interaction: Batch mode only (REST endpoints) — honest capability reporting | DECIDED | Real-time WebRTC requires infrastructure not yet built. REST: `/api/voice/transcribe`, `/api/voice/synthesize`, `/api/voice/status`. UI shows "Batch mode only" badge. Provider fallback: Deepgram→Groq (STT), ElevenLabs→Cartesia (TTS). |
+| EX2-7 | Command palette (⌘K) for global quick actions | DECIDED | 8 navigation commands, fuzzy search, keyboard navigation. Accessible from AI panel and globally. |
+| EX2-8 | Landing page redesign: "Learn Smarter. Understand Deeper." hero + honest feature list | DECIDED | No fake testimonials, ratings, or usage stats. Clear value prop, methodology explanation, available-today checklist. |
+| EX2-9 | Onboarding: 5-step progressive, skippable, stores preferences | DECIDED | Language, interests, current level, goals, available time. Each step has Skip. Data personalizes dashboard/catalog. |
+| EX2-10 | Dashboard: Continue Learning card + course grid + quick actions + honest empty states | DECIDED | Populated state shows last course/lesson with progress. Empty state guides to catalog. No fake stats. |
+| EX2-11 | Course catalog: search + filters + URL persistence + table/card responsive views | DECIDED | Debounced search, filters in URL (shareable), table desktop / cards mobile, status badges. |
+| EX2-12 | Course workspace: breadcrumb + metadata grid + Phase 2 honest placeholders | DECIDED | Materials/Learning Activities/Progress tabs show "Coming in Phase 2" not fake functionality. |
+| EX2-13 | Accessibility: WCAG 2.2 AA target — skip links, focus rings, semantic HTML, RTL, reduced motion | DECIDED | All interactive elements have focus rings, skip links on all pages, logical properties for RTL, `prefers-reduced-motion` disables animations. |
+| EX2-14 | Responsive: 390/768/1280/1440 breakpoints, drawer nav mobile, persistent sidebar desktop | DECIDED | Mobile: hamburger→drawer, 1-col grids, full-screen dialogs. Desktop: persistent sidebar, 3-col capped at 1200px. |
+| EX2-15 | TypeScript strict + ESLint zero errors/warnings | DECIDED | All new code passes strict mode. Lint clean. |
+| EX2-16 | Documentation: Reference analysis, design system, UX blueprint, user flows, implementation report, acceptance matrix | DECIDED | 6 new docs in `docs/design/`, `docs/product/`, `docs/implementation/`. |
+
+---
+
+## Final Learning System Completion (this continuation)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| FD-1 | Numerical answers graded with relative + absolute tolerance (`max(0.01, 0.01 * |correct|)`) instead of a fixed `0.001` absolute tolerance | DECIDED | A fixed absolute tolerance is too strict for large values and too loose for small ones; combined tolerance handles both. Verified by backend unit tests. |
+| FD-2 | Short-answer answers graded against an explicit, structured rubric (rubric keywords or verified answer-key overlap), mapped to correct/partial/undetermined | DECIDED | Missing answer key or rubric yields `undetermined` (never incorrect). Verified by backend unit tests. |
+| FD-3 | Mastery updates idempotent via new `comprehension_questions.mastery_recorded` flag (Alembic migration `i1j2k3l4m5n6`, additive, column-existence guard); retries do not duplicate `AssessmentAttempt`/`TopicMastery` | DECIDED | `alembic upgrade head` applies cleanly; `_record_attempt_for_mastery` returns early when flag already set and commits the flag. Verified by backend unit test. |
+| FD-4 | Automatic first-login redirect: authenticated students with incomplete onboarding redirected to `/onboarding`; completed students not redirected; exempt paths (`/onboarding`, `/login`, `/register`, `/settings`) prevent loops; survives refresh | DECIDED | Implemented in `AuthContext` via `maybeRedirectToOnboarding` after profile load. Verified by Playwright E2E (desktop/mobile/tablet). |
+| FD-5 | Frontend API calls to `/student/*` and `/adaptive/*` prefixed with `/api/` so the Next.js dev-server proxy forwards them to the backend | DECIDED | `next.config.ts` only proxies `/api/*` and `/ai/*`; un-prefixed calls hit Next.js (404). Affected: onboarding status/save/complete, settings profile/preferences, adaptive session/question/answer/complete, AuthContext onboarding status. |
+| FD-6 | Pro Max mode in Adaptive Teaching: `mode` field on `AdaptiveStartRequest` (`standard`\|`pro_max`); Pro Max validated against `pro_max_chat_model()` and surfaces an honest 400 when no eligible model exists; never silently falls back to a paid provider | DECIDED | Reuses existing eligible-model system (`KILO-3`). Mode stored in `session_data`. Verified by backend unit tests. |
+| FD-7 | Arabic translations + RTL: `src/lib/translations.ts` (EN/AR dictionary for onboarding, settings academic profile, adaptive teaching), `useTranslation` hook, `LangDirection` client component sets `dir`/`lang` on `<html>`; logical CSS properties and `dir` on inputs for mixed content | DECIDED | Preserves English UI; does not translate API identifiers, DB fields, or code identifiers. |
+| FD-8 | Playwright E2E suite (`frontend/tests/student-journey.spec.ts`) covering the student journey: sign in → onboarding redirect → six steps → refresh survival → no re-redirect → settings profile edit → adaptive loop (correct/incorrect → diagnosis → adapted explanation → mastery once → complete) → second-user isolation | DECIDED | 15 tests pass across desktop, mobile-chrome (Pixel 7), and tablet-chrome (iPad Air). API-driven via `page.request` plus UI for redirect/refresh flow. |
+
+
+---
+
+## KILO Continuation — Academic Grounding + AI Chat Upgrade + Pro Max
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| KILO-1 | Retrieval reports `method=bm25` (no chunk embeddings) and `method=hybrid` when chunk embeddings exist; removed the `bm25 <= 0` skip so semantic-only candidates contribute | DECIDED | The skip eliminated embedding-only matches, making retrieval effectively keyword-only. DB currently has 0 embeddings, so method honestly reports `bm25`; when embeddings are added, hybrid ranking engages automatically. |
+| KILO-2 | `mode` request field accepts `"standard"` \| `"pro_max"` (default `standard`); legacy explanation styles remain backward-compatible and are treated as standard depth | DECIDED | Keeps existing clients working. Pro Max routes to a validated eligible model with deeper retrieval (top_k=10 vs 5) and honors the same budgets/rate limits as standard. |
+| KILO-3 | Pro Max model resolved via `pro_max_chat_model()` from `AQVERA_PRO_MAX_MODEL` env; must be registered, active, and support `TUTOR_EXPLANATION`; paid models are blocked by zero-dollar budget and surface as honest unavailable | DECIDED | No hardcoded unverified model names; no silent paid fallbacks; Pro Max never pretends to run when it cannot. |
+| KILO-4 | Budget `check_budget` documents SQLite `FOR UPDATE` unavailability and relies on idempotent `record_usage` (unique request_id) plus single-worker ingress for quota safety | DECIDED | Bundled SQLite lacks row locks; no shared infra (Redis) introduced. Count-then-insert risk mitigated by idempotent usage recording. |
+| KILO-5 | Answer cache key scoped by `user_id` to prevent cross-student answer-cache collisions | DECIDED | Process-local cache is not shared across workers; user-scoped keys prevent one student's answers being served to another. |
+| KILO-6 | AI chatbot launcher identity: mint-green surface `#DDF8E7`, accent `#8AD7A5`, dark-green `#17633D` icon — a documented page-specific exception to MASTER.md; core 60/30/10 white/blue/orange palette preserved, primary buttons remain orange | DECIDED | Mint is a distinct AI-chatbot identity only, not a platform-wide recolor. Uses existing `SparkIcon` (no new icon library). |
+| KILO-7 | UI/UX Pro Max (`ui-ux-pro-max`) installed at `.agents/skills/ui-ux-pro-max` and used to review the new onboarding and adaptive teaching interfaces | DECIDED | The skill is present in the local FLASH project directories; no separate `npm install` required. New interfaces were reviewed against it and implemented per AQVERA's MASTER.md design system (60% white / 30% baby blue / 10% orange, orange primary CTA with dark Ink text) plus logical CSS properties and RTL support. |
+
+---
+
+## KILO Continuation — Student Onboarding & Adaptive Teaching Loop
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| KILO-8 | StudentProfile extended with 17 new structured fields (education_level, country, institution_type, institution_name, faculty, department, academic_year, subjects, learning_goals_list, learning_difficulties, preferred_teaching_language, explanation_preferences, teaching_interaction_pref, daily_study_time, study_plan_preference, onboarding_completed, onboarding_step, profile_updated_at); legacy fields preserved for backward compatibility | DECIDED | Extends existing model rather than duplicating; all new fields use JSON or typed columns with Pydantic validation; Alembic migration `g7h8i9j0k1l2` applies additively with column-existence guards. |
+| KILO-9 | Onboarding API: `GET /student/onboarding/status`, `POST /student/onboarding/save` (wrapped body with `profile` + `step`), `POST /student/onboarding/complete`; ownership enforced via existing `get_current_user` dependency | DECIDED | Reuses existing `student_preferences` service; `save_onboarding_progress` accepts `StudentProfileUpdate` nested under `profile` key with optional `step`; all endpoints scoped to authenticated user's own profile. |
+| KILO-10 | Frontend onboarding replaced with 6-step progressive flow (Education, Academic Information, Academic Interests, Learning Goals, Learning Preferences, Study Habits); conditional university/school fields; skip optional steps; auto-save progress; restore incomplete onboarding; RTL/LTR support | DECIDED | Replaces the previous 6-step onboarding at `frontend/src/app/onboarding/page.tsx` without duplicating; uses existing `Shell`, `PageContainer`, `Field`, `Button`, `Alert` components; progress indicator and per-step validation. |
+| KILO-11 | Settings page extended with Academic Profile section for editing all onboarding fields post-completion | DECIDED | Adds `academicProfileEdit` toggle, `loadAcademicProfile`/`updateAcademicProfile` functions; reuses existing `Field` and `Alert` components; no new dependencies. |
+| KILO-12 | Adaptive teaching loop models: `AdaptiveSession`, `ComprehensionQuestion`, `DiagnosisResult` with Alembic migration `h9i0j1k2l3m4`; phases: understand → teach → test → diagnose → adapt → track | DECIDED | New tables in `student.py` model; adaptive session tracks phase, diagnosis, adaptation count; comprehension questions reuse verified `AssessmentQuestion` when available or create AI-grounded questions; diagnosis uses deterministic rules for objective/numerical answers and keyword-overlap for short answers. |
+| KILO-13 | Adaptive teaching API: `POST /adaptive/session`, `GET /adaptive/session/{id}`, `GET /adaptive/session/{id}/status`, `GET /adaptive/session/{id}/question`, `POST /adaptive/session/{id}/answer`, `POST /adaptive/session/{id}/complete`; all endpoints user-scoped | DECIDED | Mastery updates flow through existing `update_mastery_from_attempt` path; AI never assigns mastery directly; idempotent via unique request flow; existing `AssessmentAttempt`/`AssessmentAnswer` infrastructure reused for evidence. |
+| KILO-14 | Adaptive teaching UI added to `AiPanel` as collapsible section; supports start session, view explanation with sources, answer comprehension question, see diagnosis (correct/incorrect/partial with issue type), receive adapted explanation, retry/continue/exit | DECIDED | Integrated into existing AiPanel component; uses existing `Button`, `Field`, `Alert`, `Icons`; Standard and Pro Max modes preserved; no replacement of chat composer or conversation persistence. |
+| KILO-15 | UI/UX Pro Max (`ui-ux-pro-max`) installed at `.agents/skills/ui-ux-pro-max` and used to review the new onboarding and adaptive teaching interfaces | DECIDED | The skill is present in the local FLASH project directories; no separate `npm install` required. New interfaces were reviewed against it and implemented per AQVERA's MASTER.md design system plus logical CSS properties and RTL support. |
+
+---
+
+## Security Audit Remediation (Phase 0 — this session)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| S-1 | Remove `backend/.release-backup-20261205-2350/` (aqvera.db.bak with 400 user records + ~92 upload files) from git tracking | DECIDED | Files removed via `git rm --cached`; local files preserved and backed up to secure location outside git. `.gitignore` updated to prevent re-tracking. Commit `a6e88db` on `release/15-user-launch`. |
+| S-2 | Rewrite `.gitignore` to cover all sensitive patterns | DECIDED | Added `.release-backup-*/`, `*.db.bak`, `*.sqlite.bak`, root `aqvera.db`, `*.db`, `*.sqlite`, `backend/data/`, `backend/uploads/`, `*_private.txt`. |
+| S-3 | Rewrite README with honest implementation status and security notices | DECIDED | Removed false claims ("no secrets committed", "Gitleaks audit performed"). Added honest feature matrix (8 verified, 21 partial, 107 not-implemented/UI-only). Added security notice about historical data exposure. |
+| S-4 | Do NOT push to origin/release/15-user-launch | BLOCKED | Sensitive data remains in git history at commit `09a6acd`. Pushing would make cleanup public but history would remain accessible. History cleanup requires `git filter-repo`/BFG + force push (prohibited). |
+| S-5 | 16 real API keys in untracked `backend/.env` require rotation | DOCUMENTED | Keys for Gemini, Groq, OpenRouter, ElevenLabs, Cartesia, Deepgram + JWT SECRET_KEY exist only in local working tree (untracked, gitignored). Not on GitHub. Rotation recommended before any production use. |
+
+## Engineering Improvements (Phase 3–4 — this session)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| E-1 | Fix `retrieval.py` diversity filter: `chunk.embedding` → `chunk.chunk.embedding` on `RetrievedChunk` wrapper | DECIDED | `RetrievedChunk` wraps `MaterialChunk`; embedding access was wrong attribute level. Fixed in `retrieval.py:224,241`. |
+| E-2 | Fix `retrieval.py` diversity filter: unhashable list in `seen.add()` | DECIDED | Embeddings are lists (unhashable); converted to tuples before adding to set. Also fixed `for sim_vec, _ in seen:` iteration to handle `None` embeddings. |
+| E-3 | Add 17 retrieval evaluation tests (`backend/tests/test_retrieval.py`) | DECIDED | Covers BM25 keyword scoring, course scoping (no cross-course/user leakage), only-completed-materials filtering, material ID filtering, top-k limit, empty query handling. All 17 pass. |
+| E-4 | Add `mode` column to `AdaptiveSession` model with Alembic migration `j7k8l9m0n1o2` | DECIDED | Mode previously stored only in `session_data` JSON; now a proper DB column. Migration applies cleanly with column-existence guard. |
+| E-5 | Make `_build_adapted_explanation` mode-aware (Standard vs Pro Max) | DECIDED | Standard: concise template explanations. Pro Max: deeper, step-by-step explanations with more analysis. Verified by adaptive teaching tests. |
+| E-6 | Tie comprehension questions to lesson content | DECIDED | Questions now use lesson title/content when a lesson is linked, falling back to generic topic-based questions. |
+| E-7 | Add 6 adaptive teaching tests (`backend/tests/test_adaptive_teaching.py`) | DECIDED | Covers Standard mode start, Pro Max 400 when no eligible model, mode persistence, mode-based explanation differences, mastery idempotency, explanation source preservation. All 6 pass. |
+
+---
+
+## Task 3 — Product Completion & Bug Fixes (2026-12-10)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| T3-1 | Fix `NameError: name 'issue_type' is not defined` in `_build_adapted_explanation` (`backend/app/services/adaptive_teaching.py`) | DECIDED | The function referenced an undefined `issue_type` variable instead of the `diagnosis.issue_type` field, causing a 500 error whenever a student submitted an answer in the adaptive teaching loop. Replaced all 7 `issue_type ==` references with `diagnosis.issue_type ==`. Verified: `test_adaptive_answer_correct` and `test_adaptive_answer_incorrect` now pass. |
+| T3-2 | Persist adaptive session `mode` into `session_data` (`backend/app/services/adaptive_teaching.py`) | DECIDED | `start_adaptive_session` set the `mode` column but left `session_data` as `None`, while `AdaptiveSessionRead.session_data` is the field read by the frontend and asserted by `test_adaptive_start_standard_mode_stored` (`data["session_data"]["mode"] == "standard"`). Set `session_data={"mode": mode}` at session creation. Verified: test now passes. |
+| T3-3 | Security findings independently verified — no repository action required | DECIDED | `aqvera.db.bak`, `aqvera.db`, `.env`, `backend/.env`, `backend/.env.backup.*`, and `backend/.release-backup-*` are all **untracked** in git (confirmed via `git ls-files --error-unmatch`). `.gitignore` covers `*.db`, `*.bak`, `.env`, `*.env.*`, `backend/data/`, `backend/uploads/`, `backend/.release-backup-*/`, etc. Sensitive local files are preserved on disk but kept out of git. Git history rewrite is blocked per policy; sensitive data remains recoverable only from prior commit `09a6acd` and is not pushed. No credentials or PII printed or committed. |
+
+---
+
+## Competition-Ready Core Product Sprint — Task 4 (2026-12-10)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| C-1 | Create isolated demo database seeder `backend/scripts/seed_math_101.py` targeting `backend/demo/demo.db` | DECIDED | Creates a Math 101 — Calculus I vertical slice (course, 2 modules, 5 topics, 9 lessons, 3 assessments with 15 deterministic questions) into an isolated SQLite demo DB. Idempotent (safe as reset procedure). Never touches `backend/aqvera.db` or real user data. All content clearly identified as platform-authored demonstration material; no external academic citations claimed. |
+| C-2 | Wire recommendations into frontend progress page (`frontend/src/app/progress/page.tsx`) | DECIDED | Added `/api/student/recommendations` fetching + per-course topic resolution so the "Recommended next steps" section shows mastery-grounded actions (topic, priority, reason, suggested action, link to course). Completes the "Recommend Next Step" link in the adaptive journey. Verified: `tsc --noEmit` clean, `next build` compiles all 19 routes. |
+| C-3 | Demo documentation trio | DECIDED | `docs/demo/COMPETITION_DEMO_GUIDE.md` (setup/seed/run), `docs/demo/DEMO_SCENARIO.md` (8–10 min student walkthrough), `docs/product/COMPETITION_READINESS.md` (implemented/partial/planned matrix, verified test results, risks, next priorities). All claims base on verified functionality; no live-AI or academic-review claims made. |
+| C-4 | Update README `Testing and Verification` + `Honest Implementation Status` | DECIDED | Replaced unverified test-count note with actual full-suite results (backend 482/2, AI 63/0, frontend clean). Marked source-grounded citations and Arabic+RTL as Working (both now have UI rendering). |
+| C-5 | Stale documentation acknowledged, not fully rewritten | DEFERRED | `docs/product/FEATURE_VERIFICATION_MATRIX.md` and `docs/product/AQVERA_PRODUCT_MATURITY_AUDIT.md` are stale relative to implemented lessons/progress/assessments (they still mark these "Missing"/"Shell only"). Full rewrite deferred to avoid contradicting the authoritative per-feature registry; competition docs (C-3) carry the current honest status. |
+
+---
+
+## Academic Content Studio & Curriculum Intelligence — Mission 2 (2026-12-10)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| M2-1 | Additive content models only; no existing table modified | DECIDED | New `content.py` models (`LessonVersion`, `LearningObjective`, `LessonPrerequisite`, `ContentGenerationDraft`, `ContentValidationRecord`, `VisualContent`, `ContentReview`) reference existing `lessons`/`courses`/`users` tables. Additive back-reference on `Lesson.versions`. Preserves student attempts, progress, and assessment results (they link to `lesson_id`, not a version). |
+| M2-2 | Versioned publishing: one `published` version per lesson; previous archived | DECIDED | `LessonVersion.state` governs visibility; publishing archives the prior published version and mirrors content onto the `Lesson` row for student-facing reads while preserving the version audit trail. |
+| M2-3 | AI generation drafts are draft-first; never auto-published | DECIDED | `ContentGenerationDraft` starts `pending_review`; promotion to a published `LessonVersion` requires an explicit instructor approve→promote flow. `estimated_cost_usd=0.0`, mock provider only (zero-cost policy). No live AI key configured. |
+| M2-4 | Deterministic QA validation (objective coverage, content presence, citation integrity) | DECIDED | `validate_lesson_content_deterministic` persists a `ContentValidationRecord` with pass/score/checks/findings. AI-assisted review is explicitly flagged as assistance, not accreditation. |
+| M2-5 | Backend RBAC on all `/content` routes | DECIDED | Every route verifies course ownership via `_require_course_owner`. Frontend button-hiding is not treated as authorization. Verified by RBAC tests (non-owner blocked). |
+| M2-6 | Frontend instructor content dashboard at `/content` | DECIDED | Server-rendered page listing owned courses with published/draft status and pending AI-draft counts; links to per-course content management. `tsc --noEmit` clean, `next build` compiles. |
+| M2-7 | Migration `50265a751c02_add_content_studio_models.py` stamped at head | DECIDED | Cross-referencing FK cycle between `lesson_versions` and `content_generation_drafts` resolved by creating both tables then adding cross FKs via `op.create_foreign_key`. Alembic `current` = head. |
+
+---
+
+## Production-Grade Readiness & Independent Verification — Mission 3 (2026-12-10)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| S-1 | Rotate JWT `SECRET_KEY` (dev placeholder → strong random value), value not displayed/logged | DECIDED | `backend/.env` `SECRET_KEY` was `dev-secret-change-in-production`. Rotated to `secrets.token_hex(32)`. Invalidates existing sessions (JWT re-signed). Security incident remediation. |
+| S-2 | Fix refresh-token session bug (bcrypt 72-byte limit + login not creating session) | DECIDED | `create_session`/`get_session_by_refresh_hash` bcrypt-hashed full JWT refresh tokens (>72 bytes) → sessions never stored/validated → `/auth/refresh` non-functional. Added `hash_token()` (SHA-256, appropriate for high-entropy tokens), used it in both session functions, and made `login` call `create_session`. Verified by `test_login_creates_refresh_session_and_refresh_works`. |
+| S-3 | Add 10 security regression tests | DECIDED | `backend/tests/test_security.py`: auth enforcement (401 on missing/invalid/wrong-type tokens), IDOR resistance (non-owner blocked from course/lesson/material/draft), session invalidation on password change, email non-enumeration on password reset, refresh-session creation. All 10 pass. |
+| S-4 | Sensitive artifacts: no DB/backup/secret tracked in git; real keys in local `.env` reported to owner; git-history sensitive data blocked from rewrite | DECIDED | `git ls-files --error-unmatch` confirms `*.db`, `*.bak`, `.env*` untracked; `.gitignore` covers them. `backend/.env` holds real provider keys (owner must rotate — owner action). Commit `09a6acd` holds sensitive user data; history rewrite requires owner authorization (blocked by mission rules — no force-push/rewrite performed). No credentials printed. |
+| S-5 | WCAG 2.2 AA color-contrast violations found (24 on landing page) — reported as blocker, not claimed compliant | DECIDED | axe-core `ux-accessibility.spec.ts` fails: `color-contrast` on `.text-[10px]`, `.text-[11px]`, `.text-xs`. README `Honest Implementation Status` updated to "Not met". Remediation required before any inclusive real-student trial. |
+| S-6 | Real AI execution verified only via owner's untracked local credentials; not part of deliverable; clean checkout = honest unavailable | DECIDED | `test_ai_status_configured` / `test_tutor_ask_returns_answer` pass using local `.env` keys (Gemini/Groq/OpenRouter detected via `load_dotenv`). Zero-cost budget enforced (`Budget(0,0)`), paid providers blocked, mock refused in production path. Clean checkout → tutor returns honest HTTP 503. No new real API calls made (owner credentials; security unconfirmed). |
+| S-7 | Auth investigation: registration & sign-in work; logout returned HTTP 500 | DECIDED | Registration (201, persisted), sign-in (200, access+refresh tokens), wrong-password (401), duplicate-email (400), profile (200), protected-route-without-token (401), and refresh (200) all verified against the real backend + SQLite DB (`backend/aqvera.db`) via direct HTTP, Next.js proxy, and real browser forms (Playwright). The sole auth defect was `POST /auth/logout` returning 500: `verify_password` (bcrypt) was applied to `refresh_token_hash`, which is a SHA-256 hash (`hash_token`), raising `ValueError: Invalid salt`. Fixed by comparing `hash_token(token) == stored_hash` → logout now returns 204. `demo-student@aqvera.local` does NOT exist in the DB (only `demo@aqvera.edu`); per mission rules it was not registered. |
+| S-8 | Google OAuth added as additional provider behind feature flag | DECIDED | Custom FastAPI auth remains the identity provider (not Supabase). Google sign-in implemented behind `GOOGLE_OAUTH_ENABLED`/`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, disabled by default (no real credentials — none invented, none committed). Backend verifies Google ID tokens (signature, issuer, audience, expiry, email_verified) via `google-auth`, uses Google `sub` as provider identity, links via new `oauth_accounts` table (Alembic `b7c8d9e0f1a2`), issues the same AQVERA access/refresh token contract, handles email-account collisions without silently linking. Frontend renders "Continue with Google" only when `GET /auth/google/config` reports enabled. Cannot be end-to-end tested without real Google credentials (owner action). Status: setup pending. |
+

@@ -34,8 +34,41 @@ class Settings(BaseSettings):
             ]
         )
 
-    class Config:
-        env_file = ".env"
+    # --- Google OAuth 2.0 / OpenID Connect Configuration ---
+    # Identity provider linkage for "Continue with Google". Disabled by default.
+    # The project owner must enter GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
+    # manually (never committed). GOOGLE_CLIENT_SECRET is server-side only.
+    GOOGLE_OAUTH_ENABLED: bool = False
+    GOOGLE_CLIENT_ID: Optional[str] = None
+    GOOGLE_CLIENT_SECRET: Optional[str] = None
+
+    @property
+    def google_oauth_configured(self) -> bool:
+        """Return True if Google OAuth client credentials are configured."""
+        return bool(self.GOOGLE_OAUTH_ENABLED and self.GOOGLE_CLIENT_ID and self.GOOGLE_CLIENT_SECRET)
+
+    # --- Supabase (PostgreSQL + Storage) Configuration ---
+    # When DATABASE_URL points to PostgreSQL (Supabase), the app runs against
+    # Supabase. When unset or SQLite, it runs against the local SQLite file.
+    SUPABASE_URL: Optional[str] = None
+    SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
+    SUPABASE_ANON_KEY: Optional[str] = None
+    SUPABASE_STORAGE_BUCKET: str = "materials"
+
+    @property
+    def supabase_configured(self) -> bool:
+        """Return True if Supabase URL and service role key are configured."""
+        return bool(self.SUPABASE_URL and self.SUPABASE_SERVICE_ROLE_KEY)
+
+    @property
+    def database_is_postgres(self) -> bool:
+        """Return True when the configured database is PostgreSQL."""
+        return self.DATABASE_URL.startswith("postgresql") or self.DATABASE_URL.startswith("postgres")
+
+    model_config = {
+        "env_file": ".env",
+        "extra": "ignore",
+    }
 
 
 settings = Settings()

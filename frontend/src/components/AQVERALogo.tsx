@@ -14,15 +14,16 @@ export interface AQVERALogoProps {
  * - An open book / upward learning path (two diverging strokes)
  * - Subtle knowledge progression (ascending chevron layers)
  *
- * Brand colors: Deep Ink #101D2B, Soft Sage #C7E8DC, Sage Dark #315C50
+ * Brand colors: Deep Ink #0F172A, Primary Blue #1E40AF, Refined Orange #C65A2E
  */
 export function AQVERALogo({
   size = 32,
   variant = "light",
   className,
 }: AQVERALogoProps) {
-  const ink = variant === "dark" ? "#FFFFFF" : "#101D2B";
-  const sage = variant === "dark" ? "#C7E8DC" : "#315C50";
+  const ink = variant === "dark" ? "#FFFFFF" : "#0F172A";
+  const blue = variant === "dark" ? "#1E40AF" : "#1E40AF";
+  const orange = variant === "dark" ? "#C65A2E" : "#C65A2E";
 
   return (
     <svg
@@ -44,7 +45,7 @@ export function AQVERALogo({
           y2="1"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0" stopColor={sage} />
+          <stop offset="0" stopColor={blue} />
           <stop offset="1" stopColor={ink} />
         </linearGradient>
       </defs>
@@ -53,16 +54,16 @@ export function AQVERALogo({
       <path
         d="M16 2 L4 14 L16 26 L28 14 L16 2 Z"
         fill={ink}
-        stroke={sage}
+        stroke={blue}
         strokeWidth="1.5"
         strokeLinejoin="round"
       />
 
-      {/* Inner ascending chevron — knowledge progression */}
+      {/* Inner ascending chevron — knowledge progression (orange accent) */}
       <path
         d="M8 12 L16 4 L24 12"
         fill="none"
-        stroke={sage}
+        stroke={orange}
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -70,7 +71,7 @@ export function AQVERALogo({
       <path
         d="M10 16 L16 10 L22 16"
         fill="none"
-        stroke={sage}
+        stroke={orange}
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -81,7 +82,7 @@ export function AQVERALogo({
       <path
         d="M16 2 L16 26"
         fill="none"
-        stroke={sage}
+        stroke={blue}
         strokeWidth="1.5"
         strokeLinecap="round"
       />
@@ -107,14 +108,14 @@ export function AQVERAHorizontalLogo({
       <div className="flex flex-col leading-none">
         <span
           className={`text-sm font-bold tracking-tight ${
-            variant === "dark" ? "text-white" : "text-[#101D2B]"
+            variant === "dark" ? "text-white" : "text-[#0F172A]"
           }`}
         >
           AQVERA
         </span>
         <span
           className={`text-[10px] uppercase tracking-wider ${
-            variant === "dark" ? "text-[#C7E8DC]" : "text-[#77828A]"
+            variant === "dark" ? "text-[#C65A2E]" : "text-muted"
           }`}
         >
           Academic Learning
