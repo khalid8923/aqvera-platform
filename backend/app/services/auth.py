@@ -13,9 +13,13 @@ from app.models.auth import (
     EmailVerification,
     UserPreference,
     OnboardingRecord,
+    OAuthAccount,
 )
 from app.schemas.auth import UserRegister, UserLogin, ProfileUpdate, PasswordChange
 from app.core.security import get_password_hash, verify_password
+from app.core.config import settings
+
+GOOGLE_PROVIDER = "google"
 
 
 def hash_token(token: str) -> str:
@@ -60,6 +64,64 @@ def create_user(db: Session, user_in: UserRegister) -> User:
 
     db.commit()
     return db_user
+
+
+def get_oauth_account(
+    db: Session, provider: str, provider_user_id: str
+) -> Optional[OAuthAccount]:
+    """Look up a linked third-party account by provider and provider subject id."""
+    return (
+        db.query(OAuthAccount)
+        .filter(OAuthAccount.provider == provider, OAuthAccount.provider_user_id == provider_user_id)
+        .first()
+    )
+
+
+def create_oauth_account(
+    db: Session, user_id: int, provider: str, provider_user_id: str, email: str
+) -> OAuthAccount:
+    """Link a third-party account to an AQVERA user."""
+    account = OAuthAccount(
+        user_id=user_id,
+        provider=provider,
+        provider_user_id=provider_user_id,
+        email=email,
+    )
+    db.add(account)
+    db.commit()
+    db.refresh(account)
+    return account
+
+
+def verify_google_id_token(credential: str) -> Optional[dict]:
+    """Verify a Google ID token (OIDC).
+
+    Validates signature, issuer, audience, expiry, and email verification status.
+    Returns the decoded claims dict, or None if the token is invalid.
+    """
+    if not settings.google_oauth_configured:
+        return None
+    try:
+        from google.oauth2 import id_token
+        from google.auth.transport import requests as google_requests
+
+        claims = id_token.verify_oauth2_token(
+            credential,
+            google_requests.Request(),
+            audience=settings.GOOGLE_CLIENT_ID,
+        )
+    except Exception:
+        return None
+
+    # Google hardcodes issuer to these values.
+    issuer = claims.get("iss")
+    if issuer not in ("accounts.google.com", "https://accounts.google.com"):
+        return None
+    if not claims.get("email_verified"):
+        return None
+    if not claims.get("sub"):
+        return None
+    return claims
 
 
 def authenticate_user(db: Session, email: str, password: str) -> Optional[User]:

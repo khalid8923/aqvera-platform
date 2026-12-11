@@ -9,6 +9,7 @@ import { Alert } from "@/components/Alert";
 import { Button } from "@/components/Button";
 import { Field, inputClasses } from "@/components/Field";
 import { Skeleton } from "@/components/Skeleton";
+import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { useAuth } from "@/components/AuthContext";
 
 function safeCallbackUrl(value: string | null) {
@@ -119,6 +120,8 @@ function LoginForm() {
               Sign in
             </Button>
           </form>
+
+          <GoogleLoginButton onSuccess={() => router.push(callbackUrl)} />
 
           <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted">
             Don&apos;t have an account?{" "}

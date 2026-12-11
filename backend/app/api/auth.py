@@ -1,9 +1,11 @@
 """Authentication API routes: register, login, logout, password, profile, sessions."""
 
 from fastapi import APIRouter, Depends, HTTPException, status, Request
+import secrets
 from sqlalchemy.orm import Session
 from app.core.deps import get_db_session, get_current_user
 from app.services import auth as auth_service
+from app.models.auth import UserPreference, OnboardingRecord
 from app.schemas.auth import (
     UserRegister,
     UserLogin,
@@ -22,6 +24,7 @@ from app.schemas.auth import (
     PreferenceUpdate,
     SessionInfo,
     OnboardingStatus,
+    GoogleLoginRequest,
 )
 from app.models.course import User
 from app.core.security import create_refresh_token, create_access_token
@@ -82,6 +85,91 @@ def login(
     return tokens
 
 
+@router.get("/google/config", response_model=dict)
+def google_oauth_config():
+    """Return Google OAuth configuration state for the client.
+
+    Never exposes the client secret. The client uses this to decide whether
+    to render a "Continue with Google" button.
+    """
+    return {
+        "enabled": settings.google_oauth_configured,
+        "client_id": settings.GOOGLE_CLIENT_ID if settings.google_oauth_configured else None,
+    }
+
+
+@router.post("/google", response_model=TokenResponse)
+def login_with_google(
+    google_in: GoogleLoginRequest,
+    request: Request,
+    db: Session = Depends(get_db_session),
+):
+    """Sign in or register via a verified Google ID token (OIDC).
+
+    Issues the same AQVERA access/refresh token structure as email/password login.
+    The Google client secret is never handled by the frontend.
+    """
+    if not settings.google_oauth_configured:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google sign-in is not configured",
+        )
+    claims = auth_service.verify_google_id_token(google_in.credential)
+    if claims is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Google token",
+        )
+
+    provider_user_id = claims["sub"]
+    email = claims.get("email")
+    full_name = claims.get("name") or claims.get("given_name")
+
+    # Existing Google linkage.
+    account = auth_service.get_oauth_account(
+        db, auth_service.GOOGLE_PROVIDER, provider_user_id
+    )
+    if account:
+        user = account.user
+    else:
+        # Collision check: email already registered another way — do not silently link.
+        if email:
+            existing = auth_service.get_user_by_email(db, email)
+            if existing:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="An account with this email already exists. Please sign in with your password to link your Google account.",
+                )
+        user = User(
+            email=email,
+            password_hash=auth_service.get_password_hash(
+                secrets.token_urlsafe(32)
+            ),  # unusable password; Google is the authenticator
+            full_name=full_name,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        auth_service.create_oauth_account(
+            db, user.id, auth_service.GOOGLE_PROVIDER, provider_user_id, email
+        )
+        prefs = UserPreference(user_id=user.id)
+        db.add(prefs)
+        onboarding = OnboardingRecord(user_id=user.id)
+        db.add(onboarding)
+        db.commit()
+
+    tokens = _issue_tokens(user)
+    auth_service.create_session(
+        db,
+        user.id,
+        tokens.refresh_token,
+        user_agent=request.headers.get("user-agent"),
+        ip_address=client_ip(request),
+    )
+    return tokens
+
+
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(
     logout_in: LogoutRequest,
@@ -89,11 +177,11 @@ def logout(
     current_user: User = Depends(get_current_user),
 ):
     # Revoke the session identified by the refresh token.
+    # Refresh tokens are stored as SHA-256 hashes (hash_token), not bcrypt hashes,
+    # so compare hashes directly instead of verify_password.
     sessions = auth_service.list_sessions(db, current_user.id)
     for s in sessions:
-        from app.core.security import verify_password
-
-        if verify_password(logout_in.refresh_token, s.refresh_token_hash):
+        if auth_service.hash_token(logout_in.refresh_token) == s.refresh_token_hash:
             auth_service.revoke_session(db, s.id, current_user.id)
             break
     return None

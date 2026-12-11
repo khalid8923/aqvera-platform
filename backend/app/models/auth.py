@@ -1,7 +1,7 @@
 """Authentication-related database models: sessions, password resets, email verification, preferences."""
 
 from typing import Optional
-from sqlalchemy import String, Text, ForeignKey, Integer, Boolean, DateTime, func
+from sqlalchemy import String, Text, ForeignKey, Integer, Boolean, DateTime, func, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 
@@ -133,4 +133,29 @@ class OnboardingRecord(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
+    )
+
+
+class OAuthAccount(Base):
+    """Third-party identity provider account linkage (e.g. Google sub -> AQVERA user)."""
+
+    __tablename__ = "oauth_accounts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    provider: Mapped[str] = mapped_column(String(32), nullable=False, index=True)  # e.g. "google"
+    provider_user_id: Mapped[str] = mapped_column(
+        String(255), nullable=False, index=True
+    )  # provider's stable subject id (Google "sub")
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    user: Mapped["User"] = relationship("User")
+
+    __table_args__ = (
+        UniqueConstraint("provider", "provider_user_id", name="uq_oauth_accounts_provider_user"),
     )

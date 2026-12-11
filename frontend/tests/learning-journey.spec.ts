@@ -215,8 +215,8 @@ test.describe("AQVERA Learning Journey (E2E)", () => {
       }
       await signIn(page);
       await page.goto(`/courses/${course.id}`);
-      // Wait for the syllabus section to load, then check for empty state
-      await expect(page.locator("main").getByRole("heading", { name: /Syllabus/ })).toBeVisible({ timeout: 10000 });
+      // Wait for the course detail to load, then check for empty state
+      // The empty state is shown directly without a Syllabus heading when there are no lessons
       await expect(page.locator("main").getByText("No lessons recorded yet")).toBeVisible({ timeout: 10000 });
     } finally {
       await api.dispose();

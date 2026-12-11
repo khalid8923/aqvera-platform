@@ -34,6 +34,19 @@ class Settings(BaseSettings):
             ]
         )
 
+    # --- Google OAuth 2.0 / OpenID Connect Configuration ---
+    # Identity provider linkage for "Continue with Google". Disabled by default.
+    # The project owner must enter GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
+    # manually (never committed). GOOGLE_CLIENT_SECRET is server-side only.
+    GOOGLE_OAUTH_ENABLED: bool = False
+    GOOGLE_CLIENT_ID: Optional[str] = None
+    GOOGLE_CLIENT_SECRET: Optional[str] = None
+
+    @property
+    def google_oauth_configured(self) -> bool:
+        """Return True if Google OAuth client credentials are configured."""
+        return bool(self.GOOGLE_OAUTH_ENABLED and self.GOOGLE_CLIENT_ID and self.GOOGLE_CLIENT_SECRET)
+
     # --- Supabase (PostgreSQL + Storage) Configuration ---
     # When DATABASE_URL points to PostgreSQL (Supabase), the app runs against
     # Supabase. When unset or SQLite, it runs against the local SQLite file.

@@ -36,7 +36,7 @@
         },
         {
           "action": "click nav \"Settings\"",
-          "url": "http://localhost:3000/settings"
+          "url": "http://localhost:3000/resources"
         }
       ],
       "errors": []
@@ -47,7 +47,7 @@
       "url": "/courses",
       "title": "AQVERA — Academic Learning Platform",
       "status": 200,
-      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nCourse Library\nSign in\nCreate account\nSign in required\n\nSign in to open your course library and manage your academic courses.\n\nSign in\nCreate an account\n\nRetu",
+      "bodyText": "Skip to content\nAQVERA\nACADEMIC LEARNING\n\nWORKSPACE\n\nDashboard\nCourse Library\nCourse Catalog\nAcademic Sections\n\nSTUDY\n\nStudy overview\nNotes\nFlashcards\nAssessments\nAcademic Tools\nProgress\n\nLIBRARY\n\nStudy resources\nSettings\nSign in to continue\nCourse Library\nLoading account…",
       "interactions": [
         {
           "action": "click nav \"Dashboard\"",

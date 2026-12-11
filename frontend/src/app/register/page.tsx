@@ -8,6 +8,7 @@ import { Logo } from "@/components/Logo";
 import { Alert } from "@/components/Alert";
 import { Button } from "@/components/Button";
 import { Field, inputClasses } from "@/components/Field";
+import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { useAuth } from "@/components/AuthContext";
 
 interface FieldErrors {
@@ -187,6 +188,8 @@ export default function RegisterPage() {
               Create account
             </Button>
           </form>
+
+          <GoogleLoginButton onSuccess={() => router.push("/onboarding")} />
 
           <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted">
             Already have an account?{" "}
