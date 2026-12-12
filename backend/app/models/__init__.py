@@ -10,6 +10,7 @@ from app.models.course import User, Course, Lesson, Enrollment, LessonProgress  
 from app.models.chat import Conversation  # noqa: F401
 from app.models.message import Message  # noqa: F401
 from app.models.material import UploadedMaterial, ProcessingJob, MaterialChunk  # noqa: F401
+from app.models.media import MediaJob  # noqa: F401
 from app.models.student import (  # noqa: F401
     StudentProfile,
     TeachingPreference,
@@ -52,6 +53,20 @@ from app.models.academic import (  # noqa: F401
     SourceEvidence,
     CourseSourceLink,
     AIUsageEvent,
+)
+from app.models.adaptive_learning import (  # noqa: F401
+    AcademicDomain,
+    Subject,
+    Concept,
+    ConceptPrerequisite,
+    DiagnosticSession,
+    DiagnosticQuestion,
+    DiagnosticAnswer,
+    DiagnosticResult,
+    LearningPath,
+    LearningPathStep,
+    PathRevision,
+    StudentConceptMastery,
 )
 
 __all__ = [
@@ -102,4 +117,16 @@ __all__ = [
     "SourceEvidence",
     "CourseSourceLink",
     "AIUsageEvent",
+    "AcademicDomain",
+    "Subject",
+    "Concept",
+    "ConceptPrerequisite",
+    "DiagnosticSession",
+    "DiagnosticQuestion",
+    "DiagnosticAnswer",
+    "DiagnosticResult",
+    "LearningPath",
+    "LearningPathStep",
+    "PathRevision",
+    "StudentConceptMastery",
 ]

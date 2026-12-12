@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
 from app.core.deps import get_db_session, get_current_user
-from app.models.course import User
+from app.models.course import User, Course
 from app.models.chat import Conversation
 from app.models.message import Message as DBMessage
 from app.schemas.chat import MessageRead
@@ -139,11 +139,12 @@ def _to_ai_history(messages: list[DBMessage]) -> list[AIMessage]:
     return [AIMessage(role=m.role, content=m.content) for m in messages]
 
 
-def _student_context(db: Session, user: User, course_id: Optional[int]) -> str:
-    from app.services.student_context import build_student_context
+def _student_context(db: Session, user: User, course_id: Optional[int], domain_key: Optional[str] = None) -> str:
+    from app.services.student_context import build_tutor_context
 
-    context = build_student_context(db=db, user=user, course_id=course_id)
-    return context.prompt_block() if context else ""
+    return build_tutor_context(
+        db=db, user=user, course_id=course_id, domain_key=domain_key
+    )
 
 
 def _academic_refs_to_tutor(refs: list) -> list[TutorSourceReference]:
@@ -362,7 +363,12 @@ async def _generate_answer(
     request_id = uuid4().hex
     started = time.monotonic()
     ai_history = _to_ai_history(history)
-    student_context = _student_context(db, user, course_id)
+    domain_key = None
+    if course_id:
+        course_row = db.query(Course).filter(Course.id == course_id).first()
+        if course_row:
+            domain_key = course_row.subject_domain
+    student_context = _student_context(db, user, course_id, domain_key=domain_key)
     runtime = _runtime()
     config = ai_accounting.budget_config()
 

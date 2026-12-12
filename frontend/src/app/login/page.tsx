@@ -38,11 +38,46 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
-  const { login } = useAuth();
+  const { login, completeOnboardingStep } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  async function handleDemoLogin() {
+    setError("");
+    setSubmitting(true);
+    try {
+      // Demo entry: reuse an existing seeded demo account, skipping the
+      // manual credential entry flow. Normal login is untouched.
+      await login("secy@example.com", "Secret123!");
+
+      // Complete all onboarding steps so the auth system doesn't redirect
+      // to /onboarding instead of /discover. The demo user has no onboarding
+      // record, so each step is created and marked complete.
+      const onboardingSteps = [
+        "welcome_seen",
+        "language_selected",
+        "interests_selected",
+        "first_course_created",
+        "first_material_uploaded",
+        "tutor_introduced",
+      ];
+      for (const step of onboardingSteps) {
+        try {
+          await completeOnboardingStep(step);
+        } catch {
+          // Step may already be completed; ignore errors.
+        }
+      }
+
+      router.push("/discover");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Demo entry failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -116,9 +151,19 @@ function LoginForm() {
               )}
             </Field>
 
-            <Button type="submit" loading={submitting} className="w-full">
-              Sign in
-            </Button>
+          <Button type="submit" loading={submitting} className="w-full">
+            Sign in
+          </Button>
+
+          <Button
+            type="button"
+            onClick={handleDemoLogin}
+            variant="secondary"
+            className="w-full"
+            disabled={submitting}
+          >
+            الدخول التجريبي — Demo Entry
+          </Button>
           </form>
 
           <GoogleLoginButton onSuccess={() => router.push(callbackUrl)} />

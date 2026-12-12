@@ -25,6 +25,7 @@ import {
   LibraryIcon,
   LogOutIcon,
   MenuIcon,
+  MessageIcon,
   NotebookIcon,
   SettingsIcon,
   UserIcon,
@@ -46,44 +47,46 @@ interface NavGroup {
 
 export const NAV_GROUPS: NavGroup[] = [
   {
-    label: "Workspace",
+    label: "Learn",
     items: [
-      { href: "/dashboard", label: "Dashboard", icon: DashboardIcon },
-      { href: "/courses", label: "Course Library", icon: BookIcon },
-      { href: "/catalog", label: "Course Catalog", icon: LibraryIcon },
-      { href: "/sections", label: "Academic Sections", icon: CompassIcon },
+      { href: "/discover", label: "Discover", icon: CompassIcon },
+      { href: "/my-learning", label: "My Learning", icon: DashboardIcon },
     ],
   },
   {
-    label: "Study",
+    label: "AI Tutor",
+    items: [{ href: "/tutor", label: "AI Tutor", icon: MessageIcon }],
+  },
+  {
+    label: "Tools",
     items: [
-      { href: "/learning", label: "Study overview", icon: GraduationIcon },
+      { href: "/tools", label: "Academic Tools", icon: CalculatorIcon },
       { href: "/notes", label: "Notes", icon: NotebookIcon },
       { href: "/flashcards", label: "Flashcards", icon: CardsIcon },
       { href: "/assessments", label: "Assessments", icon: ClipboardIcon },
-      { href: "/tools", label: "Academic Tools", icon: CalculatorIcon },
-      { href: "/progress", label: "Progress", icon: ChartIcon },
     ],
   },
   {
-    label: "Library",
-    items: [{ href: "/resources", label: "Study resources", icon: FolderIcon }],
+    label: "Progress",
+    items: [{ href: "/progress", label: "Progress", icon: ChartIcon }],
   },
 ];
 
 const STATIC_LABELS: Record<string, string> = {
-  "/dashboard": "Dashboard",
+  "/discover": "Discover",
+  "/my-learning": "My Learning",
+  "/tutor": "AI Tutor",
+  "/tools": "Academic Tools",
+  "/notes": "Notes",
+  "/flashcards": "Flashcards",
+  "/assessments": "Assessments",
+  "/progress": "Progress",
+  "/settings": "Settings",
   "/courses": "Course Library",
   "/catalog": "Course Catalog",
   "/sections": "Academic Sections",
   "/learning": "Study overview",
-  "/notes": "Notes",
-  "/flashcards": "Flashcards",
-  "/assessments": "Assessments",
-  "/tools": "Academic Tools",
-  "/progress": "Progress",
   "/resources": "Study resources",
-  "/settings": "Settings",
   "/onboarding": "Getting started",
   "/login": "Sign in",
   "/register": "Create account",
@@ -259,7 +262,7 @@ export function DesktopSidebar() {
     <aside className="hidden shrink-0 border-r border-baby-blue bg-baby-blue md:flex md:w-64 md:flex-col lg:w-72">
       <div className="flex h-16 shrink-0 items-center border-b border-baby-blue-deep px-5 bg-baby-blue/50">
         <Link
-          href={isAuthenticated ? "/dashboard" : "/"}
+          href={isAuthenticated ? "/discover" : "/"}
           className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
         >
           <AQVERAHorizontalLogo size={26} variant="light" />

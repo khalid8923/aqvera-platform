@@ -290,19 +290,6 @@ export function CourseFormDialog({
               </select>
             )}
           </Field>
-          <Field id="course-language" label="Course language" hint="The language of the course materials.">
-            {(props) => (
-              <select
-                {...props}
-                value={primaryLanguage}
-                onChange={(event) => setPrimaryLanguage(event.target.value)}
-                className={inputClasses}
-              >
-                <option value="en">English</option>
-                <option value="ar">Arabic</option>
-              </select>
-            )}
-          </Field>
         </div>
 
         <Field id="course-prerequisites" label="Prerequisites">

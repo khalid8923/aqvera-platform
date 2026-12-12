@@ -21,6 +21,12 @@ from app.api import voice
 from app.api import academic
 from app.api import adaptive
 from app.api import content
+from app.api import domains
+from app.api import diagnostic
+from app.api import learning_paths
+from app.api import admin_content
+from app.api import media
+from app.api import providers
 from app.api.materials import ensure_worker
 from app.db.session import SessionLocal, engine
 from app.db.schema_compat import ensure_schema_compat
@@ -42,6 +48,9 @@ if settings.APP_ENV != "production":
     db = SessionLocal()
     try:
         seed_registry(db)
+        from app.services import domain_service
+
+        domain_service.seed_domain_catalog(db)
     finally:
         db.close()
 
@@ -81,6 +90,12 @@ app.include_router(voice.router)
 app.include_router(academic.router)
 app.include_router(adaptive.router)
 app.include_router(content.router)
+app.include_router(domains.router)
+app.include_router(diagnostic.router)
+app.include_router(learning_paths.router)
+app.include_router(admin_content.router)
+app.include_router(media.router)
+app.include_router(providers.router)
 
 
 @app.get("/health")

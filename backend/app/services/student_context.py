@@ -17,6 +17,15 @@ from app.models.auth import UserPreference
 from app.models.course import Course, User
 from app.models.material import UploadedMaterial
 from app.models.study import Assessment, AssessmentAttempt, Topic, TopicMastery
+from app.models.adaptive_learning import (
+    AcademicDomain,
+    Concept,
+    DiagnosticResult,
+    StudentConceptMastery,
+    LearningPath,
+    LearningPathStep,
+)
+from app.services.domain_service import get_domain
 
 _LANGUAGE_NAMES = {
     "en": "English",
@@ -162,3 +171,95 @@ def build_student_context(
     context.linked_material_count = material_query.count()
 
     return context
+
+
+def build_tutor_context(
+    db: Session,
+    user: User,
+    course_id: Optional[int] = None,
+    domain_key: Optional[str] = None,
+) -> str:
+    """Build a context block for the AI tutor that includes the diagnosed level,
+    active learning path, concept mastery, and misconceptions.
+
+    Privacy-minimised: only academic context is sent to the provider.
+    """
+    base = build_student_context(db=db, user=user, course_id=course_id)
+    lines = [base.prompt_block()]
+
+    domain = None
+    if domain_key:
+        domain = get_domain(db, domain_key)
+        if domain:
+            lines.append(f"- Academic domain: {domain.label} ({domain.key})")
+
+    # Diagnosed level and gaps from the most recent completed diagnostic.
+    latest_diagnostic = (
+        db.query(DiagnosticResult)
+        .filter(DiagnosticResult.user_id == user.id)
+        .order_by(DiagnosticResult.created_at.desc())
+        .first()
+    )
+    if latest_diagnostic and domain:
+        latest_diagnostic = (
+            db.query(DiagnosticResult)
+            .filter(
+                DiagnosticResult.user_id == user.id,
+                DiagnosticResult.domain_id == domain.id,
+            )
+            .order_by(DiagnosticResult.created_at.desc())
+            .first()
+        )
+    if latest_diagnostic:
+        lines.append(f"- Diagnosed level: {latest_diagnostic.level} (confidence {latest_diagnostic.confidence:.2f})")
+        if latest_diagnostic.missing_prerequisites:
+            lines.append(f"- Missing prerequisites: {', '.join(latest_diagnostic.missing_prerequisites)}")
+        if latest_diagnostic.weaknesses:
+            lines.append(f"- Weak concepts: {', '.join(latest_diagnostic.weaknesses[:5])}")
+        if latest_diagnostic.misconceptions:
+            lines.append(f"- Misconceptions to address: {', '.join(latest_diagnostic.misconceptions[:5])}")
+
+    # Active learning path and next step.
+    active_path = (
+        db.query(LearningPath)
+        .filter(LearningPath.user_id == user.id, LearningPath.status == "active")
+        .order_by(LearningPath.created_at.desc())
+        .first()
+    )
+    if active_path:
+        lines.append(f"- Active learning path: {active_path.title} (starting level {active_path.starting_level})")
+        next_step = (
+            db.query(LearningPathStep)
+            .filter(LearningPathStep.path_id == active_path.id, LearningPathStep.status == "pending")
+            .order_by(LearningPathStep.order_index.asc())
+            .first()
+        )
+        if next_step and next_step.concept:
+            lines.append(f"- Next recommended step: {next_step.concept.label} ({next_step.step_type})")
+            if next_step.rationale:
+                lines.append(f"- Why: {next_step.rationale}")
+
+    # Concept mastery summary.
+    mastery_rows = (
+        db.query(StudentConceptMastery)
+        .filter(StudentConceptMastery.user_id == user.id)
+        .order_by(StudentConceptMastery.estimated_mastery.asc())
+        .all()
+    )
+    if mastery_rows:
+        weak_labels = []
+        strong_labels = []
+        for m in mastery_rows:
+            concept = db.query(Concept).filter(Concept.id == m.concept_id).first()
+            label = concept.label if concept else f"concept {m.concept_id}"
+            if (m.estimated_mastery or 0.0) < 0.6 and len(weak_labels) < 5:
+                weak_labels.append(label)
+            if (m.estimated_mastery or 0.0) >= 0.75 and len(strong_labels) < 5:
+                strong_labels.append(label)
+        if weak_labels:
+            lines.append("- Concepts needing review: " + ", ".join(weak_labels))
+        if strong_labels:
+            lines.append("- Concepts mastered: " + ", ".join(strong_labels))
+
+    return "\n".join(lines)
+

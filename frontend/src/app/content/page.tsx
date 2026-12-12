@@ -31,7 +31,7 @@ export default function ContentDashboardPage() {
     const cancelled = false;
     setLoading(true);
     try {
-      const coursesRes = await apiFetch("/courses", {
+      const coursesRes = await apiFetch("/api/courses", {
         headers: { "Content-Type": "application/json" },
       });
       if (!coursesRes.ok) throw new Error("We could not load your courses.");

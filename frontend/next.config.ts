@@ -13,11 +13,15 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/:path*",
-        destination: "http://127.0.0.1:8000/:path*",
+        destination: `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8000"}/:path*`,
       },
       {
         source: "/ai/:path*",
-        destination: "http://127.0.0.1:8000/:path*",
+        destination: `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8000"}/ai/:path*`,
+      },
+      {
+        source: "/adaptive/:path*",
+        destination: `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8000"}/adaptive/:path*`,
       },
     ];
   },

@@ -13,6 +13,9 @@ class User(Base):
     full_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    role: Mapped[str] = mapped_column(
+        String(length=32), default="student", nullable=False, index=True
+    )  # student | instructor | editor | admin
 
     courses: Mapped[list["Course"]] = relationship(
         "Course", back_populates="owner", cascade="all, delete-orphan"
