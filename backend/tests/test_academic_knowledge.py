@@ -93,8 +93,9 @@ def test_registry_covers_ten_domains_and_reports_verification_honestly():
         "economics_business_finance",
         "earth_environmental_sciences",
         "linguistics_language_sciences",
+        "ai_systems",
     }
-    assert len(body["domains"]) == 10
+    assert len(body["domains"]) == 11
     for domain in body["domains"].values():
         assert domain["total"] >= 2
     assert body["domains"]["physics"]["verified"] >= 1

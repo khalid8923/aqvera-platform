@@ -26,6 +26,9 @@ import { CourseFormDialog } from "@/components/CourseFormDialog";
 import { TopicFormDialog } from "@/components/TopicFormDialog";
 import { LessonFormDialog } from "@/components/LessonFormDialog";
 import { ModuleFormDialog } from "@/components/ModuleFormDialog";
+import { EduCourseDetailsHeader } from "@/components/EduCourseDetailsHeader";
+import { EduModuleAccordion } from "@/components/EduModuleAccordion";
+import { EduLearningProgress } from "@/components/EduLearningProgress";
 
 export default function CourseWorkspacePage() {
   const params = useParams();
@@ -127,8 +130,7 @@ export default function CourseWorkspacePage() {
 
   const syllabus = useMemo(() => {
     const visibleLessons = isOwner ? allLessons : allLessons.filter((l) => l.is_published);
-    
-    // Group lessons by topic_id
+
     const lessonsByTopic = new Map<number, Lesson[]>();
     for (const lesson of visibleLessons) {
       const list = lessonsByTopic.get(lesson.topic_id) ?? [];
@@ -138,8 +140,7 @@ export default function CourseWorkspacePage() {
     for (const list of lessonsByTopic.values()) {
       list.sort((a, b) => a.order_index - b.order_index || a.id - b.id);
     }
-    
-    // Group topics by module_id
+
     const topicsByModule = new Map<number | null, Topic[]>();
     for (const topic of topics) {
       if (!lessonsByTopic.has(topic.id)) continue;
@@ -150,8 +151,7 @@ export default function CourseWorkspacePage() {
     for (const list of topicsByModule.values()) {
       list.sort((a, b) => a.order_index - b.order_index || a.id - b.id);
     }
-    
-    // Build syllabus: modules with topics and lessons
+
     return modules
       .filter((module) => topicsByModule.has(module.id) && topicsByModule.get(module.id)!.length > 0)
       .sort((a, b) => a.order_index - b.order_index || a.id - b.id)
@@ -171,6 +171,9 @@ export default function CourseWorkspacePage() {
 
   const enrolled = progress?.status === "active";
   const totalLessons = allLessonList.length;
+
+  const completedLessons = progress?.lessons.filter((l) => l.status === "completed").length ?? 0;
+  const courseProgress = totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0;
 
   async function handleEnroll() {
     if (!course) return;
@@ -306,162 +309,36 @@ export default function CourseWorkspacePage() {
           </Link>
         </div>
 
-        <PageHeader
-          eyebrow={section?.label ?? "Course workspace"}
-          title={course.title}
-          description={course.description || "No course description has been added yet."}
-          meta={
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-              <span>
-                {[
-                  course.course_code,
-                  course.university,
-                  course.department,
-                  course.semester,
-                ]
-                  .filter(Boolean)
-                  .join(" · ") || "No course details yet"}
-              </span>
-              {course.is_archived ? <Badge tone="warm">Archived</Badge> : null}
-              {!course.is_archived && isOwner ? (
-                <Badge
-                  tone={course.is_published ? "neutral" : "warm"}
-                >
-                  {course.is_published ? "Published" : "Draft"}
-                </Badge>
-              ) : null}
-            </div>
+        <EduCourseDetailsHeader
+          course={course}
+          sectionLabel={section?.label ?? null}
+          enrolled={enrolled}
+          onEnroll={handleEnroll}
+          enrolling={enrolling}
+          onContinue={
+            firstLesson
+              ? () => {
+                  void router.push(`/courses/${course.id}/lessons/${firstLesson.id}`);
+                }
+              : undefined
           }
-          actions={
-            <>
-              {!enrolled ? (
-                <Button onClick={handleEnroll} loading={enrolling} disabled={enrolling}>
-                  <PlayIcon size={16} />
-                  Start learning
-                </Button>
-              ) : (
-                <Button
-                  onClick={() => {
-                    const target = firstLesson ? `/courses/${course.id}/lessons/${firstLesson.id}` : `/courses/${course.id}`;
-                    void router.push(target);
-                  }}
-                >
-                  <PlayIcon size={16} />
-                  Continue learning
-                </Button>
-              )}
-              <LinkButton href="/notes" variant="secondary" size="sm">
-                <BookIcon size={16} />
-                Notes
-              </LinkButton>
-              {!course.is_archived && isOwner ? (
-                <>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setCourseFormOpen(true);
-                    }}
-                  >
-                    <span>Edit course</span>
-                  </Button>
-                  <Button
-                    onClick={handlePublish}
-                    loading={publishing === course.id}
-                    disabled={publishing === course.id}
-                  >
-                    {course.is_published ? (
-                      <>
-                        <LockIcon size={15} />
-                        Unpublish
-                      </>
-                    ) : (
-                      <>
-                        <LockIcon size={15} fill="white" />
-                        Publish
-                      </>
-                    )}
-                  </Button>
-                </>
-              ) : null}
-            </>
-          }
+          isOwner={isOwner}
+          onPublish={handlePublish}
+          publishing={publishing}
+          onEdit={() => setCourseFormOpen(true)}
         />
 
-        <section aria-labelledby="course-details-heading" className="rounded-xl border border-border bg-white p-6">
-          <h2
-            id="course-details-heading"
-            className="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-          >
-            About this course
-          </h2>
-          <dl className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { label: "Section", value: section?.label ?? course.subject_domain ?? "General" },
-              { label: "Content language", value: course.primary_language === "ar" ? "Arabic" : "English" },
-              {
-                label: "Difficulty",
-                value:
-                  course.difficulty_level === "beginner"
-                    ? "Beginner"
-                    : course.difficulty_level === "intermediate"
-                    ? "Intermediate"
-                    : course.difficulty_level === "advanced"
-                    ? "Advanced"
-                    : "Not set",
-              },
-              {
-                label: "Estimated time",
-                value:
-                  course.estimated_hours != null
-                    ? `${course.estimated_hours} hours`
-                    : "Not set",
-              },
-              {
-                label: "Teaching format",
-                value:
-                  course.teaching_format === "self_paced"
-                    ? "Self-paced"
-                    : course.teaching_format === "instructor_led"
-                    ? "Instructor-led"
-                    : course.teaching_format === "hybrid"
-                    ? "Hybrid"
-                    : "Not set",
-              },
-            ].map((item) => (
-              <div key={item.label}>
-                <dt className="text-xs text-muted">{item.label}</dt>
-                <dd className="mt-1 text-sm font-medium text-ink">{item.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {course.prerequisites ? (
-            <div className="mt-6">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted mb-2">
-                Prerequisites
-              </h3>
-              <p className="text-sm leading-relaxed text-ink">{course.prerequisites}</p>
+        {/* Progress overview */}
+        <section className="mt-8 rounded-xl border border-border bg-white p-6">
+          <div className="flex items-center justify-between gap-4 mb-4">
+            <div>
+              <h2 className="font-editorial text-xl font-semibold text-ink">Your progress</h2>
+              <p className="text-sm text-muted">
+                {completedLessons} of {totalLessons} lesson{totalLessons === 1 ? "" : "s"} completed
+              </p>
             </div>
-          ) : null}
-
-          {course.learning_outcomes ? (
-            <div className="mt-6">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted mb-2">
-                What you will learn
-              </h3>
-              <p className="text-sm leading-relaxed text-ink">{course.learning_outcomes}</p>
-            </div>
-          ) : null}
-
-          {course.resources ? (
-            <div className="mt-6">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted mb-2">
-                Resources and references
-              </h3>
-              <p className="text-sm leading-relaxed text-ink">{course.resources}</p>
-            </div>
-          ) : null}
+            <EduLearningProgress value={courseProgress} label="Course progress" className="w-48" />
+          </div>
         </section>
 
         {/* Course authoring (owners only) */}
@@ -546,6 +423,7 @@ export default function CourseWorkspacePage() {
           </section>
         ) : null}
 
+        {/* Syllabus */}
         <section aria-labelledby="syllabus-heading" className={isOwner ? "mt-10" : "mt-6"}>
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
@@ -579,135 +457,27 @@ export default function CourseWorkspacePage() {
           ) : (
             <div className="space-y-4">
               {syllabus.map((item) => (
-                <div key={item.module.id} className="rounded-xl border border-border bg-white overflow-hidden">
-                  <div className="border-b border-border bg-surface px-5 py-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-                          Module {item.module.order_index + 1}
-                        </span>
-                        <h3 className="mt-1 font-editorial text-lg font-semibold text-ink">{item.module.title}</h3>
-                        {item.module.description ? (
-                          <p className="mt-1 text-sm text-muted">{item.module.description}</p>
-                        ) : null}
-                        {item.module.estimated_hours != null ? (
-                          <span className="mt-2 inline-flex items-center gap-1 text-xs text-muted">
-                            <ClockIcon size={12} />
-                            {item.module.estimated_hours} hours estimated
-                          </span>
-                        ) : null}
-                      </div>
-                      {isOwner ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setEditingModule(item.module);
-                            setModuleFormOpen(true);
-                          }}
-                        >
-                          Edit module
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="space-y-4 p-4">
-                    {item.topics.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-border bg-white px-6 py-12 text-center">
-                        <p className="text-sm font-medium text-ink">No topics in this module yet</p>
-                        <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted">
-                          Add a topic to begin organizing lessons for this module.
-                        </p>
-                        {isOwner && (
-                          <Button className="mt-4" onClick={() => {
-                            setLessonTopicId(item.topics[0]?.topic.id ?? 0);
-                            setModuleFormOpen(false);
-                            setTopicFormOpen(true);
-                          }}>
-                            Add topic
-                          </Button>
-                        )}
-                      </div>
-                    ) : (
-                      item.topics.map((topicItem) => (
-                        <div key={topicItem.topic.id} className="rounded-xl border border-border bg-white overflow-hidden">
-                          <div className="border-b border-border bg-surface px-5 py-3">
-                            <div className="flex items-center justify-between gap-3">
-                              <div>
-                                <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-                                  {topicItem.topic.title}
-                                </span>
-                                {topicItem.topic.description ? (
-                                  <p className="mt-1 text-sm text-muted">{topicItem.topic.description}</p>
-                                ) : null}
-                              </div>
-                              {isOwner ? (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => {
-                                    setLessonTopicId(topicItem.topic.id);
-                                    setEditingLesson(null);
-                                    setLessonFormOpen(true);
-                                  }}
-                                >
-                                  <PlusIcon size={14} />
-                                  Add lesson
-                                </Button>
-                              ) : null}
-                            </div>
-                          </div>
-                          <ul className="divide-y divide-border">
-                            {topicItem.lessons.length === 0 ? (
-                              <li className="px-5 py-4 text-sm text-muted">
-                                No lessons in this topic yet. Add the first lesson to start building it.
-                              </li>
-                            ) : (
-                              topicItem.lessons.map((lesson) => (
-                                <li key={lesson.id} className="px-5 py-4">
-                                  <div className="flex items-center justify-between gap-3">
-                                    <Link
-                                      href={`/courses/${course.id}/lessons/${lesson.id}`}
-                                      className="min-w-0 flex items-center gap-3 text-sm font-medium text-ink underline-offset-4 hover:text-ink hover:underline sm:group"
-                                    >
-                                      <span className="min-w-0 truncate">{lesson.title}</span>
-                                      {!lesson.is_published && isOwner ? (
-                                        <Badge tone="neutral">
-                                          Draft
-                                        </Badge>
-                                      ) : null}
-                                      {lesson.estimated_minutes != null ? (
-                                        <span className="flex items-center gap-1 text-xs text-muted">
-                                          <ClockIcon size={12} />
-                                          {lesson.estimated_minutes} min
-                                        </span>
-                                      ) : null}
-                                    </Link>
-                                    {isOwner ? (
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => {
-                                          setLessonTopicId(lesson.topic_id);
-                                          setEditingLesson(lesson);
-                                          setLessonFormOpen(true);
-                                        }}
-                                        aria-label={`Edit ${lesson.title}`}
-                                      >
-                                        Edit
-                                      </Button>
-                                    ) : null}
-                                    <ChevronRightIcon size={14} className="shrink-0 text-muted/50 group-hover:text-blue-deep" />
-                                  </div>
-                                </li>
-                              ))
-                            )}
-                          </ul>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
+                <EduModuleAccordion
+                  key={item.module.id}
+                  module={item.module}
+                  topics={item.topics.map((t) => t.topic)}
+                  lessons={item.topics.flatMap((t) => t.lessons)}
+                  isOwner={isOwner}
+                  onEditModule={() => {
+                    setEditingModule(item.module);
+                    setModuleFormOpen(true);
+                  }}
+                  onAddTopic={() => {
+                    setLessonTopicId(0);
+                    setModuleFormOpen(false);
+                    setTopicFormOpen(true);
+                  }}
+                  onEditLesson={(lesson) => {
+                    setLessonTopicId(lesson.topic_id);
+                    setEditingLesson(lesson);
+                    setLessonFormOpen(true);
+                  }}
+                />
               ))}
             </div>
           )}

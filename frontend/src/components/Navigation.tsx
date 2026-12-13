@@ -9,6 +9,8 @@ import { useAuth } from "@/components/AuthContext";
 import { StartConversationButton } from "@/components/StartConversationButton";
 import { getSectionById } from "@/lib/sections";
 import { cn } from "@/lib/cn";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   BookIcon,
   CalculatorIcon,
@@ -256,11 +258,11 @@ function SignOutButton({ className, iconOnly = false }: { className?: string; ic
 
 export function DesktopSidebar() {
   const pathname = usePathname();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isGuest } = useAuth();
 
   return (
-    <aside className="hidden shrink-0 border-r border-baby-blue bg-baby-blue md:flex md:w-64 md:flex-col lg:w-72">
-      <div className="flex h-16 shrink-0 items-center border-b border-baby-blue-deep px-5 bg-baby-blue/50">
+    <aside className="hidden shrink-0 border-r border-border bg-surface md:flex md:w-64 md:flex-col lg:w-72">
+      <div className="flex h-16 shrink-0 items-center border-b border-border px-5 bg-surface-secondary">
         <Link
           href={isAuthenticated ? "/discover" : "/"}
           className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
@@ -278,7 +280,7 @@ export function DesktopSidebar() {
 
         <NavSections pathname={pathname} />
 
-        <div className="mt-6 space-y-0.5 border-t border-baby-blue-deep pt-4">
+        <div className="mt-6 space-y-0.5 border-t border-border pt-4">
           <NavLink
             item={{ href: "/settings", label: "Settings", icon: SettingsIcon }}
             pathname={pathname}
@@ -286,7 +288,7 @@ export function DesktopSidebar() {
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-baby-blue-deep p-3 bg-baby-blue/30">
+      <div className="shrink-0 border-t border-border p-3 bg-surface-secondary">
         {isAuthenticated ? (
           <div className="flex items-center justify-between gap-2">
             <UserSummary compact />
@@ -294,10 +296,10 @@ export function DesktopSidebar() {
           </div>
         ) : (
           <Link
-            href="/login"
-            className="flex items-center justify-center rounded-md border border-border px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface"
+            href="/register"
+            className="flex items-center justify-center rounded-md border border-border px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface hover:text-ink"
           >
-            Sign in to continue
+            إنشاء حساب
           </Link>
         )}
       </div>
@@ -378,13 +380,15 @@ export function TopBar({
             {menuOpen ? (
               <div
                 id="account-menu"
-                className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-lg border border-border bg-white shadow-lg"
+                className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-lg border border-border bg-white shadow-lg dark:bg-surface dark:border-border"
               >
                 <div className="border-b border-border px-4 py-3">
                   <AccountName as="p" className="text-sm font-medium text-ink" />
                   <AccountEmail />
                 </div>
                 <div className="p-1.5">
+                  <ThemeToggle className="w-full" />
+                  <LanguageToggle className="w-full mt-3" />
                   <Link
                     href="/settings"
                     onClick={() => setMenuOpen(false)}
@@ -407,20 +411,9 @@ export function TopBar({
             ) : null}
           </div>
         ) : (
-          <>
-            <Link
-              href="/login"
-              className="hidden rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:text-ink sm:block"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/register"
-              className="rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2"
-            >
-              Create account
-            </Link>
-          </>
+          <span className="text-xs text-muted hidden sm:block">
+            ضيف
+          </span>
         )}
       </div>
     </header>
@@ -521,9 +514,9 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
         aria-modal="true"
         aria-label="Application navigation"
         tabIndex={-1}
-        className="absolute inset-y-0 left-0 flex w-[85%] max-w-xs flex-col border-r border-baby-blue-deep bg-baby-blue shadow-xl focus:outline-none"
+        className="absolute inset-y-0 left-0 flex w-[85%] max-w-xs flex-col border-r border-border bg-surface shadow-xl focus:outline-none"
       >
-        <div className="flex h-16 items-center justify-between border-b border-baby-blue-deep px-4 bg-baby-blue/50">
+        <div className="flex h-16 items-center justify-between border-b border-border px-4 bg-surface-secondary">
           <Link
             href={isAuthenticated ? "/dashboard" : "/"}
             onClick={onClose}
@@ -548,7 +541,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
             </div>
           ) : null}
           <NavSections pathname={pathname} onNavigate={onClose} />
-          <div className="mt-6 space-y-0.5 border-t border-baby-blue-deep pt-4">
+          <div className="mt-6 space-y-0.5 border-t border-border pt-4">
             <NavLink
               item={{ href: "/settings", label: "Settings", icon: SettingsIcon }}
               pathname={pathname}
@@ -557,7 +550,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-baby-blue-deep p-3 bg-baby-blue/30">
+        <div className="shrink-0 border-t border-border p-3 bg-surface-secondary">
           {isAuthenticated ? (
             <div className="flex items-center justify-between gap-2">
               <UserSummary compact />
@@ -565,20 +558,9 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
             </div>
           ) : (
             <div className="space-y-2">
-              <Link
-                href="/login"
-                onClick={onClose}
-                className="flex items-center justify-center rounded-md border border-border px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/register"
-                onClick={onClose}
-                className="flex items-center justify-center rounded-md bg-ink px-3 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-deep"
-              >
-                Create account
-              </Link>
+              <span className="flex items-center justify-center rounded-md border border-border px-3 py-2.5 text-sm text-muted transition-colors hover:bg-surface">
+                ضيف
+              </span>
             </div>
           )}
         </div>

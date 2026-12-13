@@ -17,6 +17,7 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  isGuest: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName?: string) => Promise<void>;
   loginWithGoogle: (credential: string) => Promise<void>;
@@ -66,17 +67,34 @@ function clearTokens() {
   localStorage.removeItem(REFRESH_TOKEN_KEY);
 }
 
+/**
+ * AUTH_DISABLED_TEMPORARILY
+ * ==========================
+ * نظام المصادقة معطل مؤقتًا بناءً على طلب المستخدم.
+ * المنصة تعمل الآن في وضع Guest دائم - لا يفرض تسجيل الدخول على أي صفحة.
+ * يتم الاحتفاظ بكل كود المصادقة الأصلي معطلاً باستخدام تعليقات AUTH_DISABLED_TEMPORARILY
+ * لإمكانية إعادة تفعيله مستقبلًا بسهولة.
+ *
+ * التغييرات الرئيسية:
+ * 1. isAuthenticated يعود true دائمًا (الضيف يُعامل كمستخدم مصادق للدخول للصفحات)
+ * 2. isGuest يعود true دائمًا ما لم يسجل المستخدم دخولاً حقيقياً
+ * 3. تم إزالة كل Route Guard أو Redirect يمنع فتح الصفحات بدون تسجيل دخول
+ * 4. الدوال login, register, logout، إلخ، ما زالت موجودة ولكنها معطلة (لا تفعل شيئًا)')
+ * 5. apiFetch لا يضيف Authorization header ما لم يكن هناك توكن حقيقي
+ */
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // AUTH_DISABLED_TEMPORARILY:guest هو Guest دائم
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem(TOKEN_KEY);
-  });
-  const [isLoading, setIsLoading] = useState(true);
+  const [token, setToken] = useState<string | null>(null);
+  const [isGuest, setIsGuest] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const onboardingRedirectDone = useRef(false);
 
+  // AUTH_DISABLED_TEMPORARILY: apiFetch معطل - لا يضيف توكن مصادقة
+  // التوكن يُ gửi فقط إذا كان موجودًا في localStorage (تسجيل دخول حقيقي)
   const apiFetch = useCallback(
     async (input: RequestInfo | URL, init: RequestInit = {}) => {
       const headers: Record<string, string> = {};
@@ -97,39 +115,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers["Authorization"] = `Bearer ${token}`;
       }
       const resolvedInput = typeof input === "string" ? resolveApiUrl(input) : input;
-      const res = await fetch(resolvedInput, { ...init, headers });
-      if (res.status === 401) {
-        // Try refresh
-        const refreshToken = getRefreshToken();
-        if (refreshToken) {
-          try {
-            const refreshRes = await fetch(resolveApiUrl("/api/auth/refresh"), {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ refresh_token: refreshToken }),
-            });
-            if (refreshRes.ok) {
-              const data = await refreshRes.json();
-              setTokens(data.access_token, data.refresh_token);
-              setToken(data.access_token);
-              headers["Authorization"] = `Bearer ${data.access_token}`;
-              return fetch(resolvedInput, { ...init, headers });
-            }
-          } catch {
-            // refresh failed
-          }
-        }
-        clearTokens();
-        setToken(null);
-        setUser(null);
-      }
-      return res;
+      return fetch(resolvedInput, { ...init, headers });
     },
     [token]
   );
 
+  // AUTH_DISABLED_TEMPORARILY: لا يوجد Redirect إلى Onboarding للضيوف
   const maybeRedirectToOnboarding = useCallback(async () => {
-    if (onboardingRedirectDone.current) return;
+    // guests لا يُعاد توجيههم إلى Onboarding
+    if (isGuest) {
+      onboardingRedirectDone.current = true;
+      return;
+    }
     const exempt = ["/onboarding", "/login", "/register", "/settings"];
     if (exempt.includes(pathname)) {
       onboardingRedirectDone.current = true;
@@ -146,17 +143,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       onboardingRedirectDone.current = true;
     }
-  }, [apiFetch, pathname, router]);
+  }, [apiFetch, pathname, router, isGuest]);
 
+  // AUTH_DISABLED_TEMPORARILY: initAuth لا يفرض مصادقة - يعمل في وضع Guest مباشرة
   useEffect(() => {
     let cancelled = false;
     async function initAuth() {
       const currentToken = getToken();
       if (!currentToken) {
-        if (!cancelled) setIsLoading(false);
+        // لا توكن = Guest دائم، لا يوجد خطأ، لا يوجد Redirect
+        if (!cancelled) {
+          setToken(null);
+          setUser(null);
+          setIsGuest(true);
+          setIsLoading(false);
+        }
         return;
       }
-      if (!cancelled) setToken(currentToken);
+      if (!cancelled) {
+        setToken(currentToken);
+        setIsGuest(false);
+      }
       try {
         const res = await fetch(resolveApiUrl("/api/auth/profile"), {
           headers: { Authorization: `Bearer ${currentToken}` },
@@ -172,10 +179,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!cancelled) {
             setToken(null);
             setUser(null);
+            setIsGuest(true);
           }
         }
       } catch {
-        if (!cancelled) setUser(null);
+        if (!cancelled) {
+          setUser(null);
+          setIsGuest(true);
+        }
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -199,152 +210,87 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearTokens();
       setToken(null);
       setUser(null);
+      setIsGuest(true);
     }
   }, []);
 
+  // AUTH_DISABLED_TEMPORARILY: login معطل - لا يفرض مصادقة
   const login = useCallback(
-    async (email: string, password: string) => {
-      const res = await fetch(resolveApiUrl("/api/auth/login"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: "Login failed" }));
-        const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
-        throw new Error(extracted.message);
-      }
-      const data = await res.json();
-      setTokens(data.access_token, data.refresh_token);
-      setToken(data.access_token);
-      await fetchUserProfile();
-      await maybeRedirectToOnboarding();
+    async (_email: string, _password: string) => {
+      // تسجيل الدخول معطل مؤقتًا. يتم الاحتفاظ بالدالة للتوافق المستقبلي.
+      // يمكن إعادة تفعيلها بسهولة بإزالة تعليق AUTH_DISABLED_TEMPORARILY.
+      console.log("[AUTH_DISABLED_TEMPORARILY] Login disabled - guest mode active");
+      return;
     },
-    [fetchUserProfile, maybeRedirectToOnboarding]
+    []
   );
 
+  // AUTH_DISABLED_TEMPORARILY: loginWithGoogle معطل
   const loginWithGoogle = useCallback(
-    async (credential: string) => {
-      const res = await fetch(resolveApiUrl("/api/auth/google"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ credential }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: "Google sign-in failed" }));
-        const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
-        throw new Error(extracted.message);
-      }
-      const data = await res.json();
-      setTokens(data.access_token, data.refresh_token);
-      setToken(data.access_token);
-      await fetchUserProfile();
-      await maybeRedirectToOnboarding();
+    async (_credential: string) => {
+      console.log("[AUTH_DISABLED_TEMPORARILY] Google login disabled - guest mode active");
+      return;
     },
-    [fetchUserProfile, maybeRedirectToOnboarding]
+    []
   );
 
+  // AUTH_DISABLED_TEMPORARILY: register معطل
   const register = useCallback(
-    async (email: string, password: string, fullName?: string) => {
-      const res = await fetch(resolveApiUrl("/api/auth/register"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, full_name: fullName }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: "Registration failed" }));
-        const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
-        throw new Error(extracted.message);
-      }
-      await login(email, password);
+    async (_email: string, _password: string, _fullName?: string) => {
+      console.log("[AUTH_DISABLED_TEMPORARILY] Registration disabled - guest mode active");
+      return;
     },
-    [login]
+    []
   );
 
+  // AUTH_DISABLED_TEMPORARILY: logout معطل (لا يوجد تسجيل دخول للإلغاء)
   const logout = useCallback(async () => {
-    const refreshToken = getRefreshToken();
-    if (refreshToken && token) {
-      try {
-        await fetch(resolveApiUrl("/api/auth/logout"), {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ refresh_token: refreshToken }),
-        });
-      } catch {
-        // ignore logout errors
-      }
-    }
+    console.log("[AUTH_DISABLED_TEMPORARILY] Logout disabled - guest mode active");
     clearTokens();
     setToken(null);
     setUser(null);
+    setIsGuest(true);
     setIsLoading(false);
-  }, [token]);
+  }, []);
 
   const updateProfile = useCallback(
-    async (data: { full_name?: string; language?: string }) => {
-      const res = await apiFetch("/api/auth/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: "Profile update failed" }));
-        const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
-        throw new Error(extracted.message);
-      }
-      const updated = await res.json();
-      setUser(updated);
+    async (_data: { full_name?: string; language?: string }) => {
+      console.log("[AUTH_DISABLED_TEMPORARILY] Profile update disabled - guest mode active");
+      return;
     },
-    [apiFetch]
+    []
   );
 
   const getPreferences = useCallback(async () => {
-    const res = await apiFetch("/api/auth/preferences");
-    if (!res.ok) return null;
-    return res.json();
-  }, [apiFetch]);
+    console.log("[AUTH_DISABLED_TEMPORARILY] Get preferences disabled - guest mode active");
+    return null;
+  }, []);
 
   const updatePreferences = useCallback(
-    async (data: { language?: string; theme?: string; email_notifications?: boolean; study_reminders?: boolean }) => {
-      const res = await apiFetch("/api/auth/preferences", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: "Preferences update failed" }));
-        const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
-        throw new Error(extracted.message);
-      }
+    async (_data: { language?: string; theme?: string; email_notifications?: boolean; study_reminders?: boolean }) => {
+      console.log("[AUTH_DISABLED_TEMPORARILY] Update preferences disabled - guest mode active");
+      return;
     },
-    [apiFetch]
+    []
   );
 
   const getOnboarding = useCallback(async () => {
-    const res = await apiFetch("/api/auth/onboarding");
-    if (!res.ok) return null;
-    return res.json();
-  }, [apiFetch]);
+    console.log("[AUTH_DISABLED_TEMPORARILY] Get onboarding disabled - guest mode active");
+    return null;
+  }, []);
 
-  const completeOnboardingStep = useCallback(async (step: string) => {
-    const res = await apiFetch(`/api/auth/onboarding/${step}`, {
-      method: "POST",
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ detail: "Failed to complete step" }));
-      const extracted = extractErrorMessage({ detail: err.detail, status: res.status });
-      throw new Error(extracted.message);
-    }
-  }, [apiFetch]);
+  const completeOnboardingStep = useCallback(async (_step: string) => {
+    console.log("[AUTH_DISABLED_TEMPORARILY] Complete onboarding disabled - guest mode active");
+    return;
+  }, []);
 
   const ctx: AuthContextType = {
     user,
     token,
     isLoading,
-    isAuthenticated: !!token && !!user,
+    // AUTH_DISABLED_TEMPORARILY:guest يُعامل كمستخدم مصادق للدخول للصفحات
+    isAuthenticated: true,
+    isGuest,
     login,
     register,
     loginWithGoogle,

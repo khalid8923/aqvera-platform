@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/Shell";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Field } from "@/components/Field";
@@ -12,34 +12,56 @@ import {
   SearchIcon,
   CompassIcon,
   SparkIcon,
+  BookIcon,
 } from "@/components/Icons";
 import { useAuth } from "@/components/AuthContext";
 import { useAdaptiveLearningApi } from "@/lib/api";
-import { DomainCard } from "@/components/DomainCard";
+import { DiscoveryCourseCard, DomainDiscoveryCard } from "@/components/DiscoveryCards";
+interface DomainItem {
+  key: string;
+  label: string;
+  description: string | null;
+  is_complete: boolean;
+  total_concepts: number;
+  verified_sources: number;
+}
+
+interface CourseItem {
+  id: number;
+  title: string;
+  course_code?: string | null;
+  subject_domain?: string | null;
+  description?: string | null;
+  difficulty_level?: string | null;
+  estimated_hours?: number | null;
+  is_published?: boolean;
+  is_archived?: boolean;
+  lessonCount?: number;
+  moduleCount?: number;
+  progress?: number | null;
+}
 
 export default function DiscoverPage() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isLoading } = useAuth();
   const api = useAdaptiveLearningApi();
-  const [domains, setDomains] = useState<{
-    key: string;
-    label: string;
-    description: string | null;
-    is_complete: boolean;
-    total_concepts: number;
-    verified_sources: number;
-  }[]>([]);
+  const [domains, setDomains] = useState<DomainItem[]>([]);
+  const [courses, setCourses] = useState<CourseItem[]>([]);
   const [query, setQuery] = useState("");
+  const [domainFilter, setDomainFilter] = useState("all");
+  const [difficultyFilter, setDifficultyFilter] = useState("all");
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!isAuthenticated) return;
+  const loadData = useCallback(async () => {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await api.listDomains();
+        const domData = await api.listDomains();
+        const coursesRes = await fetch(`/api/courses?include_archived=true&limit=500`, {
+          headers: { Authorization: `Bearer ${typeof window !== "undefined" ? localStorage.getItem("aqvera_access_token") : ""}` },
+        });
         if (!cancelled) {
           setDomains(
-            res.domains.map((d) => ({
+            domData.domains.map((d: { key: string; label: string; description: string | null; is_complete: boolean; total_concepts: number; verified_sources: number }) => ({
               key: d.key,
               label: d.label,
               description: d.description,
@@ -48,6 +70,14 @@ export default function DiscoverPage() {
               verified_sources: d.verified_sources,
             })),
           );
+          if (coursesRes.ok) {
+            const coursesData = await coursesRes.json();
+            setCourses(
+              Array.isArray(coursesData)
+                ? coursesData
+                : coursesData.courses || [],
+            );
+          }
           setError("");
         }
       } catch (loadError) {
@@ -63,9 +93,17 @@ export default function DiscoverPage() {
     return () => {
       cancelled = true;
     };
-  }, [api, isAuthenticated, setError]);
+    }, [api]);
 
-  const filtered = useMemo(() => {
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const domainOptions = useMemo(() => {
+    return domains.map((d) => ({ id: d.key, label: d.label }));
+  }, [domains]);
+
+  const filteredDomains = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return domains;
     return domains.filter(
@@ -76,6 +114,33 @@ export default function DiscoverPage() {
     );
   }, [domains, query]);
 
+  const filteredCourses = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return courses.filter((c) => {
+      const matchesQuery =
+        !q ||
+        c.title.toLowerCase().includes(q) ||
+        (c.course_code ?? "").toLowerCase().includes(q) ||
+        (c.description ?? "").toLowerCase().includes(q);
+      const matchesDomain =
+        domainFilter === "all" || c.subject_domain === domainFilter;
+      const matchesDifficulty =
+        difficultyFilter === "all" || c.difficulty_level === difficultyFilter;
+      const isAvailable = c.is_published !== false && c.is_archived !== true;
+      return matchesQuery && matchesDomain && matchesDifficulty && isAvailable;
+    });
+  }, [courses, query, domainFilter, difficultyFilter]);
+
+  const domainCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    courses.forEach((c) => {
+      if (c.subject_domain && c.is_published !== false && c.is_archived !== true) {
+        counts[c.subject_domain] = (counts[c.subject_domain] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [courses]);
+
   if (isLoading) {
     return (
       <Shell>
@@ -84,7 +149,6 @@ export default function DiscoverPage() {
             <div className="rounded-xl border border-border bg-white p-5">
               <div className="h-5 w-1/3 animate-pulse rounded-md bg-surface-secondary" />
               <div className="mt-4 h-4 w-1/2 animate-pulse rounded-md bg-surface-secondary" />
-              <div className="mt-3 h-4 w-2/4 animate-pulse rounded-md bg-surface-secondary" />
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
@@ -92,7 +156,6 @@ export default function DiscoverPage() {
                   <div className="h-10 w-10 rounded-lg bg-baby-blue/50 animate-pulse" />
                   <div className="mt-4 h-5 w-3/4 animate-pulse rounded-md bg-surface-secondary" />
                   <div className="mt-2 h-4 w-full animate-pulse rounded-md bg-surface-secondary" />
-                  <div className="mt-3 h-3 w-1/2 animate-pulse rounded-md bg-surface-secondary" />
                 </div>
               ))}
             </div>
@@ -102,30 +165,32 @@ export default function DiscoverPage() {
     );
   }
 
-  if (!isAuthenticated) {
+  if (error) {
     return (
       <Shell>
         <PageContainer width="7xl">
           <PageHeader
             eyebrow="Discover"
-            title="What do you want to learn?"
-            description="Search any academic field to begin a personalized, AI-guided learning journey."
+            title="Catalog unavailable"
           />
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
-            <CompassIcon size={36} className="mb-4 text-baby-blue-deep" />
-            <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to explore academic fields</h2>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted mx-auto">
-              Create an account or sign in to search domains, run diagnostics, and follow a personalized learning path.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/register">Create account</LinkButton>
-              <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
+          <Alert tone="error" title="Catalog unavailable" className="mb-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => void loadData()}
+                className="font-semibold underline underline-offset-4 hover:text-ink"
+              >
+                Try again
+              </button>
             </div>
-          </div>
+          </Alert>
         </PageContainer>
       </Shell>
     );
   }
+
+  const hasAnyResults = filteredDomains.length > 0 || filteredCourses.length > 0;
 
   return (
     <Shell>
@@ -133,7 +198,7 @@ export default function DiscoverPage() {
         <PageHeader
           eyebrow="Discover"
           title="What do you want to learn?"
-          description="Search any academic field. AQVERA diagnoses your level and builds a personalized AI-guided learning path — no course creation or file upload required."
+          description="Explore academic domains and courses. AQVERA diagnoses your level and builds a personalized AI-guided learning path."
         />
 
         {error ? (
@@ -142,7 +207,7 @@ export default function DiscoverPage() {
               <span>{error}</span>
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={() => void loadData()}
                 className="font-semibold underline underline-offset-4 hover:text-ink"
               >
                 Try again
@@ -151,8 +216,9 @@ export default function DiscoverPage() {
           </Alert>
         ) : null}
 
-        <div className="mb-8 max-w-2xl">
-          <Field id="discover-search" label="Search academic fields">
+        {/* Search and filters */}
+        <div className="mb-8 max-w-4xl">
+          <Field id="discover-search" label="Search domains and courses">
             {(props) => (
               <div className="relative">
                 <SearchIcon
@@ -171,61 +237,145 @@ export default function DiscoverPage() {
             )}
           </Field>
           <p className="mt-2 text-xs text-muted">
-            {filtered.length} domain{filtered.length !== 1 ? "s" : ""}
+            {filteredDomains.length} domain{filteredDomains.length !== 1 ? "s" : ""} ·{" "}
+            {filteredCourses.length} course{filteredCourses.length !== 1 ? "s" : ""}
             {query ? ` matching “${query}”` : ""}
           </p>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+              Domain
+            </span>
+            <Button
+              variant={domainFilter === "all" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setDomainFilter("all")}
+            >
+              All domains
+            </Button>
+            {domainOptions.map((d) => (
+              <Button
+                key={d.id}
+                variant={domainFilter === d.id ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => setDomainFilter(d.id)}
+              >
+                {d.label}
+              </Button>
+            ))}
+            <span className="h-5 w-px bg-border mx-2" aria-hidden="true" />
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+              Level
+            </span>
+            <Button
+              variant={difficultyFilter === "all" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setDifficultyFilter("all")}
+            >
+              All levels
+            </Button>
+            <Button
+              variant={difficultyFilter === "beginner" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setDifficultyFilter("beginner")}
+            >
+              Beginner
+            </Button>
+            <Button
+              variant={difficultyFilter === "intermediate" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setDifficultyFilter("intermediate")}
+            >
+              Intermediate
+            </Button>
+            <Button
+              variant={difficultyFilter === "advanced" ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => setDifficultyFilter("advanced")}
+            >
+              Advanced
+            </Button>
+          </div>
         </div>
 
-        {filtered.length === 0 ? (
+        {!hasAnyResults ? (
           <EmptyState
             icon={<SearchIcon size={22} />}
-            title="No fields match your search"
-            description="Try a broader term, such as “science”, “mathematics”, or “engineering”."
+            title="No results match your filters"
+            description="Try a broader search term or different filters."
             action={
               <Button variant="secondary" onClick={() => setQuery("")}>
-                Clear search
+                Clear all filters
               </Button>
             }
           />
         ) : (
           <>
-            <div className="mb-6 flex flex-wrap justify-between items-center gap-3">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-                Available academic fields
-              </h2>
-              {query ? (
-                <Button variant="secondary" size="sm" onClick={() => setQuery("")}>
-                  <SparkIcon size={14} className="mr-1.5" />
-                  Clear search
-                </Button>
-              ) : null}
-            </div>
+            {/* Domains section */}
+            <section className="mb-10">
+              <div className="mb-6 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-editorial text-xl font-semibold text-ink">
+                    Academic domains
+                  </h2>
+                  <p className="text-sm text-muted">
+                    {filteredDomains.length} field{filteredDomains.length !== 1 ? "s" : ""} of study
+                  </p>
+                </div>
+                {query && (
+                  <Button variant="secondary" size="sm" onClick={() => setQuery("")}>
+                    <SparkIcon size={14} className="mr-1.5" />
+                    Clear search
+                  </Button>
+                )}
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {filteredDomains.map((domain) => (
+                  <DomainDiscoveryCard
+                    key={domain.key}
+                    domain={{
+                      ...domain,
+                      courseCount: domainCounts[domain.key] ?? 0,
+                    }}
+                  />
+                ))}
+              </div>
+            </section>
 
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {filtered.map((domain) => (
-                <DomainCard
-                  key={domain.key}
-                  domain={{
-                    key: domain.key,
-                    label: domain.label,
-                    description: domain.description,
-                    is_active: true,
-                    verified_sources: domain.verified_sources,
-                    ingested_sources: domain.verified_sources,
-                    total_chunks: 0,
-                    total_concepts: domain.total_concepts,
-                    is_complete: domain.is_complete,
-                  }}
-                />
-              ))}
-            </div>
-
-            <p className="mt-8 rounded-lg border border-border bg-surface/60 px-4 py-3 text-sm leading-relaxed text-muted">
-              Coverage reflects verified academic sources and authored concept
-              content in the knowledge base. Fields marked “Not yet available”
-              do not have sufficient verified material for a guided learning
-              journey yet.
-            </p>
+            {/* Courses section */}
+            <section>
+              <div className="mb-6 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-editorial text-xl font-semibold text-ink">
+                    Courses
+                  </h2>
+                  <p className="text-sm text-muted">
+                    {filteredCourses.length} course{filteredCourses.length !== 1 ? "s" : ""} available
+                  </p>
+                </div>
+                <LinkButton
+                  href="/courses"
+                  variant="secondary"
+                >
+                  Browse course library
+                  <BookIcon size={16} className="ml-1" />
+                </LinkButton>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {filteredCourses.map((course) => {
+                  const domain = domains.find((d) => d.key === course.subject_domain);
+                  return (
+                    <DiscoveryCourseCard
+                      key={course.id}
+                      course={{
+                        ...course,
+                        pathLabel: domain?.label,
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </section>
           </>
         )}
       </PageContainer>

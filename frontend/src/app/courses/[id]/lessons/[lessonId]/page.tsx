@@ -22,6 +22,7 @@ import {
   PlayIcon,
   SparkIcon,
 } from "@/components/Icons";
+import { EduLessonNavigation } from "@/components/EduLessonNavigation";
 
 interface ContentBlock {
   type: "heading" | "paragraph" | "code" | "blockquote";
@@ -428,38 +429,14 @@ export default function LessonPage() {
               </div>
             </section>
 
-            <section aria-labelledby="lesson-nav-heading" className="border-t border-border pt-8">
-              <h2 id="lesson-nav-heading" className="sr-only">Lesson navigation</h2>
-              <div className="flex flex-col sm:flex-row sm:justify-between gap-4">
-                {prevLesson ? (
-                  <Link
-                    href={`/courses/${courseId}/lessons/${prevLesson.id}`}
-                    className="flex items-center gap-3 rounded-xl border border-border bg-white p-4 text-ink hover:border-blue/40 transition-colors"
-                  >
-                    <ArrowLeftIcon size={16} />
-                    <div>
-                      <span className="text-xs text-muted">Previous lesson</span>
-                      <span className="text-sm font-semibold">{prevLesson.title}</span>
-                    </div>
-                  </Link>
-                ) : null}
-                {nextLesson ? (
-                  <Link
-                    href={`/courses/${courseId}/lessons/${nextLesson.id}`}
-                    className="flex items-center gap-3 rounded-xl border border-border bg-white p-4 text-ink hover:border-blue/40 transition-colors ml-auto sm:ml-0"
-                  >
-                    <div className="min-w-0">
-                      <span className="text-xs text-muted">Next lesson</span>
-                      <span className="text-sm font-semibold truncate">{nextLesson.title}</span>
-                    </div>
-                    <ArrowRightIcon size={16} />
-                  </Link>
-                ) : null}
-              </div>
-              <p className="mt-6 text-xs text-muted text-center">
-                Marking a lesson complete saves your progress so you can resume later.
-              </p>
-            </section>
+            <EduLessonNavigation
+              courseId={courseId}
+              currentLesson={lesson}
+              allLessons={allLessons}
+              lessonStatus={lessonStatus}
+              onComplete={handleComplete}
+              completing={completing}
+            />
           </div>
         ) : null}
       </PageContainer>

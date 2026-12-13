@@ -3,6 +3,7 @@ import { Inter, Crimson_Text } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthContext";
 import { LangDirection } from "@/components/LangDirection";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import { ToastProvider } from "@/components/Toast";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,9 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-ink">
         <AuthProvider>
           <LangDirection />
-          <ToastProvider>{children}</ToastProvider>
+          <ThemeProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </ThemeProvider>
         </AuthProvider>
       </body>
     </html>

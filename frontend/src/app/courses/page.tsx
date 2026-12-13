@@ -27,6 +27,8 @@ import {
   SearchIcon,
   TrashIcon,
 } from "@/components/Icons";
+import { EduCourseCard } from "@/components/EduCourseCard";
+import { EduCourseGrid } from "@/components/EduCourseGrid";
 
 export default function CoursesPage() {
   return (
@@ -187,6 +189,13 @@ function CoursesContent() {
     setShowArchived(false);
   }
 
+  const domainOptions = useMemo(() => {
+    return ACADEMIC_SECTIONS.map((section) => ({
+      id: section.domain,
+      label: section.label,
+    }));
+  }, []);
+
   if (isLoading) {
     return (
       <Shell>
@@ -272,7 +281,7 @@ function CoursesContent() {
             )}
           </Field>
 
-          <div className="flex flex-wrap items-start gap-1 sm:flex-row sm:items-center sm:justify-between lg:flex-1 lg:min-w-0">
+          <div className="flex flex-wrap items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between lg:flex-1 lg:min-w-0">
             <span className="text-sm font-semibold text-ink">Academic section</span>
             <div className="flex flex-wrap gap-1.5 mt-1.5 sm:mt-0" role="tablist" aria-label="Filter by academic section">
               <Button
@@ -284,14 +293,14 @@ function CoursesContent() {
               >
                 All sections
               </Button>
-              {ACADEMIC_SECTIONS.map((section) => (
+              {domainOptions.map((section) => (
                 <Button
-                  key={section.domain}
-                  variant={domain === section.domain ? "primary" : "secondary"}
+                  key={section.id}
+                  variant={domain === section.id ? "primary" : "secondary"}
                   size="sm"
-                  onClick={() => setDomain(section.domain)}
+                  onClick={() => setDomain(section.id)}
                   role="tab"
-                  aria-selected={domain === section.domain}
+                  aria-selected={domain === section.id}
                 >
                   {section.label}
                 </Button>
@@ -302,12 +311,12 @@ function CoursesContent() {
           <div className="flex items-center gap-2 mt-3 sm:mt-0 lg:flex-1 lg:min-w-0">
             <Button
               type="button"
-              variant={showArchived ? "primary" : "secondary"}
-              aria-pressed={showArchived}
+              variant={filtersActive ? "primary" : "secondary"}
+              aria-pressed={filtersActive}
               size="sm"
-              onClick={() => setShowArchived((value) => !value)}
+              onClick={resetFilters}
             >
-              {showArchived ? "Hide archived" : "Show archived"}
+              {filtersActive ? "Clear filters" : "Show filters"}
             </Button>
           </div>
         </div>
@@ -347,106 +356,27 @@ function CoursesContent() {
               Showing {filteredCourses.length} of {courses.length}{" "}
               {courses.length === 1 ? "course" : "courses"}
             </p>
-            <div className="grid gap-4 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+            <EduCourseGrid cols="lg">
               {filteredCourses.map((course) => {
                 const section = getSectionByDomain(course.subject_domain ?? "");
                 return (
-                  <article
+                  <EduCourseCard
                     key={course.id}
-                    className="rounded-xl border border-border bg-white p-5 hover:border-baby-blue/50 hover:shadow-sm transition-all duration-200"
-                  >
-                    <div className="flex flex-col gap-4">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-start gap-2">
-                          <h2 className="font-editorial text-lg font-semibold text-ink min-w-0 flex-1">
-                            <Link
-                              href={`/courses/${course.id}`}
-                              className="underline-offset-4 hover:text-ink hover:underline truncate block"
-                            >
-                              {course.title}
-                            </Link>
-                          </h2>
-                          {course.is_archived ? <Badge tone="warm">Archived</Badge> : null}
-                        </div>
-                        <p className="mt-1 text-xs text-muted">
-                          {[
-                            course.course_code,
-                            section?.label ?? course.subject_domain,
-                            course.semester,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ") || "No course details yet"}
-                        </p>
-                        {course.description ? (
-                          <p className="mt-2 line-clamp-2 text-sm text-muted">{course.description}</p>
-                        ) : null}
-                        <p className="mt-2 text-xs text-muted">
-                          Updated {formatDate(course.updated_at)}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-border">
-                        <Link
-                          href={`/courses/${course.id}`}
-                          className="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium text-ink transition-colors hover:bg-surface"
-                        >
-                          Open
-                          <ArrowRightIcon size={14} />
-                        </Link>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setEditing(course)}
-                          aria-label={`Edit ${course.title}`}
-                        >
-                          <EditIcon size={15} />
-                          <span className="hidden sm:inline">Edit</span>
-                        </Button>
-                        {!course.is_archived ? (
-                          <>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => void handlePublish(course)}
-                              loading={publishing === course.id}
-                            >
-                              {course.is_published ? (
-                                <>
-                                  <LockIcon size={15} />
-                                  <span className="hidden sm:inline">Unpublish</span>
-                                </>
-                              ) : (
-                                <>
-                                  <LockIcon size={15} fill="white" />
-                                  <span className="hidden sm:inline">Publish</span>
-                                </>
-                              )}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => void handleArchive(course)}
-                              loading={busyId === course.id}
-                            >
-                              <span className="hidden sm:inline">Archive</span>
-                            </Button>
-                          </>
-                        ) : null}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDeleting(course)}
-                          aria-label={`Delete ${course.title}`}
-                        >
-                          <TrashIcon size={15} />
-                          <span className="hidden sm:inline">Delete</span>
-                        </Button>
-                      </div>
-                    </div>
-                  </article>
+                    course={{
+                      id: course.id,
+                      title: course.title,
+                      course_code: course.course_code,
+                      subject_domain: course.subject_domain,
+                      description: course.description,
+                      difficulty_level: course.difficulty_level,
+                      estimated_hours: course.estimated_hours,
+                      is_published: course.is_published,
+                      is_archived: course.is_archived,
+                    }}
+                  />
                 );
               })}
-            </div>
+            </EduCourseGrid>
           </>
         )}
 
@@ -457,41 +387,41 @@ function CoursesContent() {
             </Button>
           </div>
         ) : null}
-      </PageContainer>
 
-      {formOpen ? (
-        <CourseFormDialog
-          defaultDomain={domain !== "all" ? domain : undefined}
-          onClose={() => setFormOpen(false)}
-          onSaved={(course) => setCourses((current) => [course, ...current])}
-        />
-      ) : null}
+        {formOpen ? (
+          <CourseFormDialog
+            defaultDomain={domain !== "all" ? domain : undefined}
+            onClose={() => setFormOpen(false)}
+            onSaved={(course) => setCourses((current) => [course, ...current])}
+          />
+        ) : null}
 
-      {editing ? (
-        <CourseFormDialog
-          initial={editing}
-          onClose={() => setEditing(null)}
-          onSaved={(course) =>
-            setCourses((current) =>
-              current.map((item) => (item.id === course.id ? course : item))
-            )
+        {editing ? (
+          <CourseFormDialog
+            initial={editing}
+            onClose={() => setEditing(null)}
+            onSaved={(course) =>
+              setCourses((current) =>
+                current.map((item) => (item.id === course.id ? course : item))
+              )
+            }
+          />
+        ) : null}
+
+        <ConfirmDialog
+          open={Boolean(deleting)}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => void handleDelete()}
+          title="Delete course"
+          description={
+            deleting
+              ? `“${deleting.title}” and its workspace links will be removed. This cannot be undone.`
+              : "This course will be removed. This cannot be undone."
           }
+          confirmLabel="Delete course"
+          loading={deleteLoading}
         />
-      ) : null}
-
-      <ConfirmDialog
-        open={Boolean(deleting)}
-        onClose={() => setDeleting(null)}
-        onConfirm={() => void handleDelete()}
-        title="Delete course"
-        description={
-          deleting
-            ? `“${deleting.title}” and its workspace links will be removed. This cannot be undone.`
-            : "This course will be removed. This cannot be undone."
-        }
-        confirmLabel="Delete course"
-        loading={deleteLoading}
-      />
+      </PageContainer>
     </Shell>
   );
 }

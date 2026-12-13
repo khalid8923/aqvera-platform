@@ -1,29 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #17324D;
-  --color-navy: #0F172A;
+  /* ===== Light Mode (Default) ===== */
   --color-background: #FFFFFF;
   --color-white: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-secondary: #F0F7FF;
-  --color-baby-blue: #BFE7FF;
-  --color-baby-blue-deep: #90CAF9;
-  --color-baby-blue-text: #1565C0;
+  --color-surface-secondary: #F8FAFC;
+  --color-surface-tertiary: #F1F5F9;
+  --color-ink: #0F172A;
+  --color-ink-secondary: #334155;
+  --color-muted: #64748B;
+  --color-muted-secondary: #94A3B8;
+  --color-border: #E2E8F0;
+  --color-border-hover: #CBD5E1;
   --color-blue: #2563EB;
   --color-blue-deep: #1D4ED8;
   --color-blue-light: #EFF6FF;
-  --color-orange: #F4A261;
-  --color-orange-deep: #E07B3E;
-  --color-orange-light: #FFF4ED;
-  --color-muted: #64748B;
-  --color-border: #DCEAF3;
-  --color-success: #059669;
+  --color-orange: #C65A2E;
+  --color-orange-deep: #A9471F;
+  --color-orange-light: #FFF1E8;
+  --color-success: #10B981;
   --color-success-light: #ECFDF5;
+  --color-shadow: rgba(0, 0, 0, 0.08);
 
-  /* Mint-green identity for the AQVERA AI chatbot launcher only.
-     Core palette (white/baby blue/orange) is preserved; mint is a documented
-     page-specific exception for the AI tutor launcher and its related states. */
+  /* Mint-green identity for the AQVERA AI chatbot launcher only. */
   --color-mint-surface: #DDF8E7;
   --color-mint-surface-hover: #C4F6CE;
   --color-mint-accent: #8AD7A5;
@@ -113,3 +113,53 @@ summary:focus-visible {
 .pe-4 { padding-inline-end: 1rem; }
 .ms-4 { margin-inline-start: 1rem; }
 .me-4 { margin-inline-end: 1rem; }
+
+/* ===== Dark Mode ===== */
+.dark {
+  --color-background: #090B0F;
+  --color-surface: #11151B;
+  --color-surface-secondary: #171D25;
+  --color-surface-tertiary: #1D2530;
+  --color-ink: #F4F6FA;
+  --color-ink-secondary: #E4E7EB;
+  --color-muted: #AAB4C2;
+  --color-muted-secondary: #7C8794;
+  --color-border: #293241;
+  --color-border-hover: #3A4555;
+  --color-blue: #3B82F6;
+  --color-blue-deep: #2563EB;
+  --color-blue-light: #1E3A5F;
+  --color-orange: #F4A261;
+  --color-orange-deep: #C65A2E;
+  --color-orange-light: #3E2723;
+  --color-success: #34D399;
+  --color-success-light: #064E3B;
+  --color-shadow: rgba(0, 0, 0, 0.5);
+
+  /* Mint-green identity for AI chatbot launcher - dark variant */
+  --color-mint-surface: #1B4332;
+  --color-mint-surface-hover: #2D6A4F;
+  --color-mint-accent: #40916C;
+  --color-dark-green: #40916C;
+}
+
+/* Dark mode utility overrides */
+.dark .bg-white { background-color: var(--color-surface); }
+.dark .bg-surface { background-color: var(--color-surface); }
+.dark .bg-surface-secondary { background-color: var(--color-surface-secondary); }
+.dark .bg-surface-tertiary { background-color: var(--color-surface-tertiary); }
+.dark .text-ink { color: var(--color-ink); }
+.dark .text-ink-secondary { color: var(--color-ink-secondary); }
+.dark .text-muted { color: var(--color-muted); }
+.dark .border-border { border-color: var(--color-border); }
+.dark .bg-blue-light\/30 { background-color: rgba(59, 130, 246, 0.15); }
+.dark .bg-orange-light { background-color: var(--color-orange-light); }
+.dark .bg-baby-blue\/50 { background-color: rgba(59, 130, 246, 0.1); }
+.dark .bg-baby-blue\/30 { background-color: rgba(59, 130, 246, 0.1); }
+.dark .bg-white\/95 { background-color: rgba(17, 21, 27, 0.95); }
+.dark .bg-white\/50 { background-color: rgba(255, 255, 255, 0.05); }
+.dark .bg-ink\/40 { background-color: rgba(244, 246, 250, 0.4); }
+.dark .bg-ink\/60 { background-color: rgba(244, 246, 250, 0.6); }
+.dark .text-blue-light { color: var(--color-blue); }
+.dark .text-blue-deep { color: #60A5FA; }
+.dark .text-orange-deep { color: #F4A261; }

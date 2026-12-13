@@ -24,7 +24,18 @@ import { AiTutorPane } from "@/components/AiTutorPane";
 import { MasteryBadge } from "@/components/MasteryBadge";
 import type { PathStepResponse } from "@/lib/api";
 import { Math as MathExpr } from "@/components/Math";
+import BioDiscoveryStudio from "./BioDiscoveryStudio";
+import DeveloperStudio from "./DeveloperStudio";
+import EngineeringBlueprint from "./EngineeringBlueprint";
+import MathNotebook from "./MathNotebook";
+import DataAnalyticsStudio from "./DataAnalyticsStudio";
+import ExperimentalPhysicsLab from "./ExperimentalPhysicsLab";
+import MolecularLaboratory from "./MolecularLaboratory";
+import AISystemsStudio from "./AISystemsStudio";
 
+// Domain-specific workspace layouts.
+// Biology uses Bio Discovery Studio, Programming uses Developer Studio,
+// Engineering uses Engineering Blueprint; other domains keep the standard layout.
 export default function WorkspacePage() {
   const { key } = useParams() as { key: string };
   const router = useRouter();
@@ -38,7 +49,6 @@ export default function WorkspacePage() {
     domain_label: string;
   } | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [domainTools, setDomainTools] = useState<Array<{
     id: string;
@@ -52,7 +62,6 @@ export default function WorkspacePage() {
 
   const loadPath = useCallback(async () => {
     if (!key) return;
-    setLoading(true);
     try {
       const saved = sessionStorage.getItem(`aqvera_path_${key}`);
       let pathId: number | null = null;
@@ -61,7 +70,6 @@ export default function WorkspacePage() {
       }
       if (!pathId) {
         setError("No learning path found. Generate a path first.");
-        setLoading(false);
         return;
       }
       const p = await api.getLearningPath(pathId);
@@ -75,8 +83,6 @@ export default function WorkspacePage() {
       setError(
         err instanceof Error ? err.message : "Could not load your learning path.",
       );
-    } finally {
-      setLoading(false);
     }
   }, [api, key]);
 
@@ -91,8 +97,8 @@ export default function WorkspacePage() {
   useEffect(() => {
     if (!key) return;
     let cancelled = false;
-    setToolsLoading(true);
     void (async () => {
+      setToolsLoading(true);
       try {
         const res = await apiFetch(`/api/tools/catalog?domain=${encodeURIComponent(key)}`);
         if (!res.ok) return;
@@ -100,13 +106,14 @@ export default function WorkspacePage() {
         if (!cancelled) {
           setDomainTools(
             Array.isArray(data?.tools)
-              ? data.tools.map((t: any) => ({
-                  id: t.id,
-                  name: t.name,
-                  category: t.category,
-                  difficulty: t.difficulty,
-                  available: t.available ?? true,
-                  unavailable_reason: t.unavailable_reason ?? null,
+              ? data.tools.map((t: Record<string, unknown>) => ({
+                  id: String(t.id ?? ""),
+                  name: String(t.name ?? ""),
+                  category: String(t.category ?? ""),
+                  difficulty: String(t.difficulty ?? "core"),
+                  available: Boolean(t.available ?? true),
+                  unavailable_reason:
+                    t.unavailable_reason ?? null,
                 }))
               : [],
           );
@@ -122,6 +129,38 @@ export default function WorkspacePage() {
     };
   }, [apiFetch, key]);
 
+  if (key === "programming") {
+    return <DeveloperStudio />;
+  }
+
+  if (key === "biology") {
+    return <BioDiscoveryStudio />;
+  }
+
+  if (key === "engineering") {
+    return <EngineeringBlueprint />;
+  }
+
+  if (key === "mathematics") {
+    return <MathNotebook />;
+  }
+
+  if (key === "statistics") {
+    return <DataAnalyticsStudio />;
+  }
+
+  if (key === "physics") {
+    return <ExperimentalPhysicsLab />;
+  }
+
+  if (key === "chemistry") {
+    return <MolecularLaboratory />;
+  }
+
+  if (key === "ai_systems") {
+    return <AISystemsStudio />;
+  }
+
   const step = path?.steps[stepIndex];
   const isLast = path ? stepIndex >= path.steps.length - 1 : false;
 
@@ -130,10 +169,6 @@ export default function WorkspacePage() {
   };
   const prevStep = () => {
     setStepIndex((i) => Math.max(i - 1, 0));
-  };
-
-  const openTool = (href: string) => {
-    router.push(href);
   };
 
   if (isLoading) {

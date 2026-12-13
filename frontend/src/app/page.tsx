@@ -115,13 +115,8 @@ export default function LandingPage() {
           >
             <Logo />
           </Link>
-          <nav aria-label="Account" className="flex items-center gap-2 sm:gap-3">
-            <LinkButton href="/login" variant="ghost" size="sm">
-              Sign in
-            </LinkButton>
-            <LinkButton href="/register" size="sm">
-              Create account
-            </LinkButton>
+          <nav aria-label="Account" className="flex items-center gap-2 sm:gap-3 hidden sm:block">
+            <span className="text-xs text-muted">ضيف</span>
           </nav>
         </div>
       </header>
@@ -141,11 +136,11 @@ export default function LandingPage() {
             inside that structure, not the product itself.
           </p>
           <div className="mt-10 flex flex-col justify-center gap-4 sm:flex-row">
-            <LinkButton href="/register" size="lg" className="w-full sm:w-auto">
-              Start your first course
+            <LinkButton href="/discover" size="lg" className="w-full sm:w-auto">
+              ابدأ دورتك الأولى
             </LinkButton>
-            <LinkButton href="/login" variant="secondary" size="lg" className="w-full sm:w-auto">
-              Sign in
+            <LinkButton href="/discover" variant="secondary" size="lg" className="w-full sm:w-auto">
+              استكشف المجالات
             </LinkButton>
           </div>
           <p className="mt-6 text-xs text-muted">
@@ -318,11 +313,11 @@ export default function LandingPage() {
               assessments can follow when you are ready.
             </p>
             <div className="mt-7 flex flex-col justify-center gap-4 sm:flex-row">
-              <LinkButton href="/register" size="lg" className="w-full sm:w-auto">
-                Create your account
+              <LinkButton href="/discover" size="lg" className="w-full sm:w-auto">
+                استكشف المجالات الأكاديمية
               </LinkButton>
-              <LinkButton href="/login" variant="secondary" size="lg" className="w-full sm:w-auto">
-                Sign in instead
+              <LinkButton href="/discover" variant="secondary" size="lg" className="w-full sm:w-auto">
+                ابدأ كضيف
               </LinkButton>
             </div>
           </div>

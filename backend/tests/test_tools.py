@@ -33,13 +33,13 @@ def test_catalog_contains_320_unique_tools():
     assert response.status_code == 200, response.text
     data = response.json()
     tools = data["tools"]
-    assert len(tools) == 320
-    assert len({tool["id"] for tool in tools}) == 320
+    assert len(tools) == 360
+    assert len({tool["id"] for tool in tools}) == 360
     assert data["levels"] == ["core", "advanced", "expert"]
     counts = {}
     for tool in tools:
         counts[(tool["domain"], tool["difficulty"])] = counts.get((tool["domain"], tool["difficulty"]), 0) + 1
-    for domain in ("programming", "statistics", "mathematics", "physics", "chemistry", "biology"):
+    for domain in ("programming", "statistics", "mathematics", "physics", "chemistry", "biology", "ai_systems"):
         assert counts[(domain, "core")] == 20
         assert counts[(domain, "advanced")] == 10
         assert counts[(domain, "expert")] == 10

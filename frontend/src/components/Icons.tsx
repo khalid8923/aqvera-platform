@@ -390,6 +390,74 @@ export function AtomIcon(props: IconProps) {
   );
 }
 
+export function TerminalIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <polyline points="4 7 4 4 20 4 20 7" />
+      <line x1="9" y1="20" x2="15" y2="20" />
+      <line x1="10" y1="8" x2="10" y2="12" />
+      <line x1="5" y1="8" x2="7" y2="8" />
+      <line x1="12" y1="8" x2="14" y2="8" />
+    </Icon>
+  );
+}
+
+export function BugIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="8" cy="6" r="2" />
+      <circle cx="16" cy="6" r="2" />
+      <circle cx="12" cy="11" r="4" />
+      <line x1="9" y1="15" x2="9.5" y2="15.5" />
+      <line x1="15" y1="15" x2="14.5" y2="15.5" />
+    </Icon>
+  );
+}
+
+export function LayoutIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+    </Icon>
+  );
+}
+
+export function PaletteIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="5" r="2" />
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
+      <circle cx="12" cy="19" r="2" />
+      <path d="M3.34 18.86l7.41-7.41a4 4 0 0 1 5.66-5.66l7.41 7.41" />
+    </Icon>
+  );
+}
+
+export function WindowIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+      <line x1="3" y1="9" x2="21" y2="9" />
+      <line x1="9" y1="21" x2="9" y2="9" />
+    </Icon>
+  );
+}
+
+export function GitBranchIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <line x1="18" y1="6" x2="12" y2="12" />
+      <line x1="6" y1="18" x2="12" y2="12" />
+      <line x1="18" y1="18" x2="12" y2="12" />
+      <path d="M3 3v7h2M21 12v2h7M9 21V15h2M12 6V3h7" />
+    </Icon>
+  );
+}
+
 export function DnaIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -583,6 +651,25 @@ export function GraduationIcon(props: IconProps) {
   );
 }
 
+export function ImageIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <path d="M21 15v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3" />
+    </Icon>
+  );
+}
+
+export function VideoIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <polygon points="15 4 9 20 15 4" />
+      <path d="M11 4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7" />
+    </Icon>
+  );
+}
+
 export function SparkIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -636,6 +723,326 @@ export function MonitorIcon(props: IconProps) {
   );
 }
 
+export function RulerIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 3h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
+      <path d="M4 8h16M4 13h16M8 3v3M13 3v3M18 3v3" />
+      <path d="M6 3v5M11 3v5M16 3v5" />
+    </Icon>
+  );
+}
+
+export function DraftingIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="4" y="4" width="16" height="16" rx="2" />
+      <line x1="6" y1="6" x2="18" y2="6" />
+      <line x1="6" y1="10" x2="14" y2="10" />
+      <line x1="6" y1="14" x2="10" y2="14" />
+      <line x1="6" y1="18" x2="6" y2="18" />
+      <path d="M18 18l-2-2" />
+    </Icon>
+  );
+}
+
+export function BlueprintIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M6 6h12M6 10h12M6 14h12M6 18h12M3 9h18M3 13h18M3 17h18" strokeWidth="0.5" />
+    </Icon>
+  );
+}
+
+export function StructuralIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 20h16L12 4Z" />
+      <path d="M4 20h4M12 20h4M8 12l4-4M16 12l-4-4" />
+    </Icon>
+  );
+}
+
+export function CircuitIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Z" />
+      <path d="M12 8V4M12 16V20M8 12H4M20 12H16" />
+      <circle cx="12" cy="12" r="2" />
+    </Icon>
+  );
+}
+
+export function GearIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M9.5 5.5a1 1 0 0 1 .7.3l1.5.5L12 7v1.5l.5 1.5a1 1 0 0 1-.3.7L11.5 10H10l-.5 1.5a1 1 0 0 1-.7.3L8 11h-1.5l-.5-1.5a1 1 0 0 1-.3-.7L6 10V7l1.5-.5a1 1 0 0 1 .7-.3L8 5h1.5l.5-1.5a1 1 0 0 1 .7-.3Z" />
+    </Icon>
+  );
+}
+
+export function PiIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2 12h20M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2H6ZM6 12a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8H6Z" />
+    </Icon>
+  );
+}
+
+export function SigmaIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 4h16v2H4zM4 20h16v2H4zM10 8l2 8 2-8" />
+    </Icon>
+  );
+}
+
+export function IntegralIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4zM7 10l3-3-3-3M13 10l3-3-3-3" />
+    </Icon>
+  );
+}
+
+export function CoordinatePlaneIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 12h18M12 3v18M6 12h2M14 12h2M12 6v2M12 14v2" strokeLinecap="round" />
+      <path d="M5 9.5L12 4l7 5.5M12 20l-3-3L9 20" strokeLinecap="round" strokeLinejoin="round" />
+    </Icon>
+  );
+}
+
+export function GraphLineIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 12h18M12 3v18M4 7l4 4 4-4 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+    </Icon>
+  );
+}
+
+export function HeatmapIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="4" height="4" />
+      <rect x="9" y="3" width="4" height="4" />
+      <rect x="15" y="3" width="4" height="4" />
+      <rect x="3" y="9" width="4" height="4" />
+      <rect x="9" y="9" width="4" height="4" />
+      <rect x="15" y="9" width="4" height="4" />
+      <rect x="3" y="15" width="4" height="4" />
+      <rect x="9" y="15" width="4" height="4" />
+      <rect x="15" y="15" width="4" height="4" />
+    </Icon>
+  );
+}
+
+export function BarChartIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="2" height="10" rx="1" />
+      <rect x="7" y="7" width="2" height="6" rx="1" />
+      <rect x="11" y="5" width="2" height="8" rx="1" />
+      <rect x="15" y="1" width="2" height="12" rx="1" />
+    </Icon>
+  );
+}
+
+export function DataTableIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="18" height="14" rx="2" />
+      <path d="M3 7h18M3 11h18" strokeWidth="0.5" />
+      <line x1="9" y1="3" x2="9" y2="17" strokeWidth="0.5" />
+      <line x1="15" y1="3" x2="15" y2="17" strokeWidth="0.5" />
+    </Icon>
+  );
+}
+
+export function ScatterIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="5" cy="5" r="1" />
+      <circle cx="11" cy="7" r="1" />
+      <circle cx="7" cy="11" r="1" />
+      <circle cx="13" cy="13" r="1" />
+      <circle cx="17" cy="9" r="1" />
+      <circle cx="9" cy="15" r="1" />
+    </Icon>
+  );
+}
+
+export function VectorIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 12h14l4 3l-4 3h-14" strokeLinecap="round" strokeLinejoin="round" markerEnd="url(#vector-arrow)" />
+      <defs>
+        <marker id="vector-arrow" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="currentColor" />
+        </marker>
+      </defs>
+    </Icon>
+  );
+}
+
+export function WaveIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 12 Q 7 4 11 12 T 19 12 T 27 12" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </Icon>
+  );
+}
+
+export function GridIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 4h16v16H4z" fill="none" stroke="currentColor" />
+      <path d="M4 8h16M4 12h16M4 16h16M8 4v16M12 4v16M16 4v16" stroke="currentColor" strokeWidth="0.5" />
+    </Icon>
+  );
+}
+
+export function ExperimentIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8 4h8l1 4h-10z" />
+      <rect x="6" y="9" width="12" height="4" rx="2" />
+      <line x1="9" y1="14" x2="15" y2="14" />
+      <circle cx="12" cy="18" r="2" />
+    </Icon>
+  );
+}
+
+export function ForceIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 12h10M15 8l-2 4l2 4" strokeLinecap="round" strokeLinejoin="round" />
+    </Icon>
+  );
+}
+
+export function MoleculeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="6" cy="6" r="2" />
+      <circle cx="14" cy="6" r="2" />
+      <circle cx="10" cy="14" r="2" />
+      <path d="M8 8M12 8M8 12M12 12M8 12" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+      <line x1="8" y1="8" x2="12" y2="8" />
+      <line x1="12" y1="8" x2="10" y2="12" />
+      <line x1="10" y1="12" x2="8" y2="8" />
+    </Icon>
+  );
+}
+
+export function BondIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <line x1="6" y1="6" x2="18" y2="6" stroke="currentColor" strokeLinecap="round" />
+      <line x1="6" y1="18" x2="18" y2="18" stroke="currentColor" strokeLinecap="round" />
+      <line x1="6" y1="6" x2="6" y2="18" stroke="currentColor" strokeLinecap="round" />
+      <line x1="18" y1="6" x2="18" y2="18" stroke="currentColor" strokeLinecap="round" />
+      <circle cx="6" cy="6" r="2" fill="currentColor" />
+      <circle cx="18" cy="6" r="2" fill="currentColor" />
+      <circle cx="6" cy="18" r="2" fill="currentColor" />
+      <circle cx="18" cy="18" r="2" fill="currentColor" />
+    </Icon>
+  );
+}
+
+export function ReactionIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="6" cy="12" r="2" />
+      <circle cx="14" cy="12" r="2" />
+      <path d="M8 12h6" stroke="currentColor" strokeLinecap="round" />
+      <path d="M10 10l2 2M10 14l2-2" stroke="currentColor" strokeLinecap="round" />
+    </Icon>
+  );
+}
+
+export function BeakerIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 4v10l1 4h10l1-4V4Z" />
+      <line x1="4" y1="8" x2="16" y2="8" />
+      <path d="M10 6l1 4h-2z" />
+    </Icon>
+  );
+}
+
+export function PeriodicTableIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 7h18M3 11h18M3 15h18M7 3v18M11 3v18M15 3v18" strokeWidth="0.5" />
+    </Icon>
+  );
+}
+
+export function NeuralNodeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="6" cy="6" r="1.5" fill="currentColor" />
+      <circle cx="18" cy="6" r="1.5" fill="currentColor" />
+      <circle cx="6" cy="18" r="1.5" fill="currentColor" />
+      <circle cx="18" cy="18" r="1.5" fill="currentColor" />
+      <circle cx="12" cy="12" r="2" fill="currentColor" />
+      <path d="M6 6L12 12M18 6L12 12M6 18L12 12M18 18L12 12" stroke="currentColor" strokeLinecap="round" />
+    </Icon>
+  );
+}
+
+export function ConnectionIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 12h16M12 4v16" stroke="currentColor" strokeLinecap="round" />
+      <circle cx="4" cy="12" r="1.5" fill="currentColor" />
+      <circle cx="20" cy="12" r="1.5" fill="currentColor" />
+      <circle cx="12" cy="4" r="1.5" fill="currentColor" />
+      <circle cx="12" cy="20" r="1.5" fill="currentColor" />
+    </Icon>
+  );
+}
+
+export function BrainCircuitIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="8" r="6" stroke="currentColor" strokeLinecap="round" />
+      <path d="M12 14v4M8 12h4M16 12h-4" stroke="currentColor" strokeLinecap="round" />
+      <circle cx="6" cy="6" r="1" fill="currentColor" />
+      <circle cx="18" cy="6" r="1" fill="currentColor" />
+      <circle cx="6" cy="18" r="1" fill="currentColor" />
+      <circle cx="18" cy="18" r="1" fill="currentColor" />
+    </Icon>
+  );
+}
+
+export function ChipIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M7 7h10v10H7z" fill="none" />
+      <line x1="7" y1="7" x2="17" y2="17" stroke="currentColor" strokeLinecap="round" />
+      <line x1="17" y1="7" x2="7" y2="17" stroke="currentColor" strokeLinecap="round" />
+    </Icon>
+  );
+}
+
+export function RobotIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8 10h8v6H8z" />
+      <rect x="7" y="4" width="10" height="6" rx="1" />
+      <line x1="9.5" y1="7.5" x2="9.5" y2="7.5" />
+      <line x1="14.5" y1="7.5" x2="14.5" y2="7.5" />
+    </Icon>
+  );
+}
+
 const SECTION_ICONS: Record<string, (props: IconProps) => React.ReactElement> = {
   mathematics: CalculatorIcon,
   programming: CodeIcon,
@@ -648,6 +1055,7 @@ const SECTION_ICONS: Record<string, (props: IconProps) => React.ReactElement> = 
   biology: DnaIcon,
   medicine: StethoscopeIcon,
   engineering: SettingsIcon,
+  ai_systems: NeuralNodeIcon,
   history: ScrollIcon,
   geography: GlobeIcon,
   "arabic-language": PenLineIcon,

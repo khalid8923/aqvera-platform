@@ -11,6 +11,7 @@ import { Alert } from "@/components/Alert";
 import { Skeleton } from "@/components/Skeleton";
 import { Field, inputClasses } from "@/components/Field";
 import { useAuth } from "@/components/AuthContext";
+import { useTheme } from "@/components/ThemeProvider";
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -74,11 +75,13 @@ export default function SettingsPage() {
   const [profileSaved, setProfileSaved] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [prefLanguage, setPrefLanguage] = useState("en");
+  const [prefTheme, setPrefTheme] = useState<"light" | "dark" | "system">("system");
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [studyReminders, setStudyReminders] = useState(true);
   const [prefError, setPrefError] = useState("");
   const [prefSaved, setPrefSaved] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
+  const { setTheme } = useTheme();
 
   // --- Academic profile ---
   const [academicProfile, setAcademicProfile] = useState<{
@@ -124,6 +127,9 @@ export default function SettingsPage() {
     if (!data) return;
     setPrefs(data);
     setPrefLanguage(data.language || "en");
+    setPrefTheme(
+      (data.theme as "light" | "dark" | "system") ?? "system",
+    );
     setEmailNotifications(data.email_notifications);
     setStudyReminders(data.study_reminders);
   }, [getPreferences]);
@@ -268,6 +274,9 @@ export default function SettingsPage() {
       if (prefData) {
         setPrefs(prefData);
         setPrefLanguage(prefData.language || "en");
+        setPrefTheme(
+          (prefData.theme as "light" | "dark" | "system") ?? "system",
+        );
         setEmailNotifications(prefData.email_notifications);
         setStudyReminders(prefData.study_reminders);
       }
@@ -309,9 +318,10 @@ export default function SettingsPage() {
     setPrefError("");
     setPrefSaved(false);
     try {
+      setTheme(prefTheme);
       await updatePreferences({
         language: prefLanguage,
-        theme: "light",
+        theme: prefTheme,
         email_notifications: emailNotifications,
         study_reminders: studyReminders,
       });
@@ -482,16 +492,16 @@ export default function SettingsPage() {
               {prefError ? <Alert tone="error">{prefError}</Alert> : null}
               {prefSaved ? <Alert tone="success">Your preferences were saved.</Alert> : null}
               {prefs.theme === "dark" ? (
-                <Alert tone="info" title="Dark theme is not available yet">
-                  A dark theme was saved previously, but the interface does not support it yet.
-                  Saving these preferences will return the interface to the light theme.
+                <Alert tone="info">
+                  Dark theme is active. You can switch themes using the theme
+                  selector in the top navigation or below.
                 </Alert>
               ) : null}
 
               <Field
                 id="pref-language"
-                label="Study content language"
-                hint="Used for AI explanations and generated study content. Interface translation is not available yet."
+                label="Interface language"
+                hint="Used for the AQVERA interface text and navigation."
               >
                 {(props) => (
                   <select
@@ -504,7 +514,7 @@ export default function SettingsPage() {
                     className={inputClasses}
                   >
                     <option value="en">English</option>
-                    <option value="ar">Arabic</option>
+                    <option value="ar">العربية (Arabic)</option>
                   </select>
                 )}
               </Field>
@@ -515,16 +525,21 @@ export default function SettingsPage() {
                 </label>
                 <select
                   id="pref-theme"
-                  value="light"
-                  disabled
-                  aria-describedby="pref-theme-hint"
+                  value={prefTheme}
+                  onChange={(event) => {
+                    setPrefTheme(
+                      event.target.value as "light" | "dark" | "system",
+                    );
+                    setPrefSaved(false);
+                  }}
                   className={`${inputClasses} mt-1.5`}
                 >
-                  <option value="light">Light (default)</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                  <option value="system">System preference</option>
                 </select>
                 <p id="pref-theme-hint" className="mt-1 text-xs leading-relaxed text-muted">
-                  Dark theme is not implemented yet. It is shown as unavailable instead of
-                  pretending to work.
+                  Your theme choice is saved and applied across the platform.
                 </p>
               </div>
 

@@ -36,6 +36,47 @@ FIXTURES = {
     "prog-tokenizer": {"code": CODE_SAMPLE},
     "prog-python-execute": {"code": "print(6 * 7)"},
     "prog-python-unit-test": {"code": "def test_ok():\n    assert 1 + 1 == 2\n"},
+    # AI Systems tools with required fields lacking defaults
+    "ai-problem-framing": {"problem_statement": "Reduce customer support resolution time using AI"},
+    "ai-architecture-designer": {"app_type": "chatbot"},
+    "ai-model-explorer": {"task": "text-generation"},
+    "ai-llm-playground": {"prompt": "Explain quantum computing"},
+    "ai-token-analyzer": {"user_prompt": "Hello world"},
+    "ai-prompt-workspace": {"system_prompt": "You are helpful.", "user_prompt": "Say hi"},
+    "ai-prompt-comparison": {"version_a": "Hello", "version_b": "Hello world"},
+    "ai-structured-output": {"schema_name": "Result", "fields_json": '{"name": {"type": "string"}}'},
+    "ai-function-calling": {"user_request": "Get weather", "tools_json": '[{"name": "get_weather", "parameters": {}}]'},
+    "ai-api-integration": {"api_name": "Test API", "base_url": "https://api.example.com/v1"},
+    "ai-document-ingestion": {"file_count": 10},
+    "ai-chunking-explorer": {"sample_text": "This is a sample text for chunking analysis."},
+    "ai-embeddings-explorer": {"texts": "king\nqueen\napple\nbanana"},
+    "ai-vector-search": {"documents": "Paris is the capital of France\nApples are red", "query": "capital of France"},
+    "ai-rag-pipeline": {"pipeline_name": "Test RAG"},
+    "ai-retrieval-eval": {"retrieved": "doc1,doc2,doc3", "relevant": "doc2,doc4"},
+    "ai-grounded-analyzer": {"response": "The answer is 42.", "context": "The answer is 42."},
+    "ai-response-testing": {"test_name": "Greeting", "prompt": "Say hi"},
+    "ai-model-comparison": {"output_a": "Hello world", "output_b": "Hello world"},
+    "ai-architecture-visualizer": {"app_type": "rag"},
+    "ai-agent-builder": {"agent_name": "Test Agent", "purpose": "Testing"},
+    "ai-agent-planning": {"goal": "Test goal", "steps": "Step one\nStep two"},
+    "ai-agent-memory": {"memory_type": "short_term"},
+    "ai-multi-agent": {"workflow_name": "Test Workflow", "agents": "Agent A, role A\nAgent B, role B"},
+    "ai-human-in-loop": {"workflow": "Test workflow", "checkpoints": "Checkpoint one"},
+    "ai-tool-permission": {"tool_name": "read_file"},
+    "ai-prompt-injection": {"input_text": "Hello, how are you?"},
+    "ai-hallucination-analyzer": {"response": "The sky is blue.", "source_text": "The sky is blue."},
+    "ai-eval-dataset-builder": {"dataset_name": "Test Eval", "test_cases": "Q1|A1"},
+    "ai-regression-testing": {"baseline_outputs": "A\nB\nC", "current_outputs": "A\nB\nC"},
+    "ai-multimodal-playground": {"modalities": "text,image"},
+    "ai-vision-lab": {"document_type": "invoice", "fields": "vendor, total"},
+    "ai-speech-audio": {"direction": "stt"},
+    "ai-workflow-automation": {"workflow_name": "Test WF", "trigger": "Event", "steps": "Step one\nStep two"},
+    "ai-observability-dashboard": {"service_name": "test-service"},
+    "ai-cost-optimization": {"daily_requests": 1000},
+    "ai-inference-analyzer": {"total_time": 10, "output_tokens": 250},
+    "ai-security-testing": {"test_type": "prompt_injection", "target_input": "Hello"},
+    "ai-deployment-prep": {"app_name": "Test App"},
+    "ai-production-monitoring": {"incident_type": "latency_spike", "baseline_value": 1000, "current_value": 1100},
 }
 
 TOOLS = list_tools()
@@ -76,8 +117,8 @@ def test_every_tool_executes_with_documented_inputs(tool):
 
 
 def test_catalog_shape_is_exact():
-    assert len(TOOLS) == 320
-    assert len({tool.id for tool in TOOLS}) == 320
+    assert len(TOOLS) == 360
+    assert len({tool.id for tool in TOOLS}) == 360
 
     expected_prefix = {
         "programming": "prog-",

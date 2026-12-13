@@ -14,6 +14,13 @@ import { useAdaptiveLearningApi } from "@/lib/api";
 import type { DomainDetail } from "@/lib/api";
 import { CoverageBadge } from "@/components/CoverageBadge";
 import { DifficultyBadge } from "@/components/DifficultyBadge";
+import { EduDomainHeader } from "@/components/EduDomainHeader";
+import { EduDomainNavigation } from "@/components/EduDomainNavigation";
+import { EduCourseCard } from "@/components/EduCourseCard";
+import { EduCourseGrid } from "@/components/EduCourseGrid";
+import { EduEmptyState } from "@/components/EduEmptyState";
+import { BookIcon } from "@/components/Icons";
+import type { Course } from "@/lib/types";
 
 export default function DomainLandingPage() {
   const { key } = useParams() as { key: string };
@@ -30,18 +37,22 @@ export default function DomainLandingPage() {
     concept_levels: Record<string, string>;
     assessed_count: number;
   } | null>(null);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   void (async () => {
     if (!isAuthenticated) return;
     try {
-      const [domRes, resRes] = await Promise.all([
+      setLoading(true);
+      const [domRes, resRes, coursesRes] = await Promise.all([
         api.getDomain(key),
         api.getLatestDiagnosticResult(key).catch(() => null),
+        apiFetchCourses(key),
       ]);
       setDomain(domRes);
       if (resRes) setResult(resRes);
+      if (coursesRes.ok) setCourses((await coursesRes.json()) as Course[]);
     } catch (loadError) {
       setError(
         loadError instanceof Error
@@ -53,6 +64,10 @@ export default function DomainLandingPage() {
     }
   })();
 
+  async function apiFetchCourses(domainKey: string) {
+    return fetch(`/api/courses?subject_domain=${encodeURIComponent(domainKey)}&limit=50`);
+  }
+
   const hasContent = (domain?.total_concepts ?? 0) > 0 || (domain?.verified_sources ?? 0) > 0;
   const status: "ready" | "partial" | "unavailable" = domain?.is_complete
     ? "ready"
@@ -60,7 +75,26 @@ export default function DomainLandingPage() {
       ? "partial"
       : "unavailable";
 
-  if (loading) {
+  const startDiagnostic = async () => {
+    try {
+      const next = await api.startDiagnostic({
+        domain_key: key,
+        educational_background: "",
+        self_assessment: "",
+      });
+      if (next.completed && next.result) {
+        router.push(`/learn/${key}/path`);
+      } else if (next.session_id) {
+        router.push(`/learn/${key}/diagnostic/${next.session_id}`);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not start the diagnostic.",
+      );
+    }
+  };
+
+  if (isLoading) {
     return (
       <Shell>
         <PageContainer width="7xl">
@@ -77,14 +111,13 @@ export default function DomainLandingPage() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <PageHeader
-            eyebrow="Discover"
-            title="Sign in to start learning"
-            description="Sign in to diagnose your level and follow a personalized path."
-          />
+          <PageHeader eyebrow="Discover" title="Sign in to start learning" />
           <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
             <CompassIcon size={36} className="mb-4 text-baby-blue-deep" />
             <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to continue</h2>
+            <p className="mt-2 text-sm text-muted">
+              Sign in to diagnose your level and follow a personalized path.
+            </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <LinkButton href="/register">Create account</LinkButton>
               <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
@@ -111,47 +144,15 @@ export default function DomainLandingPage() {
     );
   }
 
-  const startDiagnostic = async () => {
-    try {
-      const next = await api.startDiagnostic({
-        domain_key: key,
-        educational_background: "",
-        self_assessment: "",
-      });
-      if (next.completed && next.result) {
-        router.push(`/learn/${key}/path`);
-      } else if (next.session_id) {
-        router.push(`/learn/${key}/diagnostic/${next.session_id}`);
-      }
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not start the diagnostic.",
-      );
-    }
-  };
-
   return (
     <Shell>
       <PageContainer width="7xl">
-        <PageHeader
-          eyebrow={`Discover · ${domain.label}`}
-          title={domain.label}
-          description={domain.description ?? "Explore this field of knowledge through a personalized AI-guided journey."}
-          actions={
-            <div className="flex items-center gap-2">
-              <CoverageBadge
-                status={status}
-                label={
-                  status === "ready"
-                    ? "Ready to learn"
-                    : status === "partial"
-                      ? "Partially supported"
-                      : "Not yet available"
-                }
-              />
-              <DifficultyBadge level="universal" />
-            </div>
-          }
+        <EduDomainHeader domain={domain} status={status} />
+
+        <EduDomainNavigation
+          domainKey={key}
+          domainLabel={domain.label}
+          active="overview"
         />
 
         {error ? (
@@ -218,6 +219,56 @@ export default function DomainLandingPage() {
                 back as AQVERA expands its knowledge base.
               </p>
             </div>
+          )}
+        </section>
+
+        {/* Course discovery section */}
+        <section className="mb-10">
+          <div className="flex items-center justify-between gap-4 mb-5">
+            <div>
+              <h2 className="font-editorial text-xl font-semibold text-ink">
+                Courses in {domain.label}
+              </h2>
+              <p className="text-sm text-muted">
+                Browse published courses in this field of study.
+              </p>
+            </div>
+            <LinkButton href={`/courses?domain=${key}`} variant="secondary">
+              Browse all courses
+              <BookIcon size={16} className="ml-1" />
+            </LinkButton>
+          </div>
+
+          {courses.length === 0 ? (
+            <EduEmptyState
+              icon={<BookIcon size={22} />}
+              title="No courses yet"
+              description={`There are no published courses in ${domain.label} yet. Check back as AQVERA expands its course catalog.`}
+              action={
+                <LinkButton href="/courses" variant="secondary">
+                  Browse course library
+                </LinkButton>
+              }
+            />
+          ) : (
+            <EduCourseGrid cols="lg">
+              {courses.slice(0, 6).map((course) => (
+                <EduCourseCard
+                  key={course.id}
+                  course={{
+                    id: course.id,
+                    title: course.title,
+                    course_code: course.course_code,
+                    subject_domain: course.subject_domain,
+                    description: course.description,
+                    difficulty_level: course.difficulty_level,
+                    estimated_hours: course.estimated_hours,
+                    is_published: course.is_published,
+                    is_archived: course.is_archived,
+                  }}
+                />
+              ))}
+            </EduCourseGrid>
           )}
         </section>
       </PageContainer>

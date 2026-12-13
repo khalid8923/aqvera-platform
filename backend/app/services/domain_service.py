@@ -82,6 +82,11 @@ _DOMAIN_SEEDS: list[DomainSeed] = [
         label="Linguistics & Language Sciences",
         description="Phonetics, phonology, syntax, semantics, and language acquisition.",
     ),
+    DomainSeed(
+        key="ai_systems",
+        label="AI Systems",
+        description="AI engineering: foundation models, LLMs, RAG, agents, multimodal AI, and AI application deployment.",
+    ),
 ]
 
 

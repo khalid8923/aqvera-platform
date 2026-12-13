@@ -160,9 +160,65 @@ All architectural decisions are recorded here with a status:
 **Decision:** All important AI outputs validated against structured contracts (JSON schema); never bypass application validation  
 **Status:** DECIDED
 
+## 19. AI Tutor & Academic Tools Frontend Visual Redesign
+
+**Decision:** Redesigned the AI Tutor chat workspace and Academic Tools Library as static, presentation-only frontend UI components mounted on `/tutor` and `/tools`, reusing AQVERA's design tokens (blue #2563EB, orange #C65A2E, white background, Inter/Crimson Text) and existing component primitives (Button, Badge, Field, Dialog, EmptyState, RichMessage, Math, Icons).  
+**Status:** DECIDED  
+**Rationale:** Delivers the premium academic learning workspace visual design (conversation area, message timeline, composer, context panel, tool library, tool cards/details, academic result templates) without implementing AI, tool execution, backend, or API changes. All content is static/sample and clearly marked illustrative; controls are presentation-only. Existing component source files (AiTutorPane, ToolBrowser, ToolLauncher) remain in the codebase untouched.
+
+## 20. Programming Workspace Upgrade (Developer Studio)
+
+**Decision:** Upgraded the Programming domain workspace to a Developer Studio IDE-inspired layout mounted on `/learn/programming/workspace`, reusing AQVERA's design system plus new Developer Studio tokens (slate, violet) and IDE icons (Terminal, Bug, Layout, Palette, Window, GitBranch).  
+**Status:** DECIDED  
+**Rationale:** Delivers a professional software development learning workspace with IDE-inspired layout (project explorer, code editor with line numbers + language selector, terminal, AI tutor chat, dev tool library grouped by Core/Advanced/Expert and category). Fetches existing programming tools from `/api/tools/catalog?domain=programming` without recreating them. All unavailable capabilities show honest states; code execution remains read-only preview. No ML/AI/Data Science tools included. Backend, APIs, AI behavior, and other domains untouched.
+
+## 21. Engineering Workspace Upgrade (Engineering Blueprint)
+
+**Decision:** Upgraded the Engineering domain workspace to an Engineering Blueprint layout mounted on `/learn/engineering/workspace`, reusing AQVERA's design system plus new blueprint tokens (blueprint, blueprint-deep, blueprint-light, blueprint-grid, measurement, schematic) and technical drawing icons (Ruler, Blueprint, Structural, Circuit, Drafting).  
+**Status:** DECIDED  
+**Rationale:** Delivers a professional engineering learning workspace with blueprint identity (technical drawing grids, measurement lines, schematics). Organizes the 20 existing engineering tools via the existing `/api/tools/catalog?domain=engineering` endpoint without recreating them. Implements a mandatory two-stage assessment flow (Foundation + Specialization) that connects to the existing `/api/study/assessments*` endpoints. Both stages must be completed before accessing the learning path. No ML/AI/Data Science content included. Backend, APIs, AI behavior, assessment logic, and other domains untouched. UI/UX only.
+
+## 22. Mathematics Workspace Upgrade (Math Notebook)
+
+**Decision:** Upgraded the Mathematics domain workspace to a Math Notebook layout mounted on `/learn/mathematics/workspace`, reusing AQVERA's design system plus new math tokens (math, math-deep, math-light, math-grid, math-muted) and mathematical icons (Pi, Sigma, Integral, CoordinatePlane, GraphLine).  
+**Status:** DECIDED  
+**Rationale:** Delivers a mathematical notebook workspace with grid backgrounds and elegant equation layouts. Organizes the 40 existing mathematics tools via the existing `/api/tools/catalog?domain=mathematics` endpoint without recreating them. Implements 11 learning paths and a mandatory two-stage adaptive assessment (Foundation + Specialized) connecting to the existing `/api/diagnostic*` endpoints. Both stages must be completed before entering a learning path. Formula library connects formulas to their existing tools. No ML/AI/Data Science content included. Backend, APIs, AI behavior, diagnostic engine, assessment logic, and other domains untouched. UI/UX only.
+
 ---
 
-## OPEN Decisions Requiring User Input
+**Status:** DECIDED
+
+## 23. Statistics Workspace Reorganization (Data Analytics Studio)
+
+**Decision:** Upgraded the Statistics domain workspace to a Data Analytics Studio layout mounted on `/learn/statistics/workspace`, reusing AQVERA's design system plus new analytics tokens (analytics, analytics-deep, analytics-light, analytics-grid, analytics-muted, heatmap, heatmap-light) and analytical icons (Heatmap, BarChart, DataTable, Scatter).  
+**Status:** DECIDED  
+**Rationale:** Delivers a data analytics studio workspace with elegant analytical dashboards, data tables, chart-focused layouts, heatmaps, and visualization panels. Organizes the 40 existing statistics tools via the existing `/api/tools/catalog?domain=statistics` endpoint without recreating them. Implements 8 learning paths and a mandatory two-stage adaptive assessment (Foundation + Specialized) connecting to the existing `/api/diagnostic*` endpoints. Both stages must be completed before entering a learning path. Formula library connects statistical formulas to their existing tools. Backend, APIs, AI behavior, diagnostic engine, assessment logic, and other domains untouched. UI/UX only.
+
+---
+
+**Status:** DECIDED
+
+## 24. Physics Workspace Reorganization (Experimental Physics Lab)
+
+**Decision:** Upgraded the Physics domain workspace to an Experimental Physics Lab layout mounted on `/learn/physics/workspace`, reusing AQVERA's design system plus new physics tokens (physics, physics-deep, physics-light, physics-grid, physics-muted, vector, vector-light) and scientific icons (Vector, Wave, Grid, Experiment, Force).  
+**Status:** DECIDED  
+**Rationale:** Delivers an experimental physics lab workspace with subtle vector diagrams, wave patterns, motion illustrations, coordinate grids, and scientific measurement-inspired components with restrained cyan accents. Organizes the 40 existing physics tools via the existing `/api/tools/catalog?domain=physics` endpoint without recreating them. Implements 9 learning paths and a mandatory two-stage adaptive assessment (Foundation + Specialized) connecting to the existing `/api/diagnostic*` endpoints. Both stages must be completed before entering a learning path. Formula library connects physics formulas to their existing tools. Backend, APIs, AI behavior, diagnostic engine, assessment logic, and other domains untouched. UI/UX only.
+
+---
+
+**Status:** DECIDED
+
+## 25. Chemistry Workspace Reorganization (Molecular Laboratory)
+
+**Decision:** Upgraded the Chemistry domain workspace to a Molecular Laboratory layout mounted on `/learn/chemistry/workspace`, reusing AQVERA's design system plus new chemistry tokens (chemistry, chemistry-deep, chemistry-light, chemistry-grid, chemistry-muted, molecule, molecule-light) and scientific icons (Molecule, Bond, Reaction, Beaker, PeriodicTable).  
+**Status:** DECIDED  
+**Rationale:** Delivers a molecular laboratory workspace with molecular structures, bonding diagrams, periodic-table-inspired layouts, reaction equation panels, laboratory-style experiment cards, and restrained teal accents. Organizes the 40 existing chemistry tools via the existing `/api/tools/catalog?domain=chemistry` endpoint without recreating them, verified against the actual source (20 Core, 10 Advanced, 10 Expert). Implements 10 learning paths and a mandatory two-stage adaptive assessment (Foundation + Specialized) connecting to the existing `/api/diagnostic*` endpoints. Both stages must be completed before entering a learning path. Formula library connects chemistry formulas to their existing tools. Backend, APIs, AI behavior, diagnostic engine, assessment logic, and other domains untouched. UI/UX only.
+
+---
+
+
+
+
 
 | # | Decision | Why It Matters |
 |---|----------|----------------|
@@ -433,4 +489,30 @@ All architectural decisions are recorded here with a status:
 | S-6 | Real AI execution verified only via owner's untracked local credentials; not part of deliverable; clean checkout = honest unavailable | DECIDED | `test_ai_status_configured` / `test_tutor_ask_returns_answer` pass using local `.env` keys (Gemini/Groq/OpenRouter detected via `load_dotenv`). Zero-cost budget enforced (`Budget(0,0)`), paid providers blocked, mock refused in production path. Clean checkout → tutor returns honest HTTP 503. No new real API calls made (owner credentials; security unconfirmed). |
 | S-7 | Auth investigation: registration & sign-in work; logout returned HTTP 500 | DECIDED | Registration (201, persisted), sign-in (200, access+refresh tokens), wrong-password (401), duplicate-email (400), profile (200), protected-route-without-token (401), and refresh (200) all verified against the real backend + SQLite DB (`backend/aqvera.db`) via direct HTTP, Next.js proxy, and real browser forms (Playwright). The sole auth defect was `POST /auth/logout` returning 500: `verify_password` (bcrypt) was applied to `refresh_token_hash`, which is a SHA-256 hash (`hash_token`), raising `ValueError: Invalid salt`. Fixed by comparing `hash_token(token) == stored_hash` → logout now returns 204. `demo-student@aqvera.local` does NOT exist in the DB (only `demo@aqvera.edu`); per mission rules it was not registered. |
 | S-8 | Google OAuth added as additional provider behind feature flag | DECIDED | Custom FastAPI auth remains the identity provider (not Supabase). Google sign-in implemented behind `GOOGLE_OAUTH_ENABLED`/`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, disabled by default (no real credentials — none invented, none committed). Backend verifies Google ID tokens (signature, issuer, audience, expiry, email_verified) via `google-auth`, uses Google `sub` as provider identity, links via new `oauth_accounts` table (Alembic `b7c8d9e0f1a2`), issues the same AQVERA access/refresh token contract, handles email-account collisions without silently linking. Frontend renders "Continue with Google" only when `GET /auth/google/config` reports enabled. Cannot be end-to-end tested without real Google credentials (owner action). Status: setup pending. |
+
+---
+
+## AI Systems Studio Domain — Mission (2026-12-13)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| AS-1 | New domain key `ai_systems` added to domain catalog, academic registry, and tool registry | DECIDED | Follows existing domain registration pattern (`domain_service.py`, `academic_registry.py`, `tools/registry.py`). Domain label "AI Systems" distinguishes from ML domain (model training vs. AI engineering). |
+| AS-2 | 40 deterministic AI engineering tools (20 Core, 10 Advanced, 10 Expert) in `backend/app/tools/domains/ai_systems.py` | DECIDED | Tools use real deterministic calculations (numpy/sklearn/sentence-transformers): token estimation, cosine similarity, vector search, retrieval metrics (precision@K, recall@K, MRR, nDCG), cost calculations, chunking strategies. Provider-dependent tools (LLM playground, agent execution) are clearly labeled educational simulators; no fake AI capabilities claimed. |
+| AS-3 | Frontend workspace layout `AISystemsStudio.tsx` + 5 sub-components following Chemistry/Physics domain patterns | DECIDED | Mirrors `MolecularLaboratory.tsx` structure: hero grid, experiment panel, learning paths, adaptive assessment, formula library, AiTutorPane integration. AI color tokens (`ai`, `ai-deep`, `ai-light`, `ai-grid`, `ai-muted`, `neural`, `neural-light`) added to `tailwind.config.js`. New icons (`NeuralNodeIcon`, `ConnectionIcon`, `BrainCircuitIcon`, `ChipIcon`, `RobotIcon`) added to `Icons.tsx`; `ai_systems` mapped in `SECTION_ICONS`. |
+| AS-4 | Backend test count updated from 320 to 360 (320 existing + 40 AI Systems tools) | DECIDED | `test_tools.py` and `test_tool_execution.py` updated to reflect new tool count and per-domain distribution (ai_systems: 20 core, 10 advanced, 10 expert). All 377 tests pass. |
+| AS-5 | No AI provider credentials exposed to frontend; provider-dependent tools report honest unavailable state | DECIDED | Follows existing security rule: no provider API keys to frontend. LLM Playground and similar tools are labeled as educational simulators with no real provider call made. |
+| AS-6 | Frontend `tsc --noEmit`, `eslint`, `next build` all pass clean | DECIDED | Verified production build succeeds without errors. |
+
+---
+
+## Unified Educational Architecture — Mission (2026-12-13)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| EA-1 | Reusable component system built in `frontend/src/components/` with `Edu*` prefix | DECIDED | 14 components: `EduDomainHeader`, `EduDomainNavigation`, `EduLearningPathCard`, `EduCourseCard`, `EduCourseGrid`, `EduCourseFilters`, `EduCourseDetailsHeader`, `EduCourseCurriculum`, `EduModuleAccordion`, `EduLessonNavigation`, `EduLearningProgress`, `EduAssessmentEntry`, `EduResourceList`, `EduEmptyState`. All follow existing component patterns (Tailwind, `cn` utility, shared icon set). |
+| EA-2 | New routes added without replacing existing ones | DECIDED | `/learn/[domain]/paths` (Learning Paths Listing), `/learn/[domain]/paths/[pathId]` (Learning Path Details), `/courses/[id]/workspace` (Course Learning Workspace). Existing routes preserved: `/learn/[domain]`, `/learn/[domain]/path`, `/courses/[id]`, `/courses/[id]/lessons/[lessonId]`. |
+| EA-3 | Domain Overview page (`/learn/[domain]`) enhanced with EduDomainHeader + EduDomainNavigation + course discovery | DECIDED | Preserves diagnostic entry point while adding learning paths discovery, course discovery, and domain status indicator. Biology uses existing `BioDiscoveryStudio` workspace for domain-specific identity. |
+| EA-4 | Content-agnostic structure — no fake academic content created | DECIDED | Empty states used where no real content exists (no courses, no paths, no lessons). No Biology curriculum invented or populated. Next phase will populate actual content. |
+| EA-5 | Backend test count unchanged — no new backend endpoints added | DECIDED | Frontend uses existing API endpoints (`/api/domains`, `/api/diagnostic/*`, `/api/learning-paths/*`, `/api/courses/*`). Learning paths tracked via sessionStorage (consistent with existing `BioDiscoveryStudio` pattern). No fake APIs or mock persistence. |
+| EA-6 | Frontend `tsc --noEmit`, `eslint`, `next build` all pass clean | DECIDED | Verified production build succeeds. All new routes generate correctly: `/courses/[id]/workspace`, `/learn/[domain]/paths`, `/learn/[domain]/paths/[pathId]`. |
 
