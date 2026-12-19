@@ -1,47 +1,78 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { useAuth } from "@/components/AuthContext";
 
 export type Theme = "light" | "dark" | "system";
 
 const THEME_STORAGE_KEY = "aqvera_ui_theme";
+const THEME_EVENT = "aqvera-theme-change";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function isTheme(value: string | null): value is Theme {
+  return value === "light" || value === "dark" || value === "system";
+}
 
 function getStoredTheme(): Theme {
   if (typeof window === "undefined") return "system";
   const stored = localStorage.getItem(THEME_STORAGE_KEY);
-  if (stored === "light" || stored === "dark" || stored === "system") {
-    return stored;
-  }
+  return isTheme(stored) ? stored : "system";
+}
+
+function storeTheme(theme: Theme): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(THEME_STORAGE_KEY, theme);
+  window.dispatchEvent(new Event(THEME_EVENT));
+}
+
+function subscribeTheme(callback: () => void): () => void {
+  window.addEventListener("storage", callback);
+  window.addEventListener(THEME_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(THEME_EVENT, callback);
+  };
+}
+
+function getThemeServerSnapshot(): Theme {
   return "system";
 }
 
-function setStoredTheme(theme: Theme): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(THEME_STORAGE_KEY, theme);
+function subscribeSystemDark(callback: () => void): () => void {
+  const media = window.matchMedia(DARK_QUERY);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
 }
 
-function resolveTheme(theme: Theme): "light" | "dark" {
-  if (theme === "system") {
-    if (typeof window === "undefined") return "light";
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
-  }
+function getSystemDark(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia(DARK_QUERY).matches;
+}
+
+function getSystemDarkServerSnapshot(): boolean {
+  return false;
+}
+
+function resolveTheme(theme: Theme, systemDark: boolean): "light" | "dark" {
+  if (theme === "system") return systemDark ? "dark" : "light";
   return theme;
 }
 
 function applyTheme(resolved: "light" | "dark"): void {
   if (typeof document === "undefined") return;
-  if (resolved === "dark") {
-    document.documentElement.classList.add("dark");
-  } else {
-    document.documentElement.classList.remove("dark");
-  }
+  const root = document.documentElement;
+  root.classList.toggle("dark", resolved === "dark");
+  root.style.colorScheme = resolved;
 }
 
 interface ThemeContextValue {
   theme: "light" | "dark";
+  preference: Theme;
   setTheme: (theme: Theme) => void;
 }
 
@@ -53,73 +84,58 @@ interface ThemeProviderProps {
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
   const { getPreferences, updatePreferences } = useAuth();
-  const [storedTheme, setStoredThemeState] = useState<Theme>(() =>
-    getStoredTheme(),
+  const storedTheme = useSyncExternalStore(
+    subscribeTheme,
+    getStoredTheme,
+    getThemeServerSnapshot,
   );
-  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">(
-    () => resolveTheme(getStoredTheme()),
+  const systemDark = useSyncExternalStore(
+    subscribeSystemDark,
+    getSystemDark,
+    getSystemDarkServerSnapshot,
   );
-  const mountedRef = useRef(false);
-  const [prefsLoaded, setPrefsLoaded] = useState(false);
+  const resolvedTheme = resolveTheme(storedTheme, systemDark);
+  const prefsLoadedRef = useRef(false);
 
-  const updateTheme = useCallback(
+  const setTheme = useCallback(
     (next: Theme) => {
-      setStoredThemeState(next);
-      setStoredTheme(next);
-      const resolved = resolveTheme(next);
-      setResolvedTheme(resolved);
-      applyTheme(resolved);
-      void updatePreferences({ theme: next });
+      storeTheme(next);
+      void updatePreferences({ theme: next }).catch(() => {
+        // A failed preference write must not block the local appearance change.
+      });
     },
     [updatePreferences],
   );
 
-  // Apply theme on mount and when stored theme changes
+  // The inline script in the root layout already applied the correct class
+  // before paint; this effect keeps it in sync after user or OS changes.
   useEffect(() => {
-    if (mountedRef.current) {
-      const resolved = resolveTheme(storedTheme);
-      setResolvedTheme(resolved);
-      applyTheme(resolved);
-    }
-    mountedRef.current = true;
+    applyTheme(resolvedTheme);
+  }, [resolvedTheme]);
 
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = (event: MediaQueryListEvent) => {
-      if (storedTheme === "system") {
-        const resolved = event.matches ? "dark" : "light";
-        setResolvedTheme(resolved);
-        applyTheme(resolved);
-      }
-    };
-    media.addEventListener("change", handler);
-    return () => media.removeEventListener("change", handler);
-  }, [storedTheme]);
-
-  // Sync with backend preference when it loads
+  // Adopt the account preference only when this browser has no explicit local
+  // choice yet, so a visitor's selection is never overwritten on refresh.
   useEffect(() => {
-    if (!mountedRef.current || prefsLoaded) return;
+    if (prefsLoadedRef.current) return;
+    prefsLoadedRef.current = true;
+    if (isTheme(localStorage.getItem(THEME_STORAGE_KEY))) return;
+
     void (async () => {
       try {
         const data = await getPreferences();
-        if (data && data.theme) {
-          const backendTheme = data.theme as Theme;
-          if (backendTheme !== storedTheme) {
-            setStoredThemeState(backendTheme);
-            const resolved = resolveTheme(backendTheme);
-            setResolvedTheme(resolved);
-            applyTheme(resolved);
-          }
-        }
+        if (!data || !isTheme(data.theme)) return;
+        if (isTheme(localStorage.getItem(THEME_STORAGE_KEY))) return;
+        storeTheme(data.theme);
       } catch {
-        // Ignore errors loading preferences
-      } finally {
-        setPrefsLoaded(true);
+        // Keep the system default when preferences are unavailable.
       }
     })();
-  }, [prefsLoaded, getPreferences, storedTheme]);
+  }, [getPreferences]);
 
   return (
-    <ThemeContext.Provider value={{ theme: resolvedTheme, setTheme: updateTheme }}>
+    <ThemeContext.Provider
+      value={{ theme: resolvedTheme, preference: storedTheme, setTheme }}
+    >
       {children}
     </ThemeContext.Provider>
   );

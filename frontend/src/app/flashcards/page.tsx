@@ -253,7 +253,7 @@ export default function FlashcardsPage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to open your flashcard decks and review due cards." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -290,7 +290,7 @@ export default function FlashcardsPage() {
               aria-label="Review progress"
             >
               <div
-                className="h-full rounded-full bg-blue-deep transition-all duration-300 motion-reduce:transition-none"
+                className="h-full rounded-full bg-blue-fill transition-all duration-300 motion-reduce:transition-none"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -303,7 +303,7 @@ export default function FlashcardsPage() {
           ) : null}
 
           {finished ? (
-            <div className="rounded-xl border border-border bg-white p-8 text-center">
+            <div className="rounded-xl border border-border bg-surface p-8 text-center">
               <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-blue-light/25 text-blue-deep">
                 <CheckCircleIcon size={24} />
               </div>
@@ -330,7 +330,7 @@ export default function FlashcardsPage() {
               </div>
             </div>
           ) : card ? (
-            <div className="rounded-xl border border-border bg-white p-6 shadow-sm sm:p-8">
+            <div className="rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
                 {showBack ? "Answer" : "Prompt"}
               </p>
@@ -446,7 +446,7 @@ export default function FlashcardsPage() {
                 <button
                   type="button"
                   onClick={() => void selectDeck(deck)}
-                  className="flex h-full w-full flex-col rounded-xl border border-border bg-white p-5 text-left transition-colors hover:border-blue/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                  className="flex h-full w-full flex-col rounded-xl border border-border bg-surface p-5 text-left transition-colors hover:border-blue/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
                 >
                   <div className="mb-4 flex items-start justify-between gap-3">
                      <span className="flex h-9 w-9 items-center justify-center rounded-md bg-surface-secondary text-blue-deep">
@@ -472,7 +472,7 @@ export default function FlashcardsPage() {
           </ul>
         ) : (
           <div>
-            <div className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <button
                   type="button"
@@ -526,7 +526,7 @@ export default function FlashcardsPage() {
                 {cards.map((card) => {
                   const isDue = dueCards.some((due) => due.id === card.id);
                   return (
-                    <li key={card.id} className="rounded-xl border border-border bg-white p-5">
+                    <li key={card.id} className="rounded-xl border border-border bg-surface p-5">
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
@@ -548,7 +548,7 @@ export default function FlashcardsPage() {
                             type="button"
                             onClick={() => setCardToDelete(card)}
                             aria-label="Delete card"
-                            className="flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-orange-deep/15 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                            className="flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-orange-fill-hover/15 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
                           >
                             <TrashIcon size={15} />
                           </button>

@@ -23,7 +23,7 @@ export function Composer({ placeholder = "Describe what you want to learn…", d
     <form
       onSubmit={handleSubmit}
       className={cn(
-        "border-t border-border bg-white px-5 pb-4 sm:px-6 pt-3 sticky bottom-0 z-20 backdrop-blur-sm",
+        "border-t border-border bg-surface px-5 pb-4 sm:px-6 pt-3 sticky bottom-0 z-20 backdrop-blur-sm",
         disabled ? "pointer-events-none opacity-60" : "",
       )}
     >

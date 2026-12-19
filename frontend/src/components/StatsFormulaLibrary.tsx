@@ -121,7 +121,7 @@ export function StatsFormulaLibrary({ className }: StatsFormulaLibraryProps) {
     return (
       <section
         className={cn(
-          "rounded-xl border border-border bg-white p-5",
+          "rounded-xl border border-border bg-surface p-5",
           className,
         )}
       >
@@ -157,7 +157,7 @@ export function StatsFormulaLibrary({ className }: StatsFormulaLibraryProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search formulas…"
-            className="w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-analytics focus:outline-none focus:ring-2 focus:ring-analytics/40"
+            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-analytics focus:outline-none focus:ring-2 focus:ring-analytics/40"
           />
         )}
       </Field>

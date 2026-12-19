@@ -123,7 +123,7 @@ export default function LearningPathPage() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <div className="rounded-xl border border-border bg-white p-5 animate-pulse">
+          <div className="rounded-xl border border-border bg-surface p-5 animate-pulse">
             <div className="h-5 w-1/3 rounded-md bg-surface-secondary" />
             <div className="mt-4 h-4 w-1/2 rounded-md bg-surface-secondary" />
           </div>
@@ -136,13 +136,12 @@ export default function LearningPathPage() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <PageHeader eyebrow="Learning path" title="Sign in to continue" />
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
+          <PageHeader eyebrow="Learning path" title="Workspace unavailable" />
+          <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center">
             <CompassIcon size={36} className="mb-4 text-baby-blue-deep" />
-            <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to view your path</h2>
+            <h2 className="font-editorial text-xl font-semibold text-ink">Your demo workspace could not reconnect</h2>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/register">Create account</LinkButton>
-              <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
+              <LinkButton href="/discover">Browse fields</LinkButton>
             </div>
           </div>
         </PageContainer>
@@ -203,7 +202,7 @@ export default function LearningPathPage() {
           </Alert>
         )}
 
-        <div className="mb-8 rounded-xl border border-border bg-white p-5">
+        <div className="mb-8 rounded-xl border border-border bg-surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-editorial text-lg font-semibold text-ink">Progress</h2>
@@ -222,7 +221,7 @@ export default function LearningPathPage() {
           </div>
           <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-surface-secondary">
             <div
-              className="h-full rounded-full bg-orange"
+              className="h-full rounded-full bg-orange-fill"
               style={{ width: `${Math.round((completedCount / Math.max(totalSteps, 1)) * 100)}%` }}
               role="progressbar"
               aria-valuenow={completedCount}
@@ -254,7 +253,7 @@ export default function LearningPathPage() {
             {path.steps.map((step) => (
               <div
                 key={step.step_id}
-                className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-blue-deep/60"
+                className="rounded-xl border border-border bg-surface p-5 transition-colors hover:border-blue/60"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex items-center gap-2">
@@ -265,7 +264,7 @@ export default function LearningPathPage() {
                           ? "border-blue bg-blue-light text-blue-deep"
                           : step.step_type === "revise"
                             ? "border-orange-deep bg-orange-light/50 text-orange-deep"
-                            : "border-border bg-white text-muted",
+                            : "border-border bg-surface text-muted",
                       )}
                     >
                       {STEP_LABELS[step.step_type] ?? step.step_type}

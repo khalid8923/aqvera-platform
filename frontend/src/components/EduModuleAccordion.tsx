@@ -38,7 +38,7 @@ export function EduModuleAccordion({
   const totalMinutes = visibleLessons.reduce((sum, l) => sum + (l.estimated_minutes || 0), 0);
 
   return (
-    <div className={cn("rounded-xl border border-border bg-white overflow-hidden", className)}>
+    <div className={cn("rounded-xl border border-border bg-surface overflow-hidden", className)}>
       <div className="border-b border-border bg-surface px-5 py-4 flex items-center justify-between gap-3">
         <div>
           <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
@@ -71,7 +71,7 @@ export function EduModuleAccordion({
       </div>
       <div className="p-4 space-y-4">
         {topics.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-8 text-center">
+          <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-8 text-center">
             <p className="text-sm font-medium text-ink">No topics in this module yet</p>
             <p className="mx-auto mt-2 max-w-sm text-sm text-muted">
               Add a topic to begin organizing lessons for this module.
@@ -83,7 +83,7 @@ export function EduModuleAccordion({
               (l) => l.topic_id === topic.id,
             );
             return (
-              <div key={topic.id} className="rounded-xl border border-border bg-white overflow-hidden">
+              <div key={topic.id} className="rounded-xl border border-border bg-surface overflow-hidden">
                 <div className="border-b border-border bg-surface px-5 py-3 flex items-center justify-between gap-3">
                   <div>
                     <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">

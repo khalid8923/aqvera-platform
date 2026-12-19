@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from app.models.course import User, Course, Lesson, Enrollment, LessonProgress, Module
 from app.models.study import Topic
+from app.models.adaptive_learning import AcademicDomain, Track
 from app.schemas.course import (
     CourseCreate, CourseUpdate,
     LessonCreate, LessonUpdate,
@@ -91,6 +92,63 @@ def list_published_courses(
         .offset(skip)
         .limit(limit)
         .all()
+    )
+
+
+def list_published_courses_by_domain(
+    db: Session, domain_key: str, skip: int = 0, limit: int = 100
+) -> list[Course]:
+    """Return published, non-archived courses classified under a domain key."""
+    return (
+        db.query(Course)
+        .filter(Course.is_archived == False)  # noqa: E712
+        .filter(Course.is_published == True)  # noqa: E712
+        .filter(Course.domain_key == domain_key)
+        .order_by(Course.updated_at.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+
+
+def list_published_courses_by_track(
+    db: Session, track_id: int, skip: int = 0, limit: int = 100
+) -> list[Course]:
+    """Return published, non-archived courses belonging to a track."""
+    return (
+        db.query(Course)
+        .filter(Course.is_archived == False)  # noqa: E712
+        .filter(Course.is_published == True)  # noqa: E712
+        .filter(Course.track_id == track_id)
+        .order_by(Course.updated_at.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+
+
+def get_track_by_key(db: Session, domain_key: str, track_key: str) -> Optional[Track]:
+    """Resolve a track by domain key and track key."""
+    domain = (
+        db.query(AcademicDomain)
+        .filter(AcademicDomain.key == domain_key)
+        .first()
+    )
+    if domain is None:
+        return None
+    return (
+        db.query(Track)
+        .filter(Track.domain_id == domain.id, Track.key == track_key)
+        .first()
+    )
+
+
+def get_domain_by_key(db: Session, domain_key: str) -> Optional[AcademicDomain]:
+    """Resolve a domain by key."""
+    return (
+        db.query(AcademicDomain)
+        .filter(AcademicDomain.key == domain_key)
+        .first()
     )
 
 

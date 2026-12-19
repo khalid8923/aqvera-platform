@@ -44,7 +44,7 @@ export function EduCourseDetailsHeader({
           : "Not set";
 
   return (
-    <section className={cn("rounded-xl border border-border bg-white p-6", className)}>
+    <section className={cn("rounded-xl border border-border bg-surface p-6", className)}>
       <div className="mb-4 flex items-center justify-between gap-3 flex-wrap">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted">

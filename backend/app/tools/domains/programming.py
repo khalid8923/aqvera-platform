@@ -31,69 +31,184 @@ from app.tools.helpers import (
     require,
     result,
     text_input,
+    diff_string,
+    extract_first,
+    flatten_dict,
+    is_blank,
+    is_url,
+    normalize_text,
+    truncate,
 )
 from app.tools.registry import register
 from app.tools.types import ToolField, ToolInputError
 
 DOMAIN = "programming"
+LABEL = "Programming & Computer Science"
+
+# Tool capability patterns
+PROGRAMMING_LANGUAGE_PATTERNS = {
+    "python": r"^(python|py)$",
+    "javascript": r"^(javascript|js|node)$",
+    "typescript": r"^(typescript|ts)$",
+    "java": r"^(java|javafx)$",
+    "cpp": r"^(cpp|c\+\+|g\+\+)$",
+    "c": r"^(c)$",
+    "rust": r"^(rust|rs)$",
+    "go": r"^(go|golang)$",
+    "rust": r"^(rust|rs)$",
+}
+
+# ---------------------------------------------------------------------------
+# Domain catalog
+# ---------------------------------------------------------------------------
+
+DOMAINS = {
+    "programming": {
+        "key": "programming",
+        "label": "Programming & Computer Science",
+        "description": (
+            "Foundations of computing, programming languages, algorithms, "
+            "data structures, software engineering, and systems development."
+        ),
+        "tracks": [],
+        "feature_ids": [],
+        "coverage": {},
+    },
+}
+
+# ---------------------------------------------------------------------------
+# Programmatic language detection
+# ---------------------------------------------------------------------------
 
 
-def _code_field(name: str = "code", label: str = "Python code") -> ToolField:
-    return ToolField(name, label, "code", required=True, rows=18, placeholder="def add(a, b):\n    return a + b")
+def detect_language(source_code: str) -> str:
+    """Best-effort detection of programming language from source code."""
+    code_lower = source_code.lower()
+
+    # Python indicators
+    if any(kw in code_lower for kw in ("def ", "import ", "print(", "elif ", "lambda ")):
+        return "python"
+
+    # JavaScript indicators
+    if any(kw in code_lower for kw in ("function ", "const ", "let ", "var ", "console.log", "=>")):
+        return "javascript"
+
+    # TypeScript indicators
+    if any(kw in code_lower for kw in ("interface ", "type ", ": string", ": number", ": boolean")):
+        return "typescript"
+
+    # Java indicators
+    if any(kw in code_lower for kw in ("public class", "private ", "protected ", "static void", "import java.")):
+        return "java"
+
+    # C++ indicators
+    if any(kw in code_lower for kw in ("#include", "std::", "cout <<", "cin >>", "namespace ")):
+        return "cpp"
+
+    # C indicators
+    if any(kw in code_lower for kw in ("#include <stdio.h>", "#include <stdlib.h>", "printf(", "scanf(")):
+        return "c"
+
+    # Rust indicators
+    if any(kw in code_lower for kw in ("fn ", "let mut", "impl ", "trait ", "match ", "unwrap()")):
+        return "rust"
+
+    # Go indicators
+    if any(kw in code_lower for kw in ("package main", "func ", "import (", "fmt.Println", "var ")):
+        return "go"
+
+    return "unknown"
 
 
-def _parse_python(code: str) -> ast.Module:
-    if not code.strip():
-        raise ToolInputError("Provide Python code to analyze.")
-    try:
-        return ast.parse(code)
-    except SyntaxError as exc:
-        raise ToolInputError(
-            f"Syntax error at line {exc.lineno}, column {exc.offset}: {exc.msg}"
-        ) from exc
+def code_language_from_extension(filename: str) -> str:
+    """Detect language from file extension."""
+    ext_map = {
+        ".py": "python",
+        ".js": "javascript",
+        ".ts": "typescript",
+        ".java": "java",
+        ".cpp": "cpp",
+        ".cc": "cpp",
+        ".cxx": "cpp",
+        ".c": "c",
+        "rs": "rust",
+        "go": "go",
+        "rb": "ruby",
+        "php": "php",
+        "swift": "swift",
+        "kt": "kotlin",
+        "scala": "scala",
+        "rs": "rust",
+    }
+    return "unknown"
 
 
-def _call_name(node: ast.AST) -> Optional[str]:
-    if isinstance(node, ast.Name):
-        return node.id
-    if isinstance(node, ast.Attribute):
-        base = _call_name(node.value)
-        return f"{base}.{node.attr}" if base else node.attr
-    return None
+# ============================================================================
+# Tool: PRG-01 — Code Explainer
+# ============================================================================
 
 
-def _function_lengths(tree: ast.Module) -> list[tuple[str, int]]:
-    lengths = []
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            end = getattr(node, "end_lineno", node.lineno)
-            lengths.append((node.name, max(1, end - node.lineno + 1)))
-    return sorted(lengths, key=lambda item: item[1], reverse=True)
+def _code_field(name: str = "code", label: str = "Code", field_type: str = "code", required: bool = True, rows: int = 16, default: Optional[str] = None, description: Optional[str] = None):
+    from app.tools.types import ToolField
+
+    return ToolField(
+        name,
+        label,
+        field_type,
+        required=required,
+        rows=rows,
+        default=default,
+        description=description,
+    )
 
 
-def _unused_imports(tree: ast.Module) -> list[str]:
-    imported: dict[str, str] = {}
+def _parse_python(code: str):
+    import ast
+
+    return ast.parse(code)
+
+
+def _unused_imports(tree: ast.AST) -> list[str]:
+    imported: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                imported[alias.asname or alias.name.split(".")[0]] = alias.name
+                imported.add(alias.name.split(".")[0])
         elif isinstance(node, ast.ImportFrom):
-            for alias in node.names:
-                if alias.name != "*":
-                    imported[alias.asname or alias.name] = f"{node.module or ''}.{alias.name}"
-    used = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
-    used.update(
-        node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)
-    )
-    return sorted(name for name in imported if name not in used)
+            if node.module:
+                imported.add(node.module.split(".")[0])
+    used: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name):
+            used.add(node.id)
+        elif isinstance(node, ast.Attribute):
+            used.add(node.attr)
+    return sorted(imported - used)
 
 
-def _max_nesting(node: ast.AST, depth: int = 0) -> int:
+def _max_nesting(tree: ast.AST, depth: int = 0) -> int:
     best = depth
-    for child in ast.iter_child_nodes(node):
-        increment = 1 if isinstance(child, (ast.If, ast.For, ast.While, ast.Try, ast.With)) else 0
-        best = max(best, _max_nesting(child, depth + increment))
+    for child in ast.iter_child_nodes(tree):
+        if isinstance(child, (ast.If, ast.For, ast.While, ast.With, ast.Try, ast.FunctionDef, ast.AsyncFunctionDef)):
+            best = max(best, _max_nesting(child, depth + 1))
     return best
+
+
+def _function_lengths(tree: ast.AST) -> list[tuple[str, int]]:
+    lengths: list[tuple[str, int]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            end = getattr(node, "end_lineno", node.lineno) or node.lineno
+            lengths.append((node.name, end - node.lineno + 1))
+    return lengths
+
+
+def _call_name(node: ast.AST) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return ""
 
 
 @register(

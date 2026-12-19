@@ -20,7 +20,7 @@ interface ToolSelectionPreviewProps {
 export function ToolSelectionPreview({ tool, onAddToChat, onClose, className }: ToolSelectionPreviewProps) {
   return (
     <div className={cn("flex flex-col h-full", className)}>
-      <div className="border-b border-border bg-white px-5 py-4 sm:px-6 sticky top-0 z-10">
+      <div className="border-b border-border bg-surface px-5 py-4 sm:px-6 sticky top-0 z-10">
         <div className="flex items-center justify-between gap-3">
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close selection preview" className="h-9 w-9 shrink-0 -ml-1">
             <ArrowRightIcon size={17} className="rotate-180" />
@@ -52,7 +52,7 @@ export function ToolSelectionPreview({ tool, onAddToChat, onClose, className }: 
           </p>
         </section>
 
-        <section className="rounded-xl border border-border bg-white p-4">
+        <section className="rounded-xl border border-border bg-surface p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted mb-3">
             What happens next
           </p>

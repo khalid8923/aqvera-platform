@@ -14,7 +14,7 @@ export function ContextPanel({ onOpenTools, className }: ContextPanelProps) {
   return (
     <aside
       className={cn(
-        "flex flex-col gap-5 border-l border-border bg-white px-5 py-6 sm:px-6 h-full",
+        "flex flex-col gap-5 border-l border-border bg-surface px-5 py-6 sm:px-6 h-full",
         className,
       )}
     >

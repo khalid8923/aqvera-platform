@@ -210,7 +210,7 @@ function CoursesContent() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to open your course library and manage your academic courses." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -261,7 +261,7 @@ function CoursesContent() {
           </Alert>
         ) : null}
 
-        <div className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-white p-4 lg:flex-row lg:items-end">
+        <div className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 lg:flex-row lg:items-end">
           <Field id="course-search" label="Search courses" className="flex-1">
             {(props) => (
               <div className="relative">

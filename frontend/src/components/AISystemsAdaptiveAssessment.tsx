@@ -101,7 +101,7 @@ export function AISystemsAdaptiveAssessment({
         </span>
         <Badge
           tone={bothCompleted ? "neutral" : "outline"}
-          className={cn(bothCompleted ? "bg-ai text-white border-ai" : "")}
+          className={cn(bothCompleted ? "bg-ai-fill text-white border-ai" : "")}
         >
           {STAGES.filter((s) => isStageCompleted(s.id)).length} of {STAGES.length} complete
         </Badge>
@@ -109,7 +109,7 @@ export function AISystemsAdaptiveAssessment({
 
       {!isAuthenticated && (
         <Alert tone="info" className="mb-4">
-          Sign in to access the adaptive assessment for{" "}
+          Reconnect to your demo workspace to access the adaptive assessment for{" "}
           {pathId ?? "your selected path"}.
         </Alert>
       )}

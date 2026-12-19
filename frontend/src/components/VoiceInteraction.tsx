@@ -307,7 +307,7 @@ export function VoiceInteraction({
 
       {/* Transcript Display */}
       {transcript && (
-        <div className="rounded-lg border border-border bg-white p-3">
+        <div className="rounded-lg border border-border bg-surface p-3">
           <div className="flex items-center justify-between gap-2 mb-2">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Transcript</p>
             {audioUrl && (

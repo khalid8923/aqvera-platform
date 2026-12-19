@@ -84,105 +84,6 @@ export function VoiceSession({ domainLabel, courseId }: VoiceSessionProps) {
     }
   }, [api, domainLabel, courseId]);
 
-  useEffect(() => {
-    if (!conversationId) void startConversation();
-  }, [conversationId, startConversation]);
-
-  const handleStartRecording = useCallback(async () => {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setError("Your browser does not support microphone access.");
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      chunksRef.current = [];
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
-      };
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        setIsRecording(false);
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-        await handleTranscribe(blob);
-      };
-      recorder.start();
-      mediaRecorderRef.current = recorder;
-      setIsRecording(true);
-      setTranscript("");
-      setAudioUrl(null);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Microphone access was denied or unavailable.",
-      );
-    }
-  }, []);
-
-  const handleStopRecording = useCallback(async () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-    }
-  }, [isRecording]);
-
-  const handleTranscribe = useCallback(
-    async (blob: Blob) => {
-      setTranscribing(true);
-      setError("");
-      try {
-        const formData = new FormData();
-        formData.append("file", blob, "recording.webm");
-        const res = await apiFetch("/api/voice/transcribe", {
-          method: "POST",
-          body: formData,
-        });
-        if (!res.ok) throw new Error("Transcription failed.");
-        const data = await res.json();
-        const text = data.text || "";
-        setTranscript(text);
-        if (text && conversationId) {
-          await handleAskTutor(text);
-        }
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Transcription failed.",
-        );
-      } finally {
-        setTranscribing(false);
-      }
-    },
-    [apiFetch, conversationId],
-  );
-
-  const handleAskTutor = useCallback(
-    async (question: string) => {
-      if (!conversationId) return;
-      try {
-        const reply = await api.tutorAsk(
-          conversationId,
-          question,
-          courseId ?? null,
-          null,
-          "standard",
-        );
-        setMessages((prev) => [
-          ...prev,
-          { role: "user", content: question, conversation_id: conversationId } as ChatMessage,
-          reply,
-        ]);
-        if (reply.content && providerStatus?.tts) {
-          await handleSynthesize(reply.content);
-        }
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "The tutor could not respond.",
-        );
-      }
-    },
-    [api, conversationId, courseId, providerStatus?.tts],
-  );
-
   const handleSynthesize = useCallback(async (text: string) => {
     setSynthesizing(true);
     if (audioUrl) {
@@ -213,6 +114,104 @@ export function VoiceSession({ domainLabel, courseId }: VoiceSessionProps) {
     }
   }, [apiFetch, audioUrl]);
 
+  const handleAskTutor = useCallback(
+    async (question: string) => {
+      if (!conversationId) return;
+      try {
+        const reply = await api.tutorAsk(
+          conversationId,
+          question,
+          courseId ?? null,
+          null,
+          "standard",
+        );
+        setMessages((prev) => [
+          ...prev,
+          { role: "user", content: question, conversation_id: conversationId } as ChatMessage,
+          reply,
+        ]);
+        if (reply.content && providerStatus?.tts) {
+          await handleSynthesize(reply.content);
+        }
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "The tutor could not respond.",
+        );
+      }
+    },
+    [api, conversationId, courseId, providerStatus, handleSynthesize],
+  );
+
+  const handleTranscribe = useCallback(
+    async (blob: Blob) => {
+      setTranscribing(true);
+      setError("");
+      try {
+        const formData = new FormData();
+        formData.append("file", blob, "recording.webm");
+        const res = await apiFetch("/api/voice/transcribe", {
+          method: "POST",
+          body: formData,
+        });
+        if (!res.ok) throw new Error("Transcription failed.");
+        const data = await res.json();
+        const text = data.text || "";
+        setTranscript(text);
+        if (text && conversationId) {
+          await handleAskTutor(text);
+        }
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Transcription failed.",
+        );
+      } finally {
+        setTranscribing(false);
+      }
+    },
+    [apiFetch, conversationId, handleAskTutor],
+  );
+
+  const handleStartRecording = useCallback(async () => {
+    if (!conversationId) {
+      await startConversation();
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setError("Your browser does not support microphone access.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setIsRecording(false);
+        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        await handleTranscribe(blob);
+      };
+      recorder.start();
+      mediaRecorderRef.current = recorder;
+      setIsRecording(true);
+      setTranscript("");
+      setAudioUrl(null);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Microphone access was denied or unavailable.",
+      );
+    }
+  }, [startConversation, handleTranscribe, conversationId]);
+
+  const handleStopRecording = useCallback(async () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+    }
+  }, [isRecording]);
+
   const handlePlayPause = useCallback(() => {
     if (!audioRef.current || !audioUrl) return;
     if (playing) {
@@ -235,7 +234,7 @@ export function VoiceSession({ domainLabel, courseId }: VoiceSessionProps) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-border bg-white p-4">
+      <div className="rounded-lg border border-border bg-surface p-4">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Live voice session · {domainLabel}
         </p>
@@ -253,7 +252,7 @@ export function VoiceSession({ domainLabel, courseId }: VoiceSessionProps) {
       </div>
 
       {!providerStatus && (
-        <div className="rounded-lg border border-border bg-white p-4 text-center">
+        <div className="rounded-lg border border-border bg-surface p-4 text-center">
           <LoaderIcon size={20} className="animate-spin mx-auto motion-reduce:animate-none" />
           <p className="mt-2 text-xs text-muted">Loading voice status…</p>
         </div>
@@ -312,7 +311,7 @@ export function VoiceSession({ domainLabel, courseId }: VoiceSessionProps) {
       </div>
 
       {transcript && (
-        <div className="rounded-lg border border-border bg-white p-3">
+        <div className="rounded-lg border border-border bg-surface p-3">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted mb-1">You said</p>
           <p className="text-sm text-ink whitespace-pre-wrap">{transcript}</p>
         </div>
@@ -326,8 +325,8 @@ export function VoiceSession({ domainLabel, courseId }: VoiceSessionProps) {
                 className={cn(
                   "rounded-lg p-3 max-w-[80%] text-sm leading-relaxed",
                   m.role === "user"
-                    ? "bg-orange text-ink"
-                    : "border border-border bg-white text-ink",
+                    ? "bg-orange-fill text-white"
+                    : "border border-border bg-surface text-ink",
                 )}
               >
                 {m.content}
@@ -359,7 +358,7 @@ export default function LiveTutorPage() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <div className="rounded-xl border border-border bg-white p-5 animate-pulse" />
+          <div className="rounded-xl border border-border bg-surface p-5 animate-pulse" />
         </PageContainer>
       </Shell>
     );
@@ -369,13 +368,12 @@ export default function LiveTutorPage() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <PageHeader eyebrow="Live AI Tutor" title="Sign in to continue" />
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
+          <PageHeader eyebrow="Live AI Tutor" title="Workspace unavailable" />
+          <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center">
             <CompassIcon size={36} className="mb-4 text-baby-blue-deep" />
-            <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to start a live session</h2>
+            <h2 className="font-editorial text-xl font-semibold text-ink">Your demo workspace could not reconnect</h2>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/register">Create account</LinkButton>
-              <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
+              <LinkButton href="/discover">Browse fields</LinkButton>
             </div>
           </div>
         </PageContainer>

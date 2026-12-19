@@ -22,7 +22,7 @@ export function CardSkeletonGrid({
   return (
     <div className={cn("grid gap-5 sm:grid-cols-2 lg:grid-cols-3", className)}>
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="rounded-xl border border-border bg-white p-5">
+        <div key={index} className="rounded-xl border border-border bg-surface p-5">
           <Skeleton className="mb-4 h-5 w-20" />
           <Skeleton className="mb-2 h-5 w-3/4" />
           <Skeleton className="mb-5 h-4 w-1/2" />
@@ -39,7 +39,7 @@ export function ListSkeleton({ count = 4 }: { count?: number }) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="flex items-center justify-between rounded-xl border border-border bg-white p-5"
+          className="flex items-center justify-between rounded-xl border border-border bg-surface p-5"
         >
           <div className="w-2/3 space-y-2">
             <Skeleton className="h-5 w-1/2" />

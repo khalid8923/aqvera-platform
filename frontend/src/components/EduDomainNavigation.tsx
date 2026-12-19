@@ -59,7 +59,7 @@ export function EduDomainNavigation({
     <nav
       aria-label={`${domainLabel} navigation`}
       className={cn(
-        "flex flex-col lg:flex-row gap-1 rounded-xl border border-border bg-white",
+        "flex flex-col lg:flex-row gap-1 rounded-xl border border-border bg-surface",
         className,
       )}
     >

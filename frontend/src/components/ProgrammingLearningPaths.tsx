@@ -227,7 +227,7 @@ export function ProgrammingLearningPaths({ className }: ProgrammingLearningPaths
             <article
               key={path.id}
               className={cn(
-                "group relative rounded-xl border border-border bg-white p-5 hover:border-blue/50 hover:shadow-sm transition-colors",
+                "group relative rounded-xl border border-border bg-surface p-5 hover:border-blue/50 hover:shadow-sm transition-colors",
               )}
             >
               <div className="flex items-start justify-between gap-3 mb-4">

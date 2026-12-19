@@ -22,7 +22,7 @@ export function ToolCard({ tool, onSelect, className }: ToolCardProps) {
   return (
     <article
       className={cn(
-        "group rounded-xl border border-border bg-white p-4 transition-colors hover:border-blue-deep/60 hover:shadow-sm cursor-pointer",
+        "group rounded-xl border border-border bg-surface p-4 transition-colors hover:border-blue/60 hover:shadow-sm cursor-pointer",
         className,
       )}
       onClick={onSelect}

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.deps import get_db_session, get_current_user
 from app.models.chat import Conversation
 from app.models.message import Message
-from app.models.course import Course, User
+from app.models.course import User
 from app.schemas.chat import (
     ConversationCreate,
     ConversationUpdate,
@@ -16,6 +16,7 @@ from app.schemas.chat import (
     AIStatus,
 )
 from app.services import chat as chat_service
+from app.services import course as course_service
 from app.core.config import settings
 from app.api.tutor import ai_configured, primary_provider
 
@@ -53,12 +54,12 @@ def create_conversation(
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
-    # Validate optional course ownership
+    # Validate optional course context. A student may discuss a course they
+    # own or a published course they can legitimately view; private courses of
+    # other users remain inaccessible.
     if conv_in.course_id is not None:
-        course = (
-            db.query(Course)
-            .filter(Course.id == conv_in.course_id, Course.owner_id == current_user.id)
-            .first()
+        course = course_service.get_course_for_student(
+            db, conv_in.course_id, current_user.id
         )
         if not course:
             raise HTTPException(status_code=404, detail="Course not found")

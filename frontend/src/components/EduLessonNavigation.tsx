@@ -47,7 +47,7 @@ export function EduLessonNavigation({
         {prevLesson ? (
           <Link
             href={`/courses/${courseId}/lessons/${prevLesson.id}`}
-            className="flex items-center gap-3 rounded-xl border border-border bg-white p-4 text-ink hover:border-blue/40 transition-colors"
+            className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-ink hover:border-blue/40 transition-colors"
           >
             <ArrowLeftIcon size={16} />
             <div>
@@ -59,7 +59,7 @@ export function EduLessonNavigation({
         {nextLesson ? (
           <Link
             href={`/courses/${courseId}/lessons/${nextLesson.id}`}
-            className="flex items-center gap-3 rounded-xl border border-border bg-white p-4 text-ink hover:border-blue/40 transition-colors ml-auto sm:ml-0"
+            className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-ink hover:border-blue/40 transition-colors ml-auto sm:ml-0"
           >
             <div className="min-w-0">
               <span className="text-xs text-muted">Next lesson</span>

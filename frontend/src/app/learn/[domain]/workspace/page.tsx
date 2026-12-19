@@ -145,7 +145,7 @@ export default function WorkspacePage() {
     return <MathNotebook />;
   }
 
-  if (key === "statistics") {
+  if (key === "probability_statistics" || key === "statistics") {
     return <DataAnalyticsStudio />;
   }
 
@@ -187,13 +187,12 @@ export default function WorkspacePage() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <PageHeader eyebrow="Workspace" title="Sign in to continue" />
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
+          <PageHeader eyebrow="Workspace" title="Workspace unavailable" />
+          <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center">
             <CompassIcon size={36} className="mb-4 text-baby-blue-deep" />
-            <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to open the workspace</h2>
+            <h2 className="font-editorial text-xl font-semibold text-ink">Your demo workspace could not reconnect</h2>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/register">Create account</LinkButton>
-              <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
+              <LinkButton href="/discover">Browse fields</LinkButton>
             </div>
           </div>
         </PageContainer>
@@ -248,7 +247,7 @@ export default function WorkspacePage() {
           {/* Left: Lesson context + content */}
           <div className="lg:col-span-8 space-y-6">
             {/* Current context */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2">
                   <AtomIcon size={18} className="text-baby-blue-deep" />
@@ -271,7 +270,7 @@ export default function WorkspacePage() {
             </section>
 
             {/* Lesson content */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <h3 className="font-editorial text-md font-semibold text-ink mb-3">Lesson</h3>
               <div className="prose prose-sm text-sm leading-relaxed text-ink max-w-none">
                 <p>
@@ -293,7 +292,7 @@ export default function WorkspacePage() {
             </section>
 
             {/* Navigation */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <div className="flex items-center justify-between gap-4">
                 <Button
                   variant="ghost"
@@ -331,7 +330,7 @@ export default function WorkspacePage() {
             />
 
             {/* Student tools */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <h3 className="font-editorial text-md font-semibold text-ink mb-4">Student tools</h3>
               <div className="space-y-3">
                 <LinkButton
@@ -374,7 +373,7 @@ export default function WorkspacePage() {
             </section>
 
             {/* Domain-specific academic tools */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <h3 className="font-editorial text-md font-semibold text-ink mb-3">
                 Domain tools · {key}
               </h3>

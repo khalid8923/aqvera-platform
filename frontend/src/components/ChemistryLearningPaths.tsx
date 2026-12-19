@@ -103,9 +103,9 @@ const LEVEL_TONE: Record<string, "neutral" | "warm" | "outline" | "baby-blue"> =
 };
 
 const LEVEL_CLASS: Record<string, string> = {
-  foundation: "bg-chemistry text-white border-chemistry",
+  foundation: "bg-chemistry-fill text-white border-chemistry",
   intermediate: "bg-baby-blue text-baby-blue-text border-baby-blue/40",
-  advanced: "bg-violet text-white border-violet",
+  advanced: "bg-violet-fill text-white border-violet",
 };
 
 interface ChemistryLearningPathsProps {
@@ -141,7 +141,7 @@ export function ChemistryLearningPaths({
                 "group relative flex flex-col items-start justify-between rounded-xl border p-4 transition-colors cursor-pointer",
                 isSelected
                   ? "border-chemistry bg-chemistry-light/30"
-                  : "border-border bg-white hover:border-chemistry/60 hover:shadow-sm",
+                  : "border-border bg-surface hover:border-chemistry/60 hover:shadow-sm",
               )}
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
@@ -160,7 +160,7 @@ export function ChemistryLearningPaths({
                   tone={LEVEL_TONE[path.level]}
                   className={cn(
                     LEVEL_CLASS[path.level],
-                    isSelected ? "bg-chemistry text-white border-chemistry" : "",
+                    isSelected ? "bg-chemistry-fill text-white border-chemistry" : "",
                   )}
                 >
                   {path.level.charAt(0).toUpperCase() + path.level.slice(1)}

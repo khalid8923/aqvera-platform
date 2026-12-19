@@ -13,10 +13,10 @@ interface ToastItemProps {
 }
 
 const VARIANT_CONFIGS: Record<ToastVariant, { bg: string; border: string; icon: React.ComponentType<{ size?: number; className?: string }>; iconBg: string; iconText: string }> = {
-  default: { bg: "bg-white", border: "border-border", icon: InfoIcon, iconBg: "bg-blue-light", iconText: "text-blue-text" },
-  destructive: { bg: "bg-orange-light/60", border: "border-orange-deep/40", icon: AlertIcon, iconBg: "bg-orange-deep", iconText: "text-white" },
-  success: { bg: "bg-blue-light/60", border: "border-blue/40", icon: CheckCircleIcon, iconBg: "bg-blue", iconText: "text-white" },
-  info: { bg: "bg-surface-secondary", border: "border-border", icon: InfoIcon, iconBg: "bg-white", iconText: "text-blue-text border border-border" },
+  default: { bg: "bg-surface", border: "border-border", icon: InfoIcon, iconBg: "bg-blue-light", iconText: "text-blue-text" },
+  destructive: { bg: "bg-orange-light/60", border: "border-orange-deep/40", icon: AlertIcon, iconBg: "bg-orange-fill-hover", iconText: "text-white" },
+  success: { bg: "bg-blue-light/60", border: "border-blue/40", icon: CheckCircleIcon, iconBg: "bg-blue-fill", iconText: "text-white" },
+  info: { bg: "bg-surface-secondary", border: "border-border", icon: InfoIcon, iconBg: "bg-surface", iconText: "text-blue-text border border-border" },
 };
 
 function ToastItem({ toast, onDismiss }: ToastItemProps) {

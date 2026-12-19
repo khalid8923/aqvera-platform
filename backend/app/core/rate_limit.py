@@ -43,6 +43,8 @@ class RateLimiter:
 
 # Auth endpoints: 10 attempts per minute per IP.
 auth_rate_limiter = RateLimiter(max_requests=10, window_seconds=60)
+# Anonymous demo-workspace creation: 10 new workspaces per minute per IP.
+demo_rate_limiter = RateLimiter(max_requests=10, window_seconds=60)
 # Expensive endpoints (upload, processing): 30 per minute.
 expensive_rate_limiter = RateLimiter(max_requests=30, window_seconds=60)
 

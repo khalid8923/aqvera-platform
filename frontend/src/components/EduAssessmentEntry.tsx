@@ -39,7 +39,7 @@ export function EduAssessmentEntry({
   return (
     <article
       className={cn(
-        "group rounded-xl border border-border bg-white p-4 hover:border-blue/50 transition-colors",
+        "group rounded-xl border border-border bg-surface p-4 hover:border-blue/50 transition-colors",
         className,
       )}
     >

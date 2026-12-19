@@ -201,14 +201,11 @@ export default function SectionPage() {
           ) : !isAuthenticated ? (
             <EmptyState
               icon={<SectionIcon id={section.id} size={22} />}
-              title="Sign in to see your courses"
-              description="Your course library is private. Sign in to see the courses you have added to this section."
+              title="Workspace unavailable"
+              description="Reload this page to reconnect to the courses in your private demo workspace."
               action={
                 <>
-                  <LinkButton href="/login">Sign in</LinkButton>
-                  <LinkButton href="/register" variant="secondary">
-                    Create an account
-                  </LinkButton>
+                  <LinkButton href="/discover">Browse fields</LinkButton>
                 </>
               }
             />
@@ -230,7 +227,7 @@ export default function SectionPage() {
                 <li key={course.id}>
                   <Link
                     href={`/courses/${course.id}`}
-                    className="group flex h-full flex-col rounded-xl border border-border bg-white p-5 transition-colors hover:border-blue/40"
+                    className="group flex h-full flex-col rounded-xl border border-border bg-surface p-5 transition-colors hover:border-blue/40"
                   >
                     <div className="mb-4 flex items-start justify-between gap-3">
                       <span className="flex h-9 w-9 items-center justify-center rounded-md bg-surface-secondary text-blue-deep">
@@ -283,7 +280,7 @@ export default function SectionPage() {
                 <Link
                   key={topic.label}
                   href={`/courses?domain=${section.domain}&q=${encodeURIComponent(topic.label)}`}
-                  className="group rounded-xl border border-border bg-white p-5 transition-colors hover:border-blue/40"
+                  className="group rounded-xl border border-border bg-surface p-5 transition-colors hover:border-blue/40"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="font-editorial text-lg font-semibold text-ink">
@@ -317,7 +314,7 @@ export default function SectionPage() {
                 All courses
               </Link>
             </div>
-            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-white">
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
               {otherSections.map((course) => (
                 <li key={course.id}>
                   <Link

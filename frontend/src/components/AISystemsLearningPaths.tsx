@@ -105,9 +105,9 @@ const LEVEL_TONE: Record<AIPathLevel, "neutral" | "warm" | "outline" | "baby-blu
 };
 
 const LEVEL_CLASS: Record<AIPathLevel, string> = {
-  foundation: "bg-ai text-white border-ai",
+  foundation: "bg-ai-fill text-white border-ai",
   intermediate: "bg-baby-blue text-baby-blue-text border-baby-blue/40",
-  advanced: "bg-violet text-white border-violet",
+  advanced: "bg-violet-fill text-white border-violet",
 };
 
 interface AISystemsLearningPathsProps {
@@ -143,7 +143,7 @@ export function AISystemsLearningPaths({
                 "group relative flex flex-col items-start justify-between rounded-xl border p-4 transition-colors cursor-pointer",
                 isSelected
                   ? "border-ai bg-ai-light/30"
-                  : "border-border bg-white hover:border-ai/60 hover:shadow-sm",
+                  : "border-border bg-surface hover:border-ai/60 hover:shadow-sm",
               )}
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
@@ -162,7 +162,7 @@ export function AISystemsLearningPaths({
                   tone={LEVEL_TONE[path.level]}
                   className={cn(
                     LEVEL_CLASS[path.level],
-                    isSelected ? "bg-ai text-white border-ai" : "",
+                    isSelected ? "bg-ai-fill text-white border-ai" : "",
                   )}
                 >
                   {path.level.charAt(0).toUpperCase() + path.level.slice(1)}

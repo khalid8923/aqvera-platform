@@ -77,12 +77,12 @@ export function AiTutorWorkspace({ className }: AiTutorWorkspaceProps) {
           )}
         >
           <div
-            className="absolute inset-0 bg-ink/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-overlay backdrop-blur-sm"
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
           <div
-            className="absolute bottom-0 left-0 right-0 h-[75vh] md:h-auto border-t border-border bg-white shadow-2xl rounded-t-2xl p-6 sm:p-8 animate-in slide-in-from-bottom duration-200"
+            className="absolute bottom-0 left-0 right-0 h-[75vh] md:h-auto border-t border-border bg-surface shadow-2xl rounded-t-2xl p-6 sm:p-8 animate-in slide-in-from-bottom duration-200"
           >
             <div className="flex justify-between items-center mb-5">
               <h2 className="font-editorial text-lg font-semibold text-ink">Academic tools</h2>

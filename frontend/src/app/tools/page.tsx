@@ -22,7 +22,7 @@ export default function ToolsPage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to browse the academic tools library." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }

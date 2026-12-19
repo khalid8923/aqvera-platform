@@ -23,8 +23,8 @@ export function CategoryFilter({
         className={cn(
           "inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
           selectedDomain === null
-            ? "bg-orange text-ink border-orange"
-            : "border-border text-muted bg-white hover:bg-surface-secondary",
+            ? "bg-orange-fill text-white border-orange"
+            : "border-border text-muted bg-surface hover:bg-surface-secondary",
         )}
       >
         All domains
@@ -37,8 +37,8 @@ export function CategoryFilter({
           className={cn(
             "inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
             selectedDomain === domain.id
-              ? "bg-orange text-ink border-orange"
-              : "border-border text-muted bg-white hover:bg-surface-secondary",
+              ? "bg-orange-fill text-white border-orange"
+              : "border-border text-muted bg-surface hover:bg-surface-secondary",
           )}
         >
           {domain.label}

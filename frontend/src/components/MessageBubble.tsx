@@ -57,8 +57,8 @@ export function MessageBubble({ message, isSample = false }: MessageBubbleProps)
           className={cn(
             "rounded-2xl px-4 py-3 leading-relaxed break-words shadow-sm border",
             isUser
-              ? "bg-blue text-white border-transparent"
-              : "bg-white text-ink border-border",
+              ? "bg-blue-fill text-white border-transparent"
+              : "bg-surface text-ink border-border",
           )}
         >
           <RichMessage content={message.content} />
@@ -69,7 +69,7 @@ export function MessageBubble({ message, isSample = false }: MessageBubbleProps)
           ) : null}
           {!isComplete ? (
             <div className="mt-2 flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-blue animate-pulse" aria-hidden="true" />
+              <span className="h-2 w-2 rounded-full bg-blue-fill animate-pulse" aria-hidden="true" />
               <span className="text-[11px] font-medium text-blue-deep">
                 {STATUS_LABEL[message.status ?? "sending"] ?? "Sending…"}
               </span>

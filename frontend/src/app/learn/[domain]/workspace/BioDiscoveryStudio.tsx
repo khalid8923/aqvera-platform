@@ -103,17 +103,16 @@ export default function BioDiscoveryStudio() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <PageHeader eyebrow="Bio Discovery Studio" title="Sign in to continue" />
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
+          <PageHeader eyebrow="Bio Discovery Studio" title="Workspace unavailable" />
+          <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center">
             <CompassIcon size={36} className="mb-4 text-baby-blue-deep" />
-            <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to open the Biology workspace</h2>
+            <h2 className="font-editorial text-xl font-semibold text-ink">Your demo workspace could not reconnect</h2>
             <p className="mt-2 text-sm text-muted">
               Explore cell biology, genetics, ecology, and physiology with
               AQVERA&apos;s AI-guided tools and tutor.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/register">Create account</LinkButton>
-              <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
+              <LinkButton href="/discover">Browse fields</LinkButton>
             </div>
           </div>
         </PageContainer>
@@ -186,7 +185,7 @@ export default function BioDiscoveryStudio() {
           {/* Left: Lesson context + content */}
           <div className="lg:col-span-8 space-y-6">
             {/* Current context */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2">
                   <DnaIcon size={18} className="text-green-deep" />
@@ -209,7 +208,7 @@ export default function BioDiscoveryStudio() {
             </section>
 
             {/* Lesson content */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <h3 className="font-editorial text-md font-semibold text-ink mb-3">Lesson</h3>
               <div className="prose prose-sm text-sm leading-relaxed text-ink max-w-none">
                 <p>
@@ -231,7 +230,7 @@ export default function BioDiscoveryStudio() {
             </section>
 
             {/* Navigation */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <div className="flex items-center justify-between gap-4">
                 <Button
                   variant="ghost"
@@ -269,7 +268,7 @@ export default function BioDiscoveryStudio() {
             />
 
             {/* Chat action bar - integrated with AiTutorPane */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <h3 className="font-editorial text-md font-semibold text-ink mb-3">Chat actions</h3>
               <p className="text-sm text-muted mb-4">
                 Attach materials, record voice, or explore generation features during your tutoring session.
@@ -278,7 +277,7 @@ export default function BioDiscoveryStudio() {
             </section>
 
             {/* Student tools */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <h3 className="font-editorial text-md font-semibold text-ink mb-4">Student tools</h3>
               <div className="space-y-3">
                 <LinkButton

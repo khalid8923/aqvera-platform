@@ -57,6 +57,14 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 
+class DemoSessionRead(BaseModel):
+    demo_user_id: int
+    display_name: str
+    role: str
+    expires_at: datetime
+    demo_mode: bool = True
+
+
 class ErrorResponse(BaseModel):
     detail: str
 

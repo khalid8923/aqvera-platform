@@ -41,7 +41,7 @@ export function SectionLoading({ count = 3 }: { count?: number }) {
   return (
     <div className="space-y-4" aria-hidden="true">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-lg border border-border bg-white p-4">
+        <div key={i} className="rounded-lg border border-border bg-surface p-4">
           <div className="space-y-3">
             <div className="h-4 w-1/2 animate-pulse rounded-md bg-surface-secondary motion-reduce:animate-none" />
             <div className="h-3 w-3/4 animate-pulse rounded-md bg-surface-secondary motion-reduce:animate-none" />

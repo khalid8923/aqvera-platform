@@ -120,7 +120,7 @@ function CatalogContent() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to browse the public course catalog and enroll in courses." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -181,7 +181,7 @@ function CatalogContent() {
                   return (
                     <article
                       key={course.id}
-                      className="rounded-xl border border-border bg-white p-5 hover:border-baby-blue/50 hover:shadow-sm transition-all duration-200"
+                      className="rounded-xl border border-border bg-surface p-5 hover:border-baby-blue/50 hover:shadow-sm transition-all duration-200"
                     >
                       <div className="flex flex-col gap-4">
                         <div className="min-w-0">
@@ -266,7 +266,7 @@ function CatalogContent() {
           </Alert>
         ) : null}
 
-        <div className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-white p-4 lg:flex-row lg:items-end">
+        <div className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 lg:flex-row lg:items-end">
           <Field id="catalog-search" label="Search courses" className="flex-1">
             {(props) => (
               <div className="relative">

@@ -20,7 +20,7 @@ const OUTPUT = `13`;
 export function ProgrammingResult({ className }: ProgrammingResultProps) {
   return (
     <div
-      className={cn("rounded-xl border border-border bg-white p-5", className)}
+      className={cn("rounded-xl border border-border bg-surface p-5", className)}
     >
       <div className="flex items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted">
@@ -35,7 +35,7 @@ export function ProgrammingResult({ className }: ProgrammingResultProps) {
         <span className="text-xs text-muted">Illustrative output</span>
       </div>
 
-      <div className="relative my-3 rounded-xl border border-border bg-[#0f172a] overflow-hidden">
+      <div className="relative my-3 rounded-xl border border-border bg-slate-deep overflow-hidden">
         <div className="flex items-center border-b border-border/30 px-3 py-2 bg-surface-secondary/50">
           <div className="flex gap-1.5">
             <span className="h-2 w-2 rounded-full bg-red-500/60" aria-hidden="true" />
@@ -44,14 +44,14 @@ export function ProgrammingResult({ className }: ProgrammingResultProps) {
           </div>
           <span className="ml-auto text-[10px] text-muted">main.py</span>
         </div>
-        <pre className="p-4 overflow-x-auto text-sm font-mono text-[#e2e8f0]">
+        <pre className="p-4 overflow-x-auto text-sm font-mono text-slate-text">
           <code className="block">{CODE}</code>
         </pre>
       </div>
 
-      <div className="rounded-lg border border-border bg-[#f8fafc] p-3">
+      <div className="rounded-lg border border-border bg-surface-secondary p-3">
         <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">Output preview</p>
-        <pre className="mt-1 p-3 rounded-md border border-border bg-white font-mono text-xs text-ink whitespace-pre-wrap">
+        <pre className="mt-1 p-3 rounded-md border border-border bg-surface font-mono text-xs text-ink whitespace-pre-wrap">
           {OUTPUT}
         </pre>
       </div>

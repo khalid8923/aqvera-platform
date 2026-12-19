@@ -19,7 +19,7 @@ export function DataTable({
   return (
     <div
       className={cn(
-        "relative rounded-xl border border-analytics-grid/40 bg-white shadow-sm",
+        "relative rounded-xl border border-analytics-grid/40 bg-surface shadow-sm",
         className,
       )}
     >

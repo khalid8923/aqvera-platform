@@ -21,7 +21,7 @@ export function LibraryHeader({
   className,
 }: LibraryHeaderProps) {
   return (
-    <div className={cn("border-b border-border bg-white px-5 py-4 sm:px-6 sticky top-0 z-10", className)}>
+    <div className={cn("border-b border-border bg-surface px-5 py-4 sm:px-6 sticky top-0 z-10", className)}>
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex items-center gap-3">
           {onBack ? (

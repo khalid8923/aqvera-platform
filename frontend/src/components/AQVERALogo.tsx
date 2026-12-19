@@ -21,7 +21,7 @@ export function AQVERALogo({
   variant = "light",
   className,
 }: AQVERALogoProps) {
-  const ink = variant === "dark" ? "#FFFFFF" : "#0F172A";
+  const ink = variant === "dark" ? "#FFFFFF" : "currentColor";
   const blue = variant === "dark" ? "#1E40AF" : "#1E40AF";
   const orange = variant === "dark" ? "#C65A2E" : "#C65A2E";
 
@@ -108,7 +108,7 @@ export function AQVERAHorizontalLogo({
       <div className="flex flex-col leading-none">
         <span
           className={`text-sm font-bold tracking-tight ${
-            variant === "dark" ? "text-white" : "text-[#0F172A]"
+            variant === "dark" ? "text-white" : "text-ink"
           }`}
         >
           AQVERA

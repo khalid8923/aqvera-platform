@@ -9,6 +9,8 @@ as `/api/domains`, `/api/diagnostic/...`, and so on.
 No provider credentials or secrets are ever sent to the frontend.
 */
 
+import type { TrackRead, Course } from "@/lib/types";
+
 export type DomainCoverage = {
   key: string;
   label: string;
@@ -26,7 +28,9 @@ export type DomainList = {
   total: number;
 };
 
-export type DomainDetail = DomainCoverage & {};
+export type DomainDetail = DomainCoverage & {
+  tracks: TrackRead[];
+};
 
 export type ConceptRead = {
   id: number;
@@ -151,6 +155,23 @@ export type ConceptMasteryResponse = {
   mastery_state: string;
 };
 
+/* ---- Public course catalog (discovery, no account required) ---- */
+
+export type PublicCourseRead = {
+  id: number;
+  title: string;
+  course_code?: string | null;
+  subject_domain?: string | null;
+  description?: string | null;
+  difficulty_level?: string | null;
+  estimated_hours?: number | null;
+  is_published: boolean;
+  is_archived: boolean;
+  owner_id: number;
+  created_at: string;
+  updated_at: string;
+};
+
 /* ---- AI tutor / conversation ---- */
 
 export type ConversationRead = {
@@ -222,6 +243,8 @@ export interface AdaptiveLearningApi {
   getDomain(key: string): Promise<DomainDetail>;
   getDomainSubjects(key: string): Promise<SubjectRead[]>;
   getDomainConcepts(key: string): Promise<ConceptRead[]>;
+  listDomainTracks(domainKey: string): Promise<TrackRead[]>;
+  getDomainTrack(domainKey: string, trackKey: string): Promise<TrackRead>;
   startDiagnostic(
     req: DiagnosticStartRequest,
   ): Promise<DiagnosticNextResponse>;
@@ -245,6 +268,11 @@ export interface AdaptiveLearningApi {
   ): Promise<StepOutcomeResponse>;
   getConceptMastery(domainKey?: string): Promise<ConceptMasteryResponse[]>;
 
+  /* Public course catalog */
+  listPublicCourses(opts?: { skip?: number; limit?: number }): Promise<PublicCourseRead[]>;
+  listCoursesByDomain(domainKey: string, opts?: { skip?: number; limit?: number }): Promise<Course[]>;
+  listCoursesByTrack(domainKey: string, trackKey: string, opts?: { skip?: number; limit?: number }): Promise<Course[]>;
+
   /* AI tutor */
   createConversation(
     title: string,
@@ -258,6 +286,53 @@ export interface AdaptiveLearningApi {
     mode?: string,
   ): Promise<ChatMessage>;
   getAiStatus(): Promise<AiStatus>;
+
+  /* Programming practice (TASK 07) */
+  practiceStart(
+    problemId: string,
+    title: string,
+    description: string,
+    language?: string,
+    difficulty?: string,
+  ): Promise<{ success: boolean; attemptId?: number | null; error?: string | null }>;
+  practiceSubmit(
+    attemptId: number,
+    code: string,
+    language?: string,
+  ): Promise<{
+    success: boolean;
+    error?: string | null;
+    result?: string | null;
+    feedbackText?: string | null;
+    learningPoint?: string | null;
+    nextStep?: string | null;
+    isComplete?: boolean | null;
+  }>;
+  practiceHint(
+    attemptId: number,
+    hintLevel?: number,
+  ): Promise<{ success: boolean; hint?: string | null; error?: string | null }>;
+
+  /* Programming assessment (TASK 08) */
+  assessmentStart(
+    blueprintId: string,
+    title: string,
+    questions: Array<{ id?: string; title?: string; prompt?: string; language?: string; difficulty?: string; questionType?: string }>,
+  ): Promise<{ success: boolean; attemptId?: number | null; error?: string | null }>;
+  assessmentSubmit(
+    attemptId: number,
+    questionId: string,
+    answerText?: string | null,
+    code?: string | null,
+    language?: string,
+  ): Promise<{
+    success: boolean;
+    error?: string | null;
+    result?: string | null;
+    score?: number | null;
+    feedback?: string | null;
+    confidence?: string | null;
+  }>;
 
   /* Voice (STT/TTS) */
   getVoiceStatus(): Promise<VoiceStatus>;
@@ -290,6 +365,20 @@ export function makeAdaptiveLearningApi(
       );
       if (!res.ok) throw new Error("Could not load concepts.");
       return json<ConceptRead[]>(res);
+    },
+    async listDomainTracks(domainKey: string) {
+      const res = await apiFetch(
+        `/api/domains/${encodeURIComponent(domainKey)}/tracks`,
+      );
+      if (!res.ok) throw new Error("Could not load tracks.");
+      return json<TrackRead[]>(res);
+    },
+    async getDomainTrack(domainKey: string, trackKey: string) {
+      const res = await apiFetch(
+        `/api/domains/${encodeURIComponent(domainKey)}/tracks/${encodeURIComponent(trackKey)}`,
+      );
+      if (!res.ok) throw new Error("Track not found.");
+      return json<TrackRead>(res);
     },
     async startDiagnostic(req) {
       const res = await apiFetch("/api/diagnostic/session", {
@@ -367,6 +456,31 @@ export function makeAdaptiveLearningApi(
       if (!res.ok) throw new Error("Could not load concept mastery.");
       return json<ConceptMasteryResponse[]>(res);
     },
+    async listPublicCourses(opts) {
+      const skip = opts?.skip ?? 0;
+      const limit = opts?.limit ?? 500;
+      const res = await apiFetch(`/api/courses/public?skip=${skip}&limit=${limit}`);
+      if (!res.ok) throw new Error("Could not load public course catalog.");
+      return json<PublicCourseRead[]>(res);
+    },
+    async listCoursesByDomain(domainKey, opts) {
+      const skip = opts?.skip ?? 0;
+      const limit = opts?.limit ?? 50;
+      const res = await apiFetch(
+        `/api/courses/domains/${encodeURIComponent(domainKey)}/courses?skip=${skip}&limit=${limit}`,
+      );
+      if (!res.ok) throw new Error("Could not load courses for this domain.");
+      return json<Course[]>(res);
+    },
+    async listCoursesByTrack(domainKey, trackKey, opts) {
+      const skip = opts?.skip ?? 0;
+      const limit = opts?.limit ?? 50;
+      const res = await apiFetch(
+        `/api/courses/tracks/${encodeURIComponent(domainKey)}/${encodeURIComponent(trackKey)}/courses?skip=${skip}&limit=${limit}`,
+      );
+      if (!res.ok) throw new Error("Could not load courses for this track.");
+      return json<Course[]>(res);
+    },
     async createConversation(title, courseId) {
       const res = await apiFetch("/api/conversations", {
         method: "POST",
@@ -376,7 +490,7 @@ export function makeAdaptiveLearningApi(
       if (!res.ok) throw new Error("Could not create a tutoring conversation.");
       return json<ConversationRead>(res);
     },
-    async tutorAsk(conversationId, question, courseId, lessonId, mode = "standard") {
+    async tutorAsk(conversationId, question, courseId, lessonId, mode = "standard", trackKey, featureId) {
       const res = await apiFetch("/ai/tutor/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -386,6 +500,8 @@ export function makeAdaptiveLearningApi(
           course_id: courseId ?? null,
           lesson_id: lessonId ?? null,
           mode,
+          track_key: trackKey ?? null,
+          feature_id: featureId ?? null,
           material_ids: [],
         }),
       });
@@ -396,6 +512,51 @@ export function makeAdaptiveLearningApi(
       const res = await apiFetch("/api/conversations/ai-status");
       if (!res.ok) return { configured: false, provider: null, model: null, message: "AI unavailable" };
       return json<AiStatus>(res);
+    },
+    async practiceStart(problemId, title, description, language = "python", difficulty = "beginner") {
+      const res = await apiFetch("/ai/practice/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ problem_id: problemId, title, description, language, difficulty }),
+      });
+      if (!res.ok) throw new Error("Could not start practice attempt.");
+      return res.json();
+    },
+    async practiceSubmit(attemptId, code, language = "python") {
+      const res = await apiFetch("/ai/practice/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ attempt_id: attemptId, code, language }),
+      });
+      if (!res.ok) throw new Error("Could not submit practice code.");
+      return res.json();
+    },
+    async practiceHint(attemptId, hintLevel = 1) {
+      const res = await apiFetch("/ai/practice/hint", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ attempt_id: attemptId, hint_level: hintLevel }),
+      });
+      if (!res.ok) throw new Error("Could not get practice hint.");
+      return res.json();
+    },
+    async assessmentStart(blueprintId, title, questions) {
+      const res = await apiFetch("/ai/assessment/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ blueprint_id: blueprintId, title, questions }),
+      });
+      if (!res.ok) throw new Error("Could not start assessment.");
+      return res.json();
+    },
+    async assessmentSubmit(attemptId, questionId, answerText = null, code = null, language = "python") {
+      const res = await apiFetch("/ai/assessment/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ attempt_id: attemptId, question_id: questionId, answer_text: answerText, code, language }),
+      });
+      if (!res.ok) throw new Error("Could not submit assessment answer.");
+      return res.json();
     },
     async getVoiceStatus() {
       const res = await apiFetch("/api/voice/status");

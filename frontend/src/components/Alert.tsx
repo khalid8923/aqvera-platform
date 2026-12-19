@@ -7,17 +7,17 @@ type AlertTone = "error" | "success" | "info";
 const TONES: Record<AlertTone, { wrap: string; icon: string; Icon: React.ComponentType<{ size?: number }> }> = {
   error: {
     wrap: "border-orange/40 bg-orange-light/60",
-    icon: "bg-orange-deep text-white",
+    icon: "bg-orange-fill-hover text-white",
     Icon: AlertIcon,
   },
   success: {
     wrap: "border-success/40 bg-success-light/60",
-    icon: "bg-success text-white",
+    icon: "bg-success-fill text-success-text",
     Icon: CheckCircleIcon,
   },
   info: {
     wrap: "border-border bg-surface-secondary",
-    icon: "bg-white text-ink border border-border",
+    icon: "bg-surface text-ink border border-border",
     Icon: InfoIcon,
   },
 };

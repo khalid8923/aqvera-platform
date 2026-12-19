@@ -279,7 +279,7 @@ export default function AssessmentsPage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to open your assessments and track your progress." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -313,8 +313,8 @@ export default function AssessmentsPage() {
           ) : null}
 
           {showResults ? (
-            <div className="rounded-xl border border-border bg-white p-8 text-center">
-              <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-white/25 text-ink">
+            <div className="rounded-xl border border-border bg-surface p-8 text-center">
+              <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-surface-secondary text-ink">
                 <CheckCircleIcon size={24} />
               </div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
@@ -359,7 +359,7 @@ export default function AssessmentsPage() {
               }
             />
           ) : current ? (
-            <div className="rounded-xl border border-border bg-white p-6 sm:p-8">
+            <div className="rounded-xl border border-border bg-surface p-6 sm:p-8">
               <div className="mb-6">
                 <div className="mb-2 flex items-center justify-between text-xs text-muted">
                   <span>
@@ -398,8 +398,8 @@ export default function AssessmentsPage() {
                           htmlFor={inputId}
                           className={`flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 text-sm transition-colors ${
                             checked
-                              ? "border-border bg-white/20 text-ink"
-                              : "border-border bg-white text-ink hover:bg-surface/60"
+                              ? "border-border bg-blue-light text-ink"
+                              : "border-border bg-surface text-ink hover:bg-surface/60"
                           }`}
                         >
                           <input
@@ -535,7 +535,7 @@ export default function AssessmentsPage() {
         ) : (
           <ul className="space-y-4">
             {assessments.map((assessment) => (
-              <li key={assessment.id} className="rounded-xl border border-border bg-white p-5 sm:p-6">
+              <li key={assessment.id} className="rounded-xl border border-border bg-surface p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">

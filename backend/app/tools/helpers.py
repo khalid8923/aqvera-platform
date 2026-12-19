@@ -217,3 +217,82 @@ def pct(value: float | None, digits: int = 2) -> str:
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise ToolInputError(message)
+
+
+def text_split(text: str, max_chars: int = 1000) -> list[str]:
+    """Split text into chunks of at most ``max_chars`` characters (import-compat stub)."""
+    text = text or ""
+    if len(text) <= max_chars:
+        return [text]
+    chunks: list[str] = []
+    start = 0
+    while start < len(text):
+        chunks.append(text[start : start + max_chars])
+        start += max_chars
+    return chunks
+
+
+def tool_input(data: dict, key: str, default: Any = None) -> Any:
+    """Return the value for ``key`` from ``data`` with a default fallback (import-compat stub)."""
+    return data.get(key, default)
+
+
+def diff_string(original: str, revised: str) -> dict:
+    """Produce a simple diff summary between two strings."""
+    import difflib
+
+    sm = difflib.SequenceMatcher(None, original or "", revised or "")
+    return {
+        "ratio": sm.ratio(),
+        "added": sum(t[2] - t[1] for t in sm.get_opcodes() if t[0] == "insert"),
+        "removed": sum(t[3] - t[2] for t in sm.get_opcodes() if t[0] == "delete"),
+        "changed": sum(1 for t in sm.get_opcodes() if t[0] == "replace"),
+    }
+
+
+def extract_first(items: list, default: Any = None) -> Any:
+    """Get the first item from a list, or default if empty."""
+    if items:
+        return items[0]
+    return default
+
+
+def flatten_dict(data: dict, prefix: str = "") -> dict:
+    """Flatten a nested dict into a single level with dot-joined keys."""
+    flat: dict = {}
+    for key, value in (data or {}).items():
+        full_key = f"{prefix}.{key}" if prefix else key
+        if isinstance(value, dict):
+            flat.update(flatten_dict(value, full_key))
+        else:
+            flat[full_key] = value
+    return flat
+
+
+def is_blank(value: Any) -> bool:
+    """Return True when ``value`` is None or an empty/whitespace-only string."""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value.strip()
+    return False
+
+
+def is_url(value: Any) -> bool:
+    """Return True when ``value`` looks like an HTTP/HTTPS URL."""
+    if not isinstance(value, str):
+        return False
+    return value.lower().startswith(("http://", "https://"))
+
+
+def normalize_text(text: str) -> str:
+    """Normalize text: strip, collapse whitespace, lowercase."""
+    return " ".join((text or "").strip().lower().split())
+
+
+def truncate(text: str, max_chars: int = 1000) -> str:
+    """Truncate text to at most ``max_chars`` characters."""
+    text = text or ""
+    if len(text) <= max_chars:
+        return text
+    return text[:max_chars]

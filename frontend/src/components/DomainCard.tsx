@@ -57,7 +57,7 @@ export function DomainCard({ domain, onSelect }: DomainCardProps) {
       onClick={onSelect ? () => onSelect() : undefined}
       aria-label={`Explore ${domain.label}`}
       className={cn(
-        "group flex flex-col gap-3 rounded-xl border border-border bg-white p-5 transition-colors hover:border-blue-deep/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue",
+        "group flex flex-col gap-3 rounded-xl border border-border bg-surface p-5 transition-colors hover:border-blue/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue",
       )}
     >
       <div className="flex items-center justify-between gap-3">

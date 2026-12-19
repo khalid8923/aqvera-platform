@@ -224,6 +224,8 @@ class AssessmentAttempt(Base):
     started_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     completed_at: Mapped[Optional[DateTime]] = mapped_column(DateTime(timezone=True), nullable=True)
     time_spent_seconds: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    submission_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)  # number of code submissions
+    last_submitted_at: Mapped[Optional[DateTime]] = mapped_column(DateTime(timezone=True), nullable=True)  # last submission timestamp
 
     created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 

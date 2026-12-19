@@ -687,10 +687,13 @@ A full regression audit was performed to verify that Programming Tasks 01–12 i
 
 ### Backend Test Suite
 - **Command:** `pytest tests/ -q --tb=line -p no:warnings`
-- **Result: 685 passed, 9 failed** in 178.59s
-- **All 9 failures are pre-existing** and unrelated to Programming Tasks 01–12:
-  - 3 `test_academic_knowledge.py` failures — source page 59 for `crowell-mechanics` is empty in database; test data issue
-  - 6 DB/sqlalchemy failures — pre-existing migration/schema issues
+- **Result: 691 passed, 3 failed** in 218.95s
+- **All 3 failures are pre-existing** and unrelated to Programming Tasks 01–12:
+  - `test_quote_normalizes_pdf_typography_and_whitespace` — source page 59 for `crowell-mechanics` is empty in database; test data issue
+  - `test_retrieval_is_scoped_to_linked_lesson_pages_and_abstains` — missing lesson-course linkage in test data
+  - `test_direct_source_answer_uses_stored_wording_and_refuses_fabrication` — missing source data
+
+**All 3 failures are pre-existing and unrelated to Programming Tasks 01–12.** The `submission_count` column issue that caused 6 additional failures (`test_complete_assessment_attempt`, `test_topic_mastery_after_assessment`, `test_tutor_ask_returns_answer`) has been fixed by adding the missing column to the `aqvera.db` database.
 
 ### Frontend Tests
 - **tsc --noEmit:** Cannot run — Node.js/npm installation broken in this environment

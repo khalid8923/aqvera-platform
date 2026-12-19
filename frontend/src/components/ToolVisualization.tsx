@@ -148,11 +148,11 @@ function LineChart({ spec }: { spec: Extract<VizSpec, { type: "line_chart" }> })
   const sy = scale(allY, HEIGHT - MARGIN, MARGIN);
 
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       {spec.title && <h4 className="text-xs font-semibold text-ink mb-2">{spec.title}</h4>}
       <svg width={WIDTH} height={HEIGHT} className="max-w-full h-auto" role="img" aria-label={spec.title || "Line chart"}>
-        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={WIDTH - MARGIN} y2={HEIGHT - MARGIN} stroke="#9ca3af" strokeWidth={1} />
-        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={MARGIN} y2={MARGIN} stroke="#9ca3af" strokeWidth={1} />
+        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={WIDTH - MARGIN} y2={HEIGHT - MARGIN} stroke="var(--color-muted-secondary)" strokeWidth={1} />
+        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={MARGIN} y2={MARGIN} stroke="var(--color-muted-secondary)" strokeWidth={1} />
         {spec.series.map((series, si) => {
           const color = series.color || `hsl(${(si * 60) % 360}, 70%, 50%)`;
           const path = series.points
@@ -183,11 +183,11 @@ function BarChart({ spec }: { spec: Extract<VizSpec, { type: "bar_chart" }> }) {
   const sy = scale(allY, HEIGHT - MARGIN, MARGIN + 20);
 
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       {spec.title && <h4 className="text-xs font-semibold text-ink mb-2">{spec.title}</h4>}
       <svg width={WIDTH} height={HEIGHT} className="max-w-full h-auto" role="img" aria-label={spec.title || "Bar chart"}>
-        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={WIDTH - MARGIN} y2={HEIGHT - MARGIN} stroke="#9ca3af" strokeWidth={1} />
-        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={MARGIN} y2={MARGIN} stroke="#9ca3af" strokeWidth={1} />
+        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={WIDTH - MARGIN} y2={HEIGHT - MARGIN} stroke="var(--color-muted-secondary)" strokeWidth={1} />
+        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={MARGIN} y2={MARGIN} stroke="var(--color-muted-secondary)" strokeWidth={1} />
         {spec.series[0]?.points.map((p, i) => {
           const x = MARGIN + (i + 0.5) * ((WIDTH - 2 * MARGIN) / Math.max(spec.series[0]!.points.length, 1));
           const barW = ((WIDTH - 2 * MARGIN) / Math.max(spec.series[0]!.points.length, 1)) * 0.6;
@@ -199,7 +199,7 @@ function BarChart({ spec }: { spec: Extract<VizSpec, { type: "bar_chart" }> }) {
               y={y}
               width={barW}
               height={HEIGHT - MARGIN - y}
-              fill={spec.series[0]?.color || "#3b82f6"}
+              fill={spec.series[0]?.color || "var(--color-blue)"}
             />
           );
         })}
@@ -215,11 +215,11 @@ function ScatterPlot({ spec }: { spec: Extract<VizSpec, { type: "scatter_plot" }
   const sy = scale(allY, HEIGHT - MARGIN, MARGIN);
 
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       {spec.title && <h4 className="text-xs font-semibold text-ink mb-2">{spec.title}</h4>}
       <svg width={WIDTH} height={HEIGHT} className="max-w-full h-auto" role="img" aria-label={spec.title || "Scatter plot"}>
-        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={WIDTH - MARGIN} y2={HEIGHT - MARGIN} stroke="#9ca3af" strokeWidth={1} />
-        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={MARGIN} y2={MARGIN} stroke="#9ca3af" strokeWidth={1} />
+        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={WIDTH - MARGIN} y2={HEIGHT - MARGIN} stroke="var(--color-muted-secondary)" strokeWidth={1} />
+        <line x1={MARGIN} y1={HEIGHT - MARGIN} x2={MARGIN} y2={MARGIN} stroke="var(--color-muted-secondary)" strokeWidth={1} />
         {spec.series.map((series, si) => {
           const color = series.color || `hsl(${(si * 60) % 360}, 70%, 50%)`;
           return series.points.map((p, i) => (
@@ -246,11 +246,11 @@ function VectorDiagram({ spec }: { spec: Extract<VizSpec, { type: "vector_diagra
   const scaleF = Math.min(WIDTH, HEIGHT) / 2 / maxF * 0.6;
 
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       {spec.title && <h4 className="text-xs font-semibold text-ink mb-2">{spec.title}</h4>}
       <svg width={WIDTH} height={HEIGHT} className="max-w-full h-auto" role="img" aria-label={spec.title || "Vector diagram"}>
-        <line x1={ox} y1={0} x2={ox} y2={HEIGHT} stroke="#e5e7eb" strokeWidth={1} />
-        <line x1={0} y1={oy} x2={WIDTH} y2={oy} stroke="#e5e7eb" strokeWidth={1} />
+        <line x1={ox} y1={0} x2={ox} y2={HEIGHT} stroke="var(--color-border)" strokeWidth={1} />
+        <line x1={0} y1={oy} x2={WIDTH} y2={oy} stroke="var(--color-border)" strokeWidth={1} />
         {vectors.map((v, i) => {
           const color = v.color || `hsl(${(i * 80) % 360}, 70%, 50%)`;
           const endX = ox + v.fx * scaleF;
@@ -277,11 +277,11 @@ function BeamDiagram({ spec }: { spec: Extract<VizSpec, { type: "beam_diagram" }
   const scaleX = (WIDTH - 2 * MARGIN) / length;
 
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       {spec.title && <h4 className="text-xs font-semibold text-ink mb-2">{spec.title}</h4>}
       <svg width={WIDTH} height={HEIGHT} className="max-w-full h-auto" role="img" aria-label={spec.title || "Beam diagram"}>
         {/* Beam */}
-        <line x1={MARGIN} y1={HEIGHT / 2} x2={WIDTH - MARGIN} y2={HEIGHT / 2} stroke="#111827" strokeWidth={4} />
+        <line x1={MARGIN} y1={HEIGHT / 2} x2={WIDTH - MARGIN} y2={HEIGHT / 2} stroke="var(--color-ink)" strokeWidth={4} />
         {/* Supports */}
         {supports.map((s, i) => (
           <g key={i}>
@@ -290,7 +290,7 @@ function BeamDiagram({ spec }: { spec: Extract<VizSpec, { type: "beam_diagram" }
               y1={HEIGHT / 2}
               x2={MARGIN + s.x * scaleX}
               y2={HEIGHT / 2 + 20}
-              stroke="#111827"
+              stroke="var(--color-ink)"
               strokeWidth={2}
             />
             <line
@@ -298,7 +298,7 @@ function BeamDiagram({ spec }: { spec: Extract<VizSpec, { type: "beam_diagram" }
               y1={HEIGHT / 2 + 20}
               x2={MARGIN + s.x * scaleX + 6}
               y2={HEIGHT / 2 + 20}
-              stroke="#111827"
+              stroke="var(--color-ink)"
               strokeWidth={2}
             />
           </g>
@@ -311,11 +311,11 @@ function BeamDiagram({ spec }: { spec: Extract<VizSpec, { type: "beam_diagram" }
               y1={HEIGHT / 2 - 20}
               x2={MARGIN + ld.x * scaleX}
               y2={HEIGHT / 2}
-              stroke="#dc2626"
+              stroke="var(--color-danger)"
               strokeWidth={2}
               markerEnd="url(#arrow)"
             />
-            <text x={MARGIN + ld.x * scaleX} y={HEIGHT / 2 - 28} fontSize="10" fill="#dc2626" textAnchor="middle">{ld.force} N</text>
+            <text x={MARGIN + ld.x * scaleX} y={HEIGHT / 2 - 28} fontSize="10" fill="var(--color-danger)" textAnchor="middle">{ld.force} N</text>
           </g>
         ))}
         <defs>
@@ -332,18 +332,18 @@ function CircuitDiagram({ spec }: { spec: Extract<VizSpec, { type: "circuit_diag
   const { mode, source_voltage, resistors, total_resistance, total_current } = spec;
 
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       <h4 className="text-xs font-semibold text-ink mb-2">{mode.charAt(0).toUpperCase() + mode.slice(1)} Circuit</h4>
       <svg width={WIDTH} height={HEIGHT} className="max-w-full h-auto" role="img" aria-label="Circuit diagram">
-        <rect x={MARGIN} y={HEIGHT / 2 - 50} width={WIDTH - 2 * MARGIN} height={100} fill="none" stroke="#111827" strokeWidth={2} />
-        <circle cx={MARGIN + 30} cy={HEIGHT / 2} r={12} fill="none" stroke="#111827" strokeWidth={2} />
+        <rect x={MARGIN} y={HEIGHT / 2 - 50} width={WIDTH - 2 * MARGIN} height={100} fill="none" stroke="var(--color-ink)" strokeWidth={2} />
+        <circle cx={MARGIN + 30} cy={HEIGHT / 2} r={12} fill="none" stroke="var(--color-ink)" strokeWidth={2} />
         <text x={MARGIN + 30} y={HEIGHT / 2 + 4} fontSize="10" textAnchor="middle">V</text>
-        <text x={MARGIN + 15} y={HEIGHT / 2 - 60} fontSize="10" fill="#6b7280">{source_voltage} V</text>
+        <text x={MARGIN + 15} y={HEIGHT / 2 - 60} fontSize="10" fill="var(--color-muted)">{source_voltage} V</text>
         {resistors.map((r, i) => {
           const x = MARGIN + 80 + i * ((WIDTH - 2 * MARGIN - 160) / Math.max(resistors.length, 1));
           return (
             <g key={i}>
-              <line x1={x - 20} y1={HEIGHT / 2} x2={x + 20} y2={HEIGHT / 2} stroke="#111827" strokeWidth={2} />
+              <line x1={x - 20} y1={HEIGHT / 2} x2={x + 20} y2={HEIGHT / 2} stroke="var(--color-ink)" strokeWidth={2} />
               <text x={x} y={HEIGHT / 2 + 20} fontSize="10" textAnchor="middle">{r.value} Ω</text>
             </g>
           );
@@ -365,13 +365,13 @@ function TrussDiagram({ spec }: { spec: Extract<VizSpec, { type: "truss_diagram"
   const sy = scale(ys, MARGIN, HEIGHT - MARGIN);
 
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       <h4 className="text-xs font-semibold text-ink mb-2">Truss — Method of Joints</h4>
       <svg width={WIDTH} height={HEIGHT} className="max-w-full h-auto" role="img" aria-label="Truss diagram">
         {members.map((m) => {
           const [x1, y1] = joints[m.label[0]] ?? [0, 0];
           const [x2, y2] = joints[m.label[1]] ?? [0, 0];
-          const color = m.tension ? "#10b981" : "#dc2626";
+          const color = m.tension ? "var(--color-success)" : "var(--color-danger)";
           return (
             <line
               key={m.label}
@@ -386,7 +386,7 @@ function TrussDiagram({ spec }: { spec: Extract<VizSpec, { type: "truss_diagram"
         })}
         {Object.entries(joints).map(([name, [x, y]]) => (
           <g key={name}>
-            <circle cx={sx(x)} cy={HEIGHT - sy(y)} r={6} fill="#111827" />
+            <circle cx={sx(x)} cy={HEIGHT - sy(y)} r={6} fill="var(--color-ink)" />
             <text x={sx(x)} y={HEIGHT - sy(y) - 10} fontSize="10" textAnchor="middle">{name}</text>
           </g>
         ))}
@@ -395,7 +395,7 @@ function TrussDiagram({ spec }: { spec: Extract<VizSpec, { type: "truss_diagram"
         {members.map((m) => (
           <div key={m.label} className="flex justify-between">
             <span>{m.label}: {m.force.toFixed(1)} N</span>
-            <span className={m.tension ? "text-green-600" : "text-red-600"}>
+            <span className={m.tension ? "text-success" : "text-danger"}>
               {m.tension ? "Tension" : "Compression"}
             </span>
           </div>
@@ -412,10 +412,10 @@ function FreeBodyDiagram({ spec }: { spec: Extract<VizSpec, { type: "free_body_d
   const scaleF = Math.min(WIDTH, HEIGHT) / 2 / maxF * 0.5;
 
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       <h4 className="text-xs font-semibold text-ink mb-2">Free-Body Diagram</h4>
       <svg width={WIDTH} height={HEIGHT} className="max-w-full h-auto" role="img" aria-label="Free-body diagram">
-        <circle cx={ox} cy={oy} r={8} fill="#111827" />
+        <circle cx={ox} cy={oy} r={8} fill="var(--color-ink)" />
         {forces.map((f, i) => {
           const color = `hsl(${(i * 70) % 360}, 70%, 50%)`;
           const endX = ox + f.fx * scaleF;
@@ -439,7 +439,7 @@ function FreeBodyDiagram({ spec }: { spec: Extract<VizSpec, { type: "free_body_d
 
 function DependencyTree({ spec }: { spec: Extract<VizSpec, { type: "dependency_tree" }> }) {
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       <h4 className="text-xs font-semibold text-ink mb-2">Dependency Tree</h4>
       <div className="text-sm space-y-1 text-ink">
         {spec.edges.map((e, i) => (
@@ -457,7 +457,7 @@ function DependencyTree({ spec }: { spec: Extract<VizSpec, { type: "dependency_t
 
 function SyntaxTree({ spec }: { spec: Extract<VizSpec, { type: "syntax_tree" }> }) {
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       <h4 className="text-xs font-semibold text-ink mb-2">Constituency Parse Tree</h4>
       <div className="font-mono text-xs text-ink">{JSON.stringify(spec.tree, null, 2)}</div>
     </div>
@@ -466,7 +466,7 @@ function SyntaxTree({ spec }: { spec: Extract<VizSpec, { type: "syntax_tree" }> 
 
 function Timeline({ spec }: { spec: Extract<VizSpec, { type: "timeline" }> }) {
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       <h4 className="text-xs font-semibold text-ink mb-2">Timeline</h4>
       <div className="text-sm space-y-1 text-ink">
         {spec.segments.map((s, i) => (
@@ -482,7 +482,7 @@ function Timeline({ spec }: { spec: Extract<VizSpec, { type: "timeline" }> }) {
 
 function WaveformSpectrogram({ spec }: { spec: Extract<VizSpec, { type: "waveform_spectrogram" }> }) {
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       <h4 className="text-xs font-semibold text-ink mb-2">Waveform and Spectrum</h4>
       <div className="grid gap-4 text-sm">
         <div className="flex justify-between">
@@ -500,7 +500,7 @@ function WaveformSpectrogram({ spec }: { spec: Extract<VizSpec, { type: "wavefor
 
 function ArticulationDiagram({ spec }: { spec: Extract<VizSpec, { type: "articulation_diagram" }> }) {
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       <h4 className="text-xs font-semibold text-ink mb-2">Articulation: /{spec.segment}/</h4>
       <div className="text-sm space-y-1 text-ink">
         <div className="flex justify-between"><span>Place:</span> <span>{spec.place}</span></div>
@@ -513,7 +513,7 @@ function ArticulationDiagram({ spec }: { spec: Extract<VizSpec, { type: "articul
 
 function VowelDiagram({ spec }: { spec: Extract<VizSpec, { type: "vowel_diagram" }> }) {
   return (
-    <div className="mt-4 rounded-lg border border-border bg-white p-3">
+    <div className="mt-4 rounded-lg border border-border bg-surface p-3">
       <h4 className="text-xs font-semibold text-ink mb-2">Vowel: /{spec.segment}/</h4>
       <div className="text-sm space-y-1 text-ink">
         <div className="flex justify-between"><span>Height:</span> <span>{spec.height}</span></div>

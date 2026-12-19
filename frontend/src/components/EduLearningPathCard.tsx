@@ -32,7 +32,7 @@ export function EduLearningPathCard({ path, className }: EduLearningPathCardProp
   return (
     <article
       className={cn(
-        "group rounded-xl border border-border bg-white p-5 hover:border-blue/50 hover:shadow-sm transition-colors",
+        "group rounded-xl border border-border bg-surface p-5 hover:border-blue/50 hover:shadow-sm transition-colors",
         className,
       )}
     >
@@ -93,7 +93,7 @@ export function EduLearningPathCard({ path, className }: EduLearningPathCardProp
         {path.progress != null && path.progress > 0 && (
           <div className="mt-3 h-1.5 w-full rounded-full bg-surface-secondary overflow-hidden">
             <div
-              className="h-full bg-blue-deep transition-all duration-500"
+              className="h-full bg-blue-fill transition-all duration-500"
               style={{ width: `${Math.min(path.progress, 100)}%` }}
             />
           </div>

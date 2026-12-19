@@ -1,10 +1,12 @@
 """Authentication API routes: register, login, logout, password, profile, sessions."""
 
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
 import secrets
+from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
-from app.core.deps import get_db_session, get_current_user
+from app.core.deps import get_db_session, get_current_user, require_registered_user
 from app.services import auth as auth_service
+from app.services import demo_session as demo_session_service
 from app.models.auth import UserPreference, OnboardingRecord
 from app.schemas.auth import (
     UserRegister,
@@ -12,6 +14,7 @@ from app.schemas.auth import (
     UserRead,
     Token,
     TokenResponse,
+    DemoSessionRead,
     RefreshRequest,
     LogoutRequest,
     PasswordChange,
@@ -30,12 +33,140 @@ from app.models.course import User
 from app.core.security import create_refresh_token, create_access_token
 from app.core.config import settings
 from app.services.email import email_service
-from app.core.rate_limit import rate_limit, client_ip
-from datetime import timedelta
+from app.core.rate_limit import rate_limit, client_ip, demo_rate_limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 ALGORITHM = "HS256"
+
+
+def _demo_cookie_max_age() -> int:
+    return int(timedelta(days=settings.DEMO_SESSION_TTL_DAYS).total_seconds())
+
+
+def _set_demo_cookie(request: Request, response: Response, raw_token: str) -> None:
+    response.set_cookie(
+        key=settings.DEMO_SESSION_COOKIE_NAME,
+        value=raw_token,
+        max_age=_demo_cookie_max_age(),
+        httponly=True,
+        secure=demo_session_service.cookie_secure(request),
+        samesite=demo_session_service.cookie_same_site(),
+        path="/",
+    )
+
+
+def _demo_session_payload(user: User, expires_at: datetime) -> DemoSessionRead:
+    return DemoSessionRead(
+        demo_user_id=user.id,
+        display_name=user.full_name or demo_session_service.DEMO_DISPLAY_NAME,
+        role=user.role,
+        expires_at=expires_at,
+        demo_mode=settings.DEMO_MODE_ENABLED,
+    )
+
+
+def _ensure_demo_session(request: Request, response: Response, db: Session) -> DemoSessionRead:
+    if not settings.DEMO_MODE_ENABLED:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Demonstration mode is disabled",
+        )
+
+    raw_token = request.cookies.get(settings.DEMO_SESSION_COOKIE_NAME)
+    if raw_token:
+        resolved = demo_session_service.resolve_demo_session_record(db, raw_token)
+        if resolved is not None:
+            user, session = resolved
+            refreshed = demo_session_service.touch_demo_session(db, raw_token)
+            expires_at = refreshed.expires_at if refreshed is not None else session.expires_at
+            _set_demo_cookie(request, response, raw_token)
+            return _demo_session_payload(user, expires_at)
+
+    demo_session_service.deactivate_stale_demo_users(db)
+    # Only brand-new workspaces are rate limited; a browser that already holds
+    # a valid demo cookie never reaches this branch.
+    rate_limit(f"demo:{client_ip(request)}", demo_rate_limiter)
+    user, new_token, session = demo_session_service.create_demo_session(
+        db,
+        user_agent=request.headers.get("user-agent"),
+        ip_address=client_ip(request),
+    )
+    _set_demo_cookie(request, response, new_token)
+    return _demo_session_payload(user, session.expires_at)
+
+
+@router.post("/demo-session", response_model=DemoSessionRead)
+def ensure_demo_session(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db_session),
+):
+    """Return the current anonymous demonstration workspace, creating it if needed.
+
+    This endpoint is idempotent for a browser that carries a valid demo cookie:
+    the same internal demo identity is reused and its cookie lifetime slides
+    forward. A new identity is created only when the cookie is missing, expired,
+    revoked, or points at a deactivated demo user.
+    """
+    return _ensure_demo_session(request, response, db)
+
+
+@router.get("/demo-session", response_model=DemoSessionRead)
+def get_demo_session(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db_session),
+):
+    """Describe the current demo session without creating a new one."""
+    if not settings.DEMO_MODE_ENABLED:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Demonstration mode is disabled")
+    raw_token = request.cookies.get(settings.DEMO_SESSION_COOKIE_NAME)
+    if not raw_token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="No demo session")
+    resolved = demo_session_service.resolve_demo_session_record(db, raw_token)
+    if resolved is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Demo session expired")
+    user, session = resolved
+    refreshed = demo_session_service.touch_demo_session(db, raw_token)
+    expires_at = refreshed.expires_at if refreshed is not None else session.expires_at
+    _set_demo_cookie(request, response, raw_token)
+    return _demo_session_payload(user, expires_at)
+
+
+@router.delete("/demo-session", status_code=status.HTTP_204_NO_CONTENT)
+def end_demo_session(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db_session),
+):
+    """Revoke the current demo session and clear its cookie."""
+    raw_token = request.cookies.get(settings.DEMO_SESSION_COOKIE_NAME)
+    if raw_token:
+        demo_session_service.revoke_demo_session(db, raw_token)
+    response.delete_cookie(
+        settings.DEMO_SESSION_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        secure=demo_session_service.cookie_secure(request),
+        samesite=demo_session_service.cookie_same_site(),
+    )
+    return None
+
+
+@router.post("/guest-session", response_model=DemoSessionRead)
+def create_guest_session(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db_session),
+):
+    """Backward-compatible alias for the anonymous demo-session endpoint.
+
+    AUTH_DISABLED_TEMPORARILY: this replaces the earlier per-request guest
+    account creation. It now reuses the cookie-bound demo identity so page
+    loads cannot generate an uncontrolled number of database users.
+    """
+    return _ensure_demo_session(request, response, db)
 
 
 def _issue_tokens(user: User) -> TokenResponse:
@@ -220,7 +351,7 @@ def refresh(
 def change_password(
     change: PasswordChange,
     db: Session = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_registered_user),
 ):
     if not auth_service.change_password(db, current_user.id, change):
         raise HTTPException(
@@ -321,7 +452,7 @@ def update_profile(
 @router.get("/sessions", response_model=list[SessionInfo])
 def list_sessions(
     db: Session = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_registered_user),
 ):
     sessions = auth_service.list_sessions(db, current_user.id)
     return sessions
@@ -331,7 +462,7 @@ def list_sessions(
 def revoke_session(
     session_id: int,
     db: Session = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_registered_user),
 ):
     if not auth_service.revoke_session(db, session_id, current_user.id):
         raise HTTPException(status_code=404, detail="Session not found")
@@ -341,7 +472,7 @@ def revoke_session(
 @router.delete("/sessions", status_code=status.HTTP_204_NO_CONTENT)
 def revoke_all_sessions(
     db: Session = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_registered_user),
 ):
     auth_service.revoke_all_sessions(db, current_user.id)
     return None

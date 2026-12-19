@@ -35,7 +35,7 @@ export function LanguageToggle({ className }: { className?: string }) {
       {menuOpen && (
         <div
           className={cn(
-            "absolute right-0 top-full z-40 mt-2 w-48 overflow-hidden rounded-lg border border-border bg-white shadow-lg dark:bg-surface dark:border-border",
+            "absolute right-0 top-full z-40 mt-2 w-48 overflow-hidden rounded-lg border border-border bg-surface shadow-lg",
             isRTL ? "left-0 right-auto text-right" : "",
           )}
           role="menu"
@@ -54,7 +54,7 @@ export function LanguageToggle({ className }: { className?: string }) {
                   "flex w-full items-center gap-3 px-4 py-2.5 text-sm transition-colors",
                   l.value === language
                     ? "bg-blue-light text-blue-deep"
-                    : "text-ink hover:bg-surface dark:text-ink dark:hover:bg-surface-secondary",
+                    : "text-ink hover:bg-surface",
                 )}
               >
                 <span>{l.native}</span>

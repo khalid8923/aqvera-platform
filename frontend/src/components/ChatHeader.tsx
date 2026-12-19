@@ -22,7 +22,7 @@ export function ChatHeader({
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-3 border-b border-border bg-white px-5 py-4 sm:px-6 sticky top-0 z-10",
+        "flex items-center justify-between gap-3 border-b border-border bg-surface px-5 py-4 sm:px-6 sticky top-0 z-10",
         className,
       )}
     >

@@ -8,6 +8,8 @@ export interface Course {
   description: string | null;
   primary_language: string;
   subject_domain: string | null;
+  track_id: number | null;
+  domain_key: string | null;
   difficulty_level: string | null;
   estimated_hours: number | null;
   prerequisites: string | null;
@@ -457,4 +459,35 @@ export interface ContentReview {
   decision: string; // approved | rejected | changes_requested
   note: string | null;
   reviewed_at: string;
+}
+
+/* --- Track / Specialization types --- */
+
+export interface TrackRead {
+  id: number;
+  domain_id: number;
+  key: string;
+  label: string;
+  description: string | null;
+  order_index: number;
+  is_active: boolean;
+  status: string;
+  difficulty_level: string | null;
+  estimated_hours: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DomainWithTracks {
+  key: string;
+  label: string;
+  description: string | null;
+  is_active: boolean;
+  order_index: number;
+  tracks: TrackRead[];
+  verified_sources: number;
+  ingested_sources: number;
+  total_chunks: number;
+  total_concepts: number;
+  is_complete: boolean;
 }

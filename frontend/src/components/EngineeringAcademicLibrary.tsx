@@ -135,7 +135,7 @@ export function EngineeringAcademicLibrary({ className }: EngineeringAcademicLib
     return (
       <section
         className={cn(
-          "rounded-xl border border-border bg-white p-5",
+          "rounded-xl border border-border bg-surface p-5",
           className,
         )}
       >
@@ -171,7 +171,7 @@ export function EngineeringAcademicLibrary({ className }: EngineeringAcademicLib
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search tools…"
-            className="w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-blueprint focus:outline-none focus:ring-2 focus:ring-blueprint/40"
+            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-blueprint focus:outline-none focus:ring-2 focus:ring-blueprint/40"
           />
         )}
       </Field>

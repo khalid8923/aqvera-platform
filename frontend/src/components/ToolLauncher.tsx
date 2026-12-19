@@ -210,7 +210,7 @@ async function responseErrorMessage(response: Response): Promise<string> {
   } catch {
     // Fall through to the status-based message.
   }
-  if (response.status === 401) return "Your session expired. Sign in again to run tools.";
+  if (response.status === 401) return "Your demo session expired. Reload this page to reconnect.";
   if (response.status === 404) return "This tool or conversation could not be found.";
   if (response.status >= 500) return "The tool service is temporarily unavailable.";
   return `The tool request failed (${response.status}).`;
@@ -248,7 +248,7 @@ export function ToolResultView({ result }: { result: ToolExecuteResponse }) {
 
   return (
     <div aria-live="polite" className="space-y-4">
-      <div className="rounded-xl border border-border bg-white p-4 sm:p-5">
+      <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted">
             <SparkIcon size={14} className="text-orange-deep" />
@@ -390,7 +390,7 @@ function ToolFieldInput({
 
   if (field.type === "boolean") {
     return (
-      <label className="flex items-start gap-3 rounded-md border border-border bg-white px-3 py-3 text-sm text-ink sm:col-span-2">
+      <label className="flex items-start gap-3 rounded-md border border-border bg-surface px-3 py-3 text-sm text-ink sm:col-span-2">
         <input
           type="checkbox"
           checked={Boolean(value)}
@@ -425,7 +425,7 @@ function ToolFieldInput({
                   "inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm",
                   checked
                     ? "border-blue bg-blue-light/40 text-ink"
-                    : "border-border bg-white text-muted"
+                    : "border-border bg-surface text-muted"
                 )}
               >
                 <input
@@ -728,7 +728,7 @@ export function ToolBrowser({
         <p className="sr-only" role="status">
           Loading academic tools…
         </p>
-        <div className="rounded-xl border border-border bg-white p-4">
+        <div className="rounded-xl border border-border bg-surface p-4">
           <div className="h-10 animate-pulse rounded-md bg-surface-secondary motion-reduce:animate-none" />
         </div>
         <ListSkeleton count={6} />
@@ -762,7 +762,7 @@ export function ToolBrowser({
           </Button>
         </div>
 
-        <div className="rounded-xl border border-border bg-white p-5">
+        <div className="rounded-xl border border-border bg-surface p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <span
               className={cn(
@@ -800,7 +800,7 @@ export function ToolBrowser({
         </div>
 
         <form
-          className="rounded-xl border border-border bg-white p-5"
+          className="rounded-xl border border-border bg-surface p-5"
           onSubmit={(event) => {
             event.preventDefault();
             void runTool();
@@ -875,7 +875,7 @@ export function ToolBrowser({
 
   return (
     <div className={cn("space-y-5", className)}>
-      <div className="rounded-xl border border-border bg-white p-4">
+      <div className="rounded-xl border border-border bg-surface p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id="tool-search" label="Search tools">
             {(props) => (
@@ -984,7 +984,7 @@ export function ToolBrowser({
               </h2>
               <span className="text-xs text-muted">{group.tools.length} tools</span>
             </div>
-            <ul className="overflow-hidden rounded-xl border border-border bg-white">
+            <ul className="overflow-hidden rounded-xl border border-border bg-surface">
               {group.tools.map((tool) => {
                 const Icon = DOMAIN_META[tool.domain]?.icon ?? CalculatorIcon;
                 return (
@@ -1091,7 +1091,7 @@ export function ToolResultsPanel({
   if (results.length === 0) return null;
 
   return (
-    <details className="rounded-lg border border-border bg-white px-4 py-3">
+    <details className="rounded-lg border border-border bg-surface px-4 py-3">
       <summary className="cursor-pointer text-sm font-medium text-ink">
         Saved tool results in this conversation ({results.length})
       </summary>

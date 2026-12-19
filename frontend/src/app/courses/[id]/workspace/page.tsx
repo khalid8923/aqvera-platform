@@ -175,7 +175,7 @@ export default function CourseWorkspacePage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to open lessons and track your progress." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -283,7 +283,7 @@ export default function CourseWorkspacePage() {
         {error ? <Alert tone="error" className="mb-6">{error}</Alert> : null}
 
         {!enrolled && course ? (
-          <section className="mb-8 rounded-xl border border-dashed border-border bg-white p-6 text-center">
+          <section className="mb-8 rounded-xl border border-dashed border-border bg-surface p-6 text-center">
             <p className="text-sm font-medium text-ink">Enrol to start this lesson and track your progress.</p>
             <p className="mt-2 max-w-sm mx-auto text-sm leading-relaxed text-muted">
               Marking lessons complete helps you resume where you left off and builds your progress record.
@@ -363,7 +363,7 @@ export default function CourseWorkspacePage() {
                   {prevLesson ? (
                     <Link
                       href={`/courses/${courseId}/workspace/lessons/${prevLesson.id}`}
-                      className="flex items-center gap-3 rounded-xl border border-border bg-white p-4 text-ink hover:border-blue/40 transition-colors"
+                      className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-ink hover:border-blue/40 transition-colors"
                     >
                       <ArrowLeftIcon size={16} />
                       <div>
@@ -375,7 +375,7 @@ export default function CourseWorkspacePage() {
                   {nextLesson ? (
                     <Link
                       href={`/courses/${courseId}/workspace/lessons/${nextLesson.id}`}
-                      className="flex items-center gap-3 rounded-xl border border-border bg-white p-4 text-ink hover:border-blue/40 transition-colors ml-auto sm:ml-0"
+                      className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-ink hover:border-blue/40 transition-colors ml-auto sm:ml-0"
                     >
                       <div className="min-w-0">
                         <span className="text-xs text-muted">Next lesson</span>
@@ -402,7 +402,7 @@ export default function CourseWorkspacePage() {
                 topic={lesson.title}
               />
 
-              <section className="rounded-xl border border-border bg-white p-5 flex-1 min-h-0 flex flex-col shadow-sm">
+              <section className="rounded-xl border border-border bg-surface p-5 flex-1 min-h-0 flex flex-col shadow-sm">
                 <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-secondary px-3 py-2.5 mb-3">
                   <BookIcon size={14} className="text-blue-deep" />
                   <span className="text-xs font-semibold uppercase tracking-[0.12em] text-blue-deep">
@@ -417,7 +417,7 @@ export default function CourseWorkspacePage() {
                         "flex items-center gap-3 px-3 py-2.5 rounded-lg border transition-colors",
                         l.id === lessonId
                           ? "border-blue bg-blue-light/30"
-                          : "border-border bg-white hover:border-blue/40 hover:bg-surface",
+                          : "border-border bg-surface hover:border-blue/40 hover:bg-surface",
                       )}
                     >
                       <div className="flex-1 min-w-0">
@@ -436,7 +436,7 @@ export default function CourseWorkspacePage() {
                         <span
                           className={cn(
                             "inline-flex items-center gap-1 px-1.5 py-0 rounded text-[9px] font-medium",
-                            l.is_published ? "bg-success text-success-text border border-success/40" : "bg-surface text-muted border border-border",
+                            l.is_published ? "bg-success-fill text-success-text border border-success/40" : "bg-surface text-muted border border-border",
                           )}
                         >
                           {l.is_published ? "Published" : "Draft"}

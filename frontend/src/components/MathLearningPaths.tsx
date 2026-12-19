@@ -111,9 +111,9 @@ const LEVEL_TONE: Record<string, "neutral" | "warm" | "outline" | "baby-blue"> =
 };
 
 const LEVEL_CLASS: Record<string, string> = {
-  foundation: "bg-math text-white border-math",
+  foundation: "bg-math-fill text-white border-math",
   intermediate: "bg-baby-blue text-baby-blue-text border-baby-blue/40",
-  advanced: "bg-violet text-white border-violet",
+  advanced: "bg-violet-fill text-white border-violet",
 };
 
 interface MathLearningPathsProps {
@@ -149,7 +149,7 @@ export function MathLearningPaths({
                 "group relative flex flex-col items-start justify-between rounded-xl border p-4 transition-colors cursor-pointer",
                 isSelected
                   ? "border-math bg-math-light/30"
-                  : "border-border bg-white hover:border-math/60 hover:shadow-sm",
+                  : "border-border bg-surface hover:border-math/60 hover:shadow-sm",
               )}
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
@@ -168,7 +168,7 @@ export function MathLearningPaths({
                   tone={LEVEL_TONE[path.level]}
                   className={cn(
                     LEVEL_CLASS[path.level],
-                    isSelected ? "bg-math text-white border-math" : "",
+                    isSelected ? "bg-math-fill text-white border-math" : "",
                   )}
                 >
                   {path.level.charAt(0).toUpperCase() + path.level.slice(1)}

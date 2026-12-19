@@ -137,7 +137,7 @@ export default function DashboardPage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to access your courses, conversations, and study tools." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -204,7 +204,7 @@ export default function DashboardPage() {
           {recommendationsLoading ? (
             <ListSkeleton count={3} />
           ) : recommendations.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-white px-6 py-12 text-center">
+            <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center">
               <CompassIcon size={22} />
               <p className="mt-3 text-sm font-medium text-ink">No recommendations yet</p>
               <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted">
@@ -218,7 +218,7 @@ export default function DashboardPage() {
           ) : (
             <ul className="space-y-3">
               {recommendations.map((rec) => (
-                <li key={rec.id} className="rounded-xl border border-border bg-white p-5">
+                <li key={rec.id} className="rounded-xl border border-border bg-surface p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 mb-2">
@@ -294,10 +294,10 @@ export default function DashboardPage() {
                     <Link
                       key={course.id}
                       href={`/courses/${course.id}`}
-                      className="group flex h-full flex-col rounded-xl border border-border bg-white p-5 transition-colors hover:border-border/40"
+                      className="group flex h-full flex-col rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border/40"
                     >
                       <div className="mb-4 flex items-start justify-between gap-3">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-ink">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-surface text-ink">
                           <BookIcon size={18} />
                         </span>
                         <span className="text-xs text-muted">
@@ -348,7 +348,7 @@ export default function DashboardPage() {
                   action={<StartConversationButton label="Start a conversation" />}
                 />
               ) : (
-                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-white">
+                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
                   {recentChats.map((chat) => {
                     const course = chat.course_id ? courseById.get(chat.course_id) : undefined;
                     return (
@@ -357,7 +357,7 @@ export default function DashboardPage() {
                           href={`/chat/${chat.id}`}
                           className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface/60"
                         >
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white text-ink">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface text-ink">
                             <MessageIcon size={18} />
                           </span>
                           <span className="min-w-0 flex-1">
@@ -383,7 +383,7 @@ export default function DashboardPage() {
           </div>
 
           <aside className="space-y-6 lg:pt-1">
-            <div className="rounded-xl border border-border bg-white p-5">
+            <div className="rounded-xl border border-border bg-surface p-5">
               <h2 className="font-editorial text-lg font-semibold text-ink">Quick actions</h2>
               <div className="mt-4 space-y-1">
                 <div>
@@ -414,7 +414,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-border bg-white p-5">
+            <div className="rounded-xl border border-border bg-surface p-5">
               <h2 className="font-editorial text-lg font-semibold text-ink">Study toolkit</h2>
               <ul className="mt-4 space-y-1">
                 {STUDY_TOOLS.map((tool) => {

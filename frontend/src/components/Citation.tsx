@@ -27,7 +27,7 @@ export function Citation({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:border-blue-deep/50",
+        "inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:border-blue/50",
         className,
       )}
     >

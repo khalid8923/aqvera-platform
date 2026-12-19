@@ -516,3 +516,55 @@ All architectural decisions are recorded here with a status:
 | EA-5 | Backend test count unchanged — no new backend endpoints added | DECIDED | Frontend uses existing API endpoints (`/api/domains`, `/api/diagnostic/*`, `/api/learning-paths/*`, `/api/courses/*`). Learning paths tracked via sessionStorage (consistent with existing `BioDiscoveryStudio` pattern). No fake APIs or mock persistence. |
 | EA-6 | Frontend `tsc --noEmit`, `eslint`, `next build` all pass clean | DECIDED | Verified production build succeeds. All new routes generate correctly: `/courses/[id]/workspace`, `/learn/[domain]/paths`, `/learn/[domain]/paths/[pathId]`. |
 
+---
+
+## Academic Content Architecture Proposal — TASK-01 (2026-12-17)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| AC-1 | Academic content hierarchy: Domain → Track/Specialization → Course → Module → Topic → Lesson → Learning Objective → Concept/Skill → Assessment → Academic Source/Reference | PROPOSED | Provides one consistent 10-level educational hierarchy. Distinguishes entities that are currently conflated (e.g., Track vs. Module; Concept vs. LearningObjective). Documented in `docs/architecture/ACADEMIC_CONTENT_ARCHITECTURE_PROPOSAL.md` Section 4. |
+| AC-2 | New additive root directory `academic-content/` for curated platform content | PROPOSED | Separates curated platform courses from student-owned uploads. YAML metadata + Markdown narrative + JSON Schema validation. Documented in proposal Section 5. Not implemented pending architecture review. |
+| AC-3 | Domain catalog reconciliation required | OPEN | Four competing domain catalogs exist with inconsistent keys (`frontend/src/lib/sections.ts`, `backend/app/services/domain_service.py`, `backend/app/services/academic_registry.py`, `frontend/src/lib/types.ts`). Requires user input on preferred canonical keys. |
+| AC-4 | Track/Specialization entity required | OPEN | No `Track` entity exists in DB, API, schemas, or frontend. Needed between Domain and Course in the hierarchy. Requires new `tracks` table and `courses.track_id` FK (future migration). |
+| AC-5 | Track database migration deferred | DEFERRED | Depends on PostgreSQL provisioning decision. Additive only; no existing tables modified. |
+| AC-6 | Learning Objective ↔ Concept mapping table required | OPEN | Two unjoined hierarchies exist: course authoring (`courses → modules → topics → lessons`) vs. adaptive concept graph (`academic_domains → subjects → concepts → concept_prerequisites`). A mapping table is needed to join them. |
+| AC-7 | Two learning-objective representations need unification | OPEN | `learning_objectives` (Content Studio, `backend/app/models/content.py`) vs. `Concept.description` (adaptive engine, `backend/app/models/adaptive_learning.py`). No single source of truth. |
+| AC-8 | `Course.subject_domain` is a free-text string with no FK | DECIDED (observed) | `backend/app/models/course.py:36` — nullable `String(100)`, no foreign key to any domain catalog. Frontend filters by string match which breaks when keys differ between frontend and backend catalogs. |
+| AC-9 | All 22 academic domains are "UI ONLY" | DECIDED (observed) | Per `FEATURE_REGISTRY.md` DOM summary: 0 of 22 have real domain functionality. Only `crowell-mechanics` (Physics) is verified+ingested (1-page test seed). |
+| AC-10 | File-based content is additive; existing DB/student data preserved | DECIDED | The `academic-content/` directory and publishing pipeline are additive. No existing table, column, or row is modified. Student progress, enrollments, and assessment history remain safe. |
+| AC-11 | No implementation of proposed architecture without review | DECIDED | All AC-1 through AC-9 decisions are PROPOSED/OPEN/DEFERRED. No code, migration, database model, API contract, frontend component, or styling change was made as part of TASK-01. |
+
+---
+
+## Central Academic Catalog Implementation — TASK-03 (2026-12-17)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| CT-1 | `tracks` table added to database (additive, no existing tables modified) | DECIDED | Track entity is part of ADR-01 (DECIDED hierarchy). File-based canonical source (ADR-02) is PROPOSED, not DECIDED, so Track lives in DB. Migration `k3l4m5n6o7p8_add_tracks_table.py` is fully reversible. |
+| CT-2 | `Track` model in `backend/app/models/adaptive_learning.py` with `AcademicDomain.tracks` relationship | DECIDED | Follows existing model patterns (Mapped/mapped_column, ForeignKey with CASCADE, `__table_args__` UniqueConstraint). Back-populates to `AcademicDomain.tracks`. |
+| CT-3 | 7 Programming tracks seeded via `_TRACK_SEEDS` in `domain_service.py` | DECIDED | Computer Science Fundamentals, Frontend Development, Backend Development, Database Systems, Android Development, iOS Development, Cross-Platform Mobile Development. Idempotent seed (existing rows never overwritten). Other domains have no tracks (no fabrication). |
+| CT-4 | Track API endpoints: `GET /domains/{domain_key}/tracks` and `GET /domains/{domain_key}/tracks/{track_key}` | DECIDED | Follows existing API patterns in `domains.py`. Returns 404 for unknown domain or track. Seeds catalog on each request (idempotent). |
+| CT-5 | Track schemas in `backend/app/schemas/domain.py`: `TrackRead`, `TrackCreate`, `TrackUpdate`, `TrackWithCourses`, `DomainWithTracks` | DECIDED | Follows existing Pydantic v1 patterns with `from_attributes = True` where needed. |
+| CT-6 | Frontend consumes tracks from `/api/domains/{key}/tracks` API | DECIDED | ADR-04 (frontend from yaml) is PROPOSED, not DECIDED. Frontend already consumes domains from `/api/domains`. Track types added to `types.ts`; API methods added to `api.ts`. |
+| CT-7 | Domain landing page (`/learn/[domain]`) shows tracks section | DECIDED | Displays tracks with status badges, difficulty, estimated hours, and links to `/learn/[domain]/tracks/{key}`. Loading/empty/error states handled. No fake course counts. |
+| CT-8 | `sections.ts` kept as-is (not removed) | DECIDED | ADR-04 is PROPOSED, not DECIDED. Removing `sections.ts` would break 6 frontend files that import it. Can be revisited when ADR-04 is approved. |
+| CT-9 | No `track_id` FK on `courses` table yet | DECIDED | ADR-06 is PROPOSED, not DECIDED. `subject_domain` kept for backward compatibility. Can be added when ADR-06 is approved. |
+| CT-10 | 15 catalog integrity tests in `backend/tests/test_catalog.py` | DECIDED | Covers domain uniqueness, track uniqueness/ordering, API 404s, referential integrity, status validity, domain+track consistency. All 15 pass. Existing tests (auth_flow, courses, content_studio) still pass (77 total). Frontend `tsc --noEmit` passes (exit 0), ESLint 0 errors/102 warnings (unchanged). |
+
+---
+
+## Course Catalog Implementation — TASK-04 (2026-12-17)
+
+| ID | Decision | Status | Rationale |
+|----|----------|--------|-----------|
+| CC-1 | `track_id` (nullable FK to tracks) and `domain_key` (denormalized String) added to `courses` table | DECIDED | Implements ADR-06 which was PROPOSED. Additive columns — no existing data modified. `track_id` enables course→track relationship; `domain_key` enables discovery queries without joining through tracks. Migration `m9n0o1p2q3r4_add_track_domain_to_courses.py` is fully reversible. |
+| CC-2 | `Track.courses` relationship added to `adaptive_learning.py`; `Course.track` relationship added to `course.py` | DECIDED | Bidirectional relationship using string references to avoid circular imports. Follows existing model patterns. |
+| CC-3 | `is_archived` added to `CourseCreate` schema | DECIDED | Required for test to set archived state at course creation time. `CourseUpdate` already had this field. |
+| CC-4 | Course service: `list_published_courses_by_domain()`, `list_published_courses_by_track()`, `get_track_by_key()`, `get_domain_by_key()` | DECIDED | Follows existing service patterns. Returns only published, non-archived courses for student-facing endpoints. |
+| CC-5 | Course API: `GET /courses/domains/{domain_key}/courses` and `GET /courses/tracks/{domain_key}/{track_key}/courses` | DECIDED | Both return 404 for unknown domain/track. Follow existing pagination pattern (skip/limit). |
+| CC-6 | Frontend: `track_id`, `domain_key` added to `Course` type in `types.ts` | DECIDED | Keeps frontend types consistent with backend API responses. |
+| CC-7 | Frontend: `listCoursesByDomain()`, `listCoursesByTrack()` API methods added to `api.ts` | DECIDED | Uses existing `apiFetch` pattern. Frontend URL matches backend route pattern. |
+| CC-8 | Frontend: Discover page shows track filter when a domain is selected; courses filterable by domain or track | DECIDED | Track filter only appears when a domain is selected. Filter uses `domain_key` (denormalized) or `subject_domain` for domain matching, and `track_id` for track matching. Loading/empty/error states preserved. |
+| CC-9 | 11 new course catalog integrity tests added to `backend/tests/test_catalog.py` | DECIDED | Covers course fields, domain key validation, public catalog visibility (published only), domain/track filtering, track 404 handling, course detail track info, ownership preservation, unpublished exclusion. All 11 pass alongside existing 15 track tests (26 total). Existing tests (auth_flow, courses, content_studio) still pass (64 total regression). Frontend `tsc --noEmit` passes (exit 0), ESLint 0 errors/102 warnings (unchanged). |
+
+

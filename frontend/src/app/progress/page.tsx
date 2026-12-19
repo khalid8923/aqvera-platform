@@ -139,7 +139,7 @@ export default function ProgressPage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to see your evidence-based mastery across topics." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -192,7 +192,7 @@ export default function ProgressPage() {
           </div>
 
           {activeEnrollments.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-white px-6 py-12 text-center">
+            <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center">
               <p className="text-sm font-medium text-ink">No courses in progress yet</p>
               <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted">
                 Start a course from the library to begin tracking your learning.
@@ -210,7 +210,7 @@ export default function ProgressPage() {
                   ? `/courses/${course.id}/lessons/${item.last_lesson_id}`
                   : `/courses/${course.id}`;
                 return (
-                  <li key={item.id} className="rounded-xl border border-border bg-white p-5">
+                  <li key={item.id} className="rounded-xl border border-border bg-surface p-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="min-w-0 flex items-center gap-3">
                         <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
@@ -259,7 +259,7 @@ export default function ProgressPage() {
           <>
             <section
               aria-labelledby="overall-heading"
-              className="mb-8 rounded-xl border border-border bg-white p-6"
+              className="mb-8 rounded-xl border border-border bg-surface p-6"
             >
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -298,7 +298,7 @@ export default function ProgressPage() {
               </h2>
               <ul className="space-y-3">
                 {sorted.map((item) => (
-                  <li key={item.topic_id} className="rounded-xl border border-border bg-white p-5">
+                  <li key={item.topic_id} className="rounded-xl border border-border bg-surface p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="font-editorial text-lg font-semibold text-ink">
                         Topic #{item.topic_id}
@@ -359,7 +359,7 @@ export default function ProgressPage() {
                     return (
                       <li
                         key={rec.id}
-                        className="rounded-xl border border-border bg-white p-5"
+                        className="rounded-xl border border-border bg-surface p-5"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0 flex flex-col gap-1">

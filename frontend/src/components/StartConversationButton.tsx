@@ -21,17 +21,16 @@ export function StartConversationButton({
   fullWidth?: boolean;
   onError?: (message: string) => void;
 }) {
-  const { apiFetch, isAuthenticated } = useAuth();
+  const { apiFetch, isAuthenticated, retryDemoSession } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   async function handleClick() {
+    setLoading(true);
     if (!isAuthenticated) {
-      router.push("/login");
-      return;
+      await retryDemoSession();
     }
 
-    setLoading(true);
     try {
       const res = await apiFetch("/api/conversations", {
         method: "POST",

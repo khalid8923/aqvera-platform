@@ -33,7 +33,7 @@ export function ToolSearch({ placeholder = "Search tools by name or concept", cl
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={placeholder}
-            className="w-full rounded-md border border-border bg-white px-3 pl-9 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/40"
+            className="w-full rounded-md border border-border bg-surface px-3 pl-9 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/40"
           />
         </div>
       )}

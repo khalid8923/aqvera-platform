@@ -23,11 +23,50 @@ from app.core.deps import get_db_session, get_current_user
 from app.models.course import User, Course
 from app.models.chat import Conversation
 from app.models.message import Message as DBMessage
+from app.models.study import Topic, TopicMastery
 from app.schemas.chat import MessageRead
 from app.services import ai_accounting, ai_cache, chat as chat_service
 from ai import Message as AIMessage
 from ai.tutoring import Tutor, SourceReference as TutorSourceReference, TutorUnavailableError
 from app.services.ai_runtime import get_runtime, pro_max_chat_model
+
+# Programming context builder (TASK 04/40 pilot integration)
+from ai.agents.programming.context_builder import ProgrammingContextBuilder
+from ai.agents.programming.personalization import personalize_for_student
+from ai.agents.programming.teaching_strategy import select_strategy, strategy_system_instruction
+from ai.agents.programming.profiles import get_profile_for_feature
+from ai.agents.programming.code_understanding_engine import CodeUnderstandingEngine
+from ai.agents.programming.explanation_engine import ProgrammingExplanationEngine
+from ai.agents.programming.practice_engine import (
+    PracticeEngine,
+    create_practice_engine,
+    PracticeEngineResult,
+)
+from ai.agents.programming.assessment_engine import (
+    AssessmentEngine,
+    create_assessment_engine,
+    AssessmentResult,
+)
+from app.tools.domains.programming.practice_contract import (
+    PracticeProblem,
+    PRACTICE_STATE_IN_PROGRESS,
+    PRACTICE_STATE_COMPLETED,
+    SUBMISSION_RESULT_CORRECT,
+    SUBMISSION_RESULT_PARTIALLY_CORRECT,
+    SUBMISSION_RESULT_INCORRECT,
+    SUBMISSION_RESULT_INCOMPLETE,
+    SUBMISSION_RESULT_PENDING_EXECUTION,
+    HINT_LEVEL_DIRECTION,
+    HINT_LEVEL_STRATEGY,
+    HINT_LEVEL_SPECIFIC,
+    HINT_LEVEL_IMPLEMENTATION,
+    HINT_LEVEL_SOLUTION,
+)
+from app.tools.domains.programming.assessment_contract import (
+    ProgrammingQuestion,
+    ProgrammingAssessment,
+    ProgrammingEvaluationResult,
+)
 
 # Load .env so os.getenv sees values defined there (local development).
 load_dotenv()
@@ -85,6 +124,8 @@ class TutorAsk(BaseModel):
     lesson_id: int | None = None
     mode: str = "standard"
     material_ids: list[int] = []
+    track_key: str | None = None
+    feature_id: str | None = None
 
 
 class TutorRegenerate(BaseModel):
@@ -93,6 +134,8 @@ class TutorRegenerate(BaseModel):
     course_id: int | None = None
     lesson_id: int | None = None
     mode: str = "standard"
+    track_key: str | None = None
+    feature_id: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -356,6 +399,7 @@ async def _generate_answer(
     mode: str,
     history: list[DBMessage],
     material_ids: Optional[list[int]] = None,
+    personalization_info: Optional[dict] = None,
 ) -> tuple[str, list[TutorSourceReference], str, object]:
     from app.services import academic_grounding, academic_retrieval
     from app.services.academic_retrieval import AcademicRetrievalResult
@@ -548,6 +592,20 @@ async def _generate_answer(
 
     tutor_refs = _academic_refs_to_tutor(refs)
     tutor = Tutor(runtime.orchestrator)
+
+    # Apply personalization: adjusted difficulty and strategy instruction.
+    answer_difficulty = tutor_mode
+    answer_student_context = student_context
+    if personalization_info:
+        answer_difficulty = personalization_info.get("adjusted_difficulty", tutor_mode)
+        strategy_instruction = personalization_info.get("strategy_instruction")
+        if strategy_instruction:
+            answer_student_context = (
+                f"{student_context}\n\nPedagogical strategy: {strategy_instruction}"
+                if student_context
+                else strategy_instruction
+            )
+
     try:
         answer, _, _ = await tutor.answer(
             question=question,
@@ -556,11 +614,12 @@ async def _generate_answer(
             sources=tutor_refs,
             user_id=str(user.id),
             conversation_history=ai_history,
-            student_context=student_context,
+            student_context=answer_student_context,
             mode=tutor_mode,
             model=pro_max_model or "auto",
             provider=pro_max_provider,
             max_tokens=output_tokens,
+            difficulty=answer_difficulty,
         )
     except TutorUnavailableError as exc:
         response = tutor.last_response
@@ -668,7 +727,12 @@ async def tutor_ask(
     db: Session = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Answer a student question via the AI tutor."""
+    """Answer a student question via the AI tutor.
+
+    For Programming domain requests, uses the ProgrammingContextBuilder
+    (TASK 04/40) to resolve track, course, and lesson context from trusted
+    backend sources before generating the answer.
+    """
     conversation = _get_conversation(db, ask.conversation_id, current_user.id)
     question = ask.question.strip()
     if not question and not ask.material_ids:
@@ -692,6 +756,141 @@ async def tutor_ask(
         drop_trailing_question=ask.question,
     )
 
+    # --- Programming context builder integration (TASK 04/40 pilot) ---
+    # Resolve Programming-specific context from trusted backend sources.
+    # This adds track validation, feature ID checking, provenance tracking,
+    # and context composition on top of the existing student context.
+    programming_context_info: dict | None = None
+    if ask.track_key or ask.feature_id or course_id:
+        try:
+            builder = ProgrammingContextBuilder(db, current_user)
+            result = builder.build_context(
+                question=question,
+                feature_id=ask.feature_id or "PRG-41",
+                mode=ask.mode if ask.mode in _EXPLANATION_MODES else "explain",
+                track_key=ask.track_key,
+                course_id=course_id,
+                lesson_id=ask.lesson_id,
+            )
+            if result.is_valid:
+                programming_context_info = {
+                    "context": result.context,
+                    "provenance": result.provenance,
+                    "warnings": result.warnings,
+                }
+        except Exception:
+            # Context builder failure is non-fatal; fall back to standard flow.
+            programming_context_info = None
+
+    # --- Programming personalization integration (TASK 10) ---
+    # Use recorded TopicMastery evidence to adapt explanation depth,
+    # detect gaps, and recommend prerequisites/exercises. Never invent
+    # mastery or performance data; only what the adaptive engine recorded.
+    personalization_info: dict | None = None
+    if programming_context_info is not None:
+        try:
+            context_obj = programming_context_info.get("context")
+            student_level = getattr(context_obj, "student_level", "beginner") if context_obj else "beginner"
+            topic = getattr(context_obj, "topic", None) if context_obj else None
+            feature_id = programming_context_info.get("context").feature_id if programming_context_info.get("context") else None
+
+            # Build mastery evidence from recorded TopicMastery records.
+            # Use topic titles (names) as keys so personalize_for_student()
+            # can report meaningful gap names instead of opaque IDs.
+            mastery_rows = (
+                db.query(TopicMastery)
+                .filter(TopicMastery.user_id == current_user.id)
+                .all()
+            )
+            topic_id_to_name = {
+                row.id: row.title
+                for row in db.query(Topic.id, Topic.title).all()
+            }
+            mastery_evidence = {
+                topic_id_to_name.get(row.topic_id, f"topic_{row.topic_id}"): row.estimated_mastery
+                for row in mastery_rows
+                if row.estimated_mastery is not None
+            }
+
+            # Resolve the current topic name (not its numeric ID) for the
+            # personalization call.
+            topic_name = None
+            if context_obj and getattr(context_obj, "topic", None) is not None:
+                topic_row = (
+                    db.query(Topic.title)
+                    .filter(Topic.id == context_obj.topic)
+                    .first()
+                )
+                topic_name = topic_row.title if topic_row else None
+
+            personal_result = personalize_for_student(
+                student_level=student_level,
+                topic=topic_name,
+                mastery_evidence=mastery_evidence,
+                learning_objective=getattr(context_obj, "learning_objective", None) if context_obj else None,
+                question=question,
+                feature_id=feature_id,
+            )
+
+            # Select teaching strategy for explanation depth adaptation
+            strategy = select_strategy(student_level=student_level)
+            strategy_instruction = strategy_system_instruction(strategy)
+
+            personalization_info = {
+                "adjusted_difficulty": personal_result.adjusted_difficulty,
+                "explanation_depth": personal_result.explanation_depth,
+                "detected_gaps": personal_result.detected_gaps,
+                "prerequisite_suggestions": personal_result.prerequisite_suggestions,
+                "progressive_hint": personal_result.progressive_hint,
+                "exercise_recommendation": personal_result.exercise_recommendation,
+                "reasoning": personal_result.reasoning,
+                "strategy_level": strategy.level,
+                "strategy_instruction": strategy_instruction,
+                "evidence_topics": len(mastery_rows),
+                "insufficient_data": len(mastery_rows) == 0,
+            }
+        except Exception:
+            # Personalization failure is non-fatal; fall back to standard flow.
+            personalization_info = None
+
+    # --- Programming visual & multimodal selection (TASK 12) ---
+    # Select an appropriate visual representation for the current topic.
+    # Deterministic SVG markup is generated locally — no AI provider needed.
+    visual_info: dict | None = None
+    if programming_context_info is not None:
+        try:
+            context_obj = programming_context_info.get("context")
+            topic_name = None
+            if context_obj and getattr(context_obj, "topic", None) is not None:
+                topic_row = (
+                    db.query(Topic.title)
+                    .filter(Topic.id == context_obj.topic)
+                    .first()
+                )
+                topic_name = topic_row.title if topic_row else None
+
+            visual_context = build_visual_context(
+                topic=topic_name,
+                topic_key=getattr(context_obj, "topic_key", None) if context_obj else None,
+                learning_objective=getattr(context_obj, "learning_objective", None) if context_obj else None,
+                student_level=student_level,
+                question=question,
+                explanation_mode=ask.mode,
+            )
+
+            if visual_context["has_visual"]:
+                visual_info = {
+                    "representation": visual_context["selection"]["representation"],
+                    "description": visual_context["selection"]["description"],
+                    "svg_markup": visual_context["selection"]["svg_markup"],
+                    "fallback": visual_context["selection"]["fallback"],
+                    "reason": visual_context["selection"]["reason"],
+                    "capabilities": visual_context["capabilities"],
+                }
+        except Exception:
+            # Visual selection failure is non-fatal; fall back to text-only flow.
+            visual_info = None
+
     answer, used_sources, evidence_type, last = await _generate_answer(
         db,
         user=current_user,
@@ -701,6 +900,7 @@ async def tutor_ask(
         mode=ask.mode,
         history=history,
         material_ids=ask.material_ids,
+        personalization_info=personalization_info,
     )
 
     return chat_service.create_message(
@@ -709,6 +909,19 @@ async def tutor_ask(
         "assistant",
         answer,
         sources=_source_payload(used_sources) if used_sources else None,
+        attachments=[
+            *(
+                [{"type": "personalization", "data": personalization_info}]
+                if personalization_info
+                else []
+            ),
+            *(
+                [{"type": "visual", "data": visual_info}]
+                if visual_info
+                else []
+            ),
+        ]
+        or None,
         evidence_type=evidence_type,
         provider=last.provider if last else None,
         model=last.model if last else None,
@@ -760,6 +973,28 @@ async def tutor_regenerate(
     ]
     course_id = ask.course_id or conversation.course_id
 
+    # --- Programming context builder integration (TASK 04/40 pilot) ---
+    programming_context_info: dict | None = None
+    if ask.track_key or ask.feature_id or course_id:
+        try:
+            builder = ProgrammingContextBuilder(db, current_user)
+            result = builder.build_context(
+                question=previous_user.content,
+                feature_id=ask.feature_id or "PRG-41",
+                mode=ask.mode if ask.mode in _EXPLANATION_MODES else "explain",
+                track_key=ask.track_key,
+                course_id=course_id,
+                lesson_id=ask.lesson_id,
+            )
+            if result.is_valid:
+                programming_context_info = {
+                    "context": result.context,
+                    "provenance": result.provenance,
+                    "warnings": result.warnings,
+                }
+        except Exception:
+            programming_context_info = None
+
     answer, used_sources, evidence_type, last = await _generate_answer(
         db,
         user=current_user,
@@ -788,3 +1023,349 @@ async def tutor_regenerate(
     if not updated:
         raise HTTPException(status_code=404, detail="Assistant message not found")
     return updated
+
+
+# ---------------------------------------------------------------------------
+# Programming Practice (TASK 07) and Assessment (TASK 08) endpoints
+# ---------------------------------------------------------------------------
+
+class PracticeStartRequest(BaseModel):
+    problem_id: str
+    title: str
+    description: str
+    language: str = "python"
+    difficulty: str = "beginner"
+
+
+class PracticeStartResponse(BaseModel):
+    success: bool
+    attempt_id: Optional[int] = None
+    error: Optional[str] = None
+
+
+class PracticeSubmitRequest(BaseModel):
+    attempt_id: int
+    code: str
+    language: str = "python"
+
+
+class PracticeSubmitResponse(BaseModel):
+    success: bool
+    error: Optional[str] = None
+    result: Optional[str] = None
+    feedback_text: Optional[str] = None
+    learning_point: Optional[str] = None
+    next_step: Optional[str] = None
+    is_complete: Optional[bool] = None
+
+
+class PracticeHintRequest(BaseModel):
+    attempt_id: int
+    hint_level: int = 1
+
+
+class PracticeHintResponse(BaseModel):
+    success: bool
+    hint: Optional[str] = None
+    error: Optional[str] = None
+
+
+class AssessmentStartRequest(BaseModel):
+    blueprint_id: str
+    title: str
+    questions: list[dict] = []
+
+
+class AssessmentStartResponse(BaseModel):
+    success: bool
+    attempt_id: Optional[int] = None
+    error: Optional[str] = None
+
+
+class AssessmentSubmitRequest(BaseModel):
+    attempt_id: int
+    question_id: str
+    answer_text: Optional[str] = None
+    code: Optional[str] = None
+    language: str = "python"
+
+
+class AssessmentSubmitResponse(BaseModel):
+    success: bool
+    error: Optional[str] = None
+    result: Optional[str] = None
+    score: Optional[float] = None
+    feedback: Optional[str] = None
+    confidence: Optional[str] = None
+
+
+def _get_orchestrator():
+    return get_runtime().orchestrator
+
+
+@router.post("/practice/start", response_model=PracticeStartResponse, tags=["ai"])
+async def practice_start(
+    req: PracticeStartRequest,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Start a guided programming practice attempt (TASK 07)."""
+    try:
+        engine = create_practice_engine(
+            db=db,
+            user=current_user,
+            orchestrator=_get_orchestrator(),
+            code_engine=CodeUnderstandingEngine(
+                orchestrator=_get_orchestrator(),
+                explanation_engine=ProgrammingExplanationEngine(
+                    orchestrator=_get_orchestrator()
+                ),
+            ),
+            explanation_engine=ProgrammingExplanationEngine(
+                orchestrator=_get_orchestrator()
+            ),
+        )
+        problem = PracticeProblem(
+            id=req.problem_id,
+            title=req.title,
+            description=req.description,
+            language=req.language,
+            difficulty=req.difficulty,
+        )
+        result = engine.start_attempt(problem)
+        if not result.success:
+            return PracticeStartResponse(success=False, error=result.error)
+        return PracticeStartResponse(
+            success=True,
+            attempt_id=result.attempt.attempt_id if result.attempt else None,
+        )
+    except Exception as exc:
+        return PracticeStartResponse(success=False, error=str(exc))
+
+
+@router.post("/practice/submit", response_model=PracticeSubmitResponse, tags=["ai"])
+async def practice_submit(
+    req: PracticeSubmitRequest,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Submit code for a guided programming practice attempt (TASK 07)."""
+    try:
+        engine = create_practice_engine(
+            db=db,
+            user=current_user,
+            orchestrator=_get_orchestrator(),
+            code_engine=CodeUnderstandingEngine(
+                orchestrator=_get_orchestrator(),
+                explanation_engine=ProgrammingExplanationEngine(
+                    orchestrator=_get_orchestrator()
+                ),
+            ),
+            explanation_engine=ProgrammingExplanationEngine(
+                orchestrator=_get_orchestrator()
+            ),
+        )
+        result = await engine.submit_code(
+            attempt_id=req.attempt_id, code=req.code, language=req.language
+        )
+        if not result.success:
+            return PracticeSubmitResponse(success=False, error=result.error)
+        feedback = result.feedback
+        return PracticeSubmitResponse(
+            success=True,
+            result=feedback.result if feedback else None,
+            feedback_text=feedback.feedback_text if feedback else None,
+            learning_point=feedback.learning_point if feedback else None,
+            next_step=feedback.next_step if feedback else None,
+            is_complete=result.session.is_complete if result.session else None,
+        )
+    except Exception as exc:
+        return PracticeSubmitResponse(success=False, error=str(exc))
+
+
+@router.post("/practice/hint", response_model=PracticeHintResponse, tags=["ai"])
+async def practice_hint(
+    req: PracticeHintRequest,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Get a progressive hint for a programming practice attempt (TASK 07)."""
+    try:
+        engine = create_practice_engine(
+            db=db,
+            user=current_user,
+            orchestrator=_get_orchestrator(),
+            code_engine=CodeUnderstandingEngine(
+                orchestrator=_get_orchestrator(),
+                explanation_engine=ProgrammingExplanationEngine(
+                    orchestrator=_get_orchestrator()
+                ),
+            ),
+            explanation_engine=ProgrammingExplanationEngine(
+                orchestrator=_get_orchestrator()
+            ),
+        )
+        attempt = engine._get_attempt(req.attempt_id)
+        if attempt is None:
+            return PracticeHintResponse(success=False, error="Attempt not found.")
+        problem = engine._get_problem_for_attempt(attempt)
+        if problem is None:
+            return PracticeHintResponse(success=False, error="Problem not found.")
+        hint_text = engine._generate_hint(
+            level=req.hint_level,
+            problem=problem,
+            student_code=None,
+            context=None,
+        )
+        return PracticeHintResponse(success=True, hint=hint_text)
+    except Exception as exc:
+        return PracticeHintResponse(success=False, error=str(exc))
+
+
+@router.post("/assessment/start", response_model=AssessmentStartResponse, tags=["ai"])
+async def assessment_start(
+    req: AssessmentStartRequest,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Start a programming assessment attempt (TASK 08)."""
+    try:
+        engine = create_assessment_engine(
+            db=db,
+            user=current_user,
+            orchestrator=_get_orchestrator(),
+            code_engine=CodeUnderstandingEngine(
+                orchestrator=_get_orchestrator(),
+                explanation_engine=ProgrammingExplanationEngine(
+                    orchestrator=_get_orchestrator()
+                ),
+            ),
+            explanation_engine=ProgrammingExplanationEngine(
+                orchestrator=_get_orchestrator()
+            ),
+        )
+        questions = [
+            ProgrammingQuestion(
+                id=q.get("id", f"q-{i}"),
+                title=q.get("title", ""),
+                prompt=q.get("prompt", ""),
+                language=q.get("language", "python"),
+                difficulty=q.get("difficulty", "beginner"),
+                difficulty_level=q.get("difficulty_level", "beginner"),
+                question_type=q.get("question_type", "short_answer"),
+            )
+            for i, q in enumerate(req.questions)
+        ]
+        blueprint = ProgrammingAssessment(
+            id=req.blueprint_id,
+            title=req.title,
+            questions=questions,
+        )
+        for q in questions:
+            engine.register_question(q)
+        engine.create_blueprint(blueprint)
+        result = engine.start_assessment(blueprint_id=req.blueprint_id, student_id=current_user.id)
+        if not result.success:
+            return AssessmentStartResponse(success=False, error=result.error)
+        return AssessmentStartResponse(
+            success=True,
+            attempt_id=result.attempt.attempt_id if result.attempt else None,
+        )
+    except Exception as exc:
+        return AssessmentStartResponse(success=False, error=str(exc))
+
+
+@router.post("/assessment/submit", response_model=AssessmentSubmitResponse, tags=["ai"])
+async def assessment_submit(
+    req: AssessmentSubmitRequest,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Submit an answer to a programming assessment question (TASK 08)."""
+    try:
+        engine = create_assessment_engine(
+            db=db,
+            user=current_user,
+            orchestrator=_get_orchestrator(),
+            code_engine=CodeUnderstandingEngine(
+                orchestrator=_get_orchestrator(),
+                explanation_engine=ProgrammingExplanationEngine(
+                    orchestrator=_get_orchestrator()
+                ),
+            ),
+            explanation_engine=ProgrammingExplanationEngine(
+                orchestrator=_get_orchestrator()
+            ),
+        )
+        result = engine.submit_answer(
+            attempt_id=req.attempt_id,
+            question_id=req.question_id,
+            answer_text=req.answer_text,
+            code=req.code,
+            language=req.language,
+        )
+        if not result.success:
+            return AssessmentSubmitResponse(success=False, error=result.error)
+        evaluation = result.evaluation
+        return AssessmentSubmitResponse(
+            success=True,
+            result=evaluation.result if evaluation else None,
+            score=evaluation.score if evaluation else None,
+            feedback=evaluation.feedback if evaluation else None,
+            confidence=evaluation.confidence if evaluation else None,
+        )
+    except Exception as exc:
+        return AssessmentSubmitResponse(success=False, error=str(exc))
+
+
+# ---------------------------------------------------------------------------
+# Programming Visual & Multimodal Selection (TASK 12)
+# ---------------------------------------------------------------------------
+
+class VisualSelectionRequest(BaseModel):
+    topic: Optional[str] = None
+    topic_key: Optional[str] = None
+    learning_objective: Optional[str] = None
+    student_level: str = "beginner"
+    question: Optional[str] = None
+    explanation_mode: str = "explain"
+
+
+class VisualSelectionResponse(BaseModel):
+    capabilities: dict
+    selection: dict
+    has_visual: bool
+    generation_available: bool
+
+
+@router.post("/visual/select", response_model=VisualSelectionResponse, tags=["ai"])
+async def visual_select(
+    req: VisualSelectionRequest,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Select an appropriate visual representation for a Programming topic (TASK 12).
+
+    Determines whether a visual representation would genuinely improve the
+    explanation based on topic context. Does NOT generate images, audio,
+    video, or simulations — AQVERA has no configured multimodal provider
+    (FEATURE_REGISTRY AI-29, AI-31, AI-33..AI-40 all NOT IMPLEMENTED).
+    Returns a textual description and accessible fallback instead.
+    """
+    from ai.agents.programming.visual_selection import build_visual_context
+
+    context = build_visual_context(
+        topic=req.topic,
+        topic_key=req.topic_key,
+        learning_objective=req.learning_objective,
+        student_level=req.student_level,
+        question=req.question,
+        explanation_mode=req.explanation_mode,
+    )
+
+    return VisualSelectionResponse(
+        capabilities=context["capabilities"],
+        selection=context["selection"],
+        has_visual=context["has_visual"],
+        generation_available=context["generation_available"],
+    )

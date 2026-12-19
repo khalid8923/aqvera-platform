@@ -364,8 +364,8 @@ export default function OnboardingPage() {
     return (
       <Shell>
         <AuthRequired
-          title="Sign in to set up your academic profile"
-          description="Complete a short onboarding to personalize AQVERA for your studies."
+          title="Workspace unavailable"
+          description="This profile setup could not finish loading. Retry to reconnect."
         />
       </Shell>
     );
@@ -375,8 +375,8 @@ export default function OnboardingPage() {
     return (
       <Shell>
         <PageContainer width="3xl">
-          <div className="rounded-xl border border-border bg-white p-8 text-center sm:p-10">
-            <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-white/25 text-ink">
+          <div className="rounded-xl border border-border bg-surface p-8 text-center sm:p-10">
+            <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-surface-secondary text-ink">
               <CheckCircleIcon size={24} />
             </div>
             <h1 className="font-editorial text-3xl font-semibold text-ink">{t("onboarding.profile_complete")}</h1>
@@ -419,7 +419,7 @@ export default function OnboardingPage() {
               aria-label="Onboarding progress"
             >
               <div
-                className="h-full rounded-full bg-orange transition-all duration-300 motion-reduce:transition-none"
+                className="h-full rounded-full bg-orange-fill transition-all duration-300 motion-reduce:transition-none"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -429,7 +429,7 @@ export default function OnboardingPage() {
             <Alert tone="error">{globalError}</Alert>
           ) : null}
 
-          <div className="rounded-xl border border-border bg-white p-6 sm:p-8">
+          <div className="rounded-xl border border-border bg-surface p-6 sm:p-8">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink">
               {t("onboarding.title")}
             </p>

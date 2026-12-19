@@ -76,7 +76,7 @@ export function ConversationComposer({
         e.preventDefault();
         onSubmit();
       }}
-      className={cn("shrink-0 border-t border-border bg-white p-4 sm:p-6", className)}
+      className={cn("shrink-0 border-t border-border bg-surface p-4 sm:p-6", className)}
     >
       {showModeSelector && mode && onModeChange ? (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
@@ -99,8 +99,8 @@ export function ConversationComposer({
               className={cn(
                 "flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue",
                 mode === m.id
-                  ? "bg-orange text-white border-orange"
-                  : "bg-white border-border text-ink hover:bg-surface-secondary hover:border-border/40",
+                  ? "bg-orange-fill text-white border-orange"
+                  : "bg-surface border-border text-ink hover:bg-surface-secondary hover:border-border/40",
               )}
             >
               {m.label}
@@ -130,7 +130,7 @@ export function ConversationComposer({
             {attachments.map((att) => (
               <div
                 key={att.id}
-                className="flex items-center gap-1.5 rounded-md border border-border bg-white px-2 py-1"
+                className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1"
               >
                 <span className="text-xs text-muted truncate max-w-[120px]">
                   {att.original_filename}
@@ -147,7 +147,7 @@ export function ConversationComposer({
             ))}
             <label
               htmlFor="composer-attach"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-white text-ink hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-ink hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
               aria-label="Add attachment"
             >
               <AttachIcon size={16} />
@@ -164,7 +164,7 @@ export function ConversationComposer({
         ) : (
             <label
               htmlFor="composer-attach"
-              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-white text-ink hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-ink hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
               aria-label="Add attachment"
             >
             <AttachIcon size={16} />

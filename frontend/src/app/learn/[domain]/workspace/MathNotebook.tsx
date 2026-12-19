@@ -92,17 +92,16 @@ export default function MathNotebook() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <PageHeader eyebrow="Math Notebook" title="Sign in to continue" />
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
+          <PageHeader eyebrow="Math Notebook" title="Workspace unavailable" />
+          <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center">
             <PiIcon size={36} className="mb-4 text-math-deep" />
-            <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to open the Mathematics workspace</h2>
+            <h2 className="font-editorial text-xl font-semibold text-ink">Your demo workspace could not reconnect</h2>
             <p className="mt-2 text-sm text-muted">
               Access learning paths, adaptive assessments, formula library, and
               AI-guided mathematics tutoring.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/register">Create account</LinkButton>
-              <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
+              <LinkButton href="/discover">Browse fields</LinkButton>
             </div>
           </div>
         </PageContainer>
@@ -179,7 +178,7 @@ export default function MathNotebook() {
           {/* Left: Lesson context + content */}
           <div className="lg:col-span-8 space-y-6">
             {/* Current context */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2">
                   <PiIcon size={18} className="text-math-deep" />
@@ -202,7 +201,7 @@ export default function MathNotebook() {
             </section>
 
             {/* Lesson content */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <h3 className="font-editorial text-md font-semibold text-ink mb-3">Lesson</h3>
               <div className="prose prose-sm text-sm leading-relaxed text-ink max-w-none">
                 <p>
@@ -224,7 +223,7 @@ export default function MathNotebook() {
             </section>
 
             {/* Navigation */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <div className="flex items-center justify-between gap-4">
                 <Button
                   variant="ghost"
@@ -263,7 +262,7 @@ export default function MathNotebook() {
             />
 
             {/* Math learning paths */}
-            <section className="rounded-xl border border-border bg-white p-4 flex-1 min-h-0 flex flex-col shadow-sm">
+            <section className="rounded-xl border border-border bg-surface p-4 flex-1 min-h-0 flex flex-col shadow-sm">
               <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-secondary px-3 py-2.5 mb-3">
                 <PiIcon size={14} className="text-math-deep" />
                 <span className="text-xs font-semibold uppercase tracking-[0.12em] text-math-deep">
@@ -278,7 +277,7 @@ export default function MathNotebook() {
             </section>
 
             {/* Adaptive assessment flow */}
-            <section className="rounded-xl border border-border bg-white p-4 flex-1 min-h-0 flex flex-col shadow-sm">
+            <section className="rounded-xl border border-border bg-surface p-4 flex-1 min-h-0 flex flex-col shadow-sm">
               <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-secondary px-3 py-2.5 mb-3">
                 <ClipboardIcon size={14} className="text-math-deep" />
                 <span className="text-xs font-semibold uppercase tracking-[0.12em] text-math-deep">

@@ -90,8 +90,6 @@ const STATIC_LABELS: Record<string, string> = {
   "/learning": "Study overview",
   "/resources": "Study resources",
   "/onboarding": "Getting started",
-  "/login": "Sign in",
-  "/register": "Create account",
 };
 
 function isActivePath(pathname: string, href: string) {
@@ -173,7 +171,7 @@ function NavLink({
         "group flex items-center gap-3 rounded-md border-l-2 px-3 py-2.5 text-sm transition-colors",
         active
           ? "border-orange bg-orange-light font-semibold text-ink"
-          : "border-transparent text-muted hover:bg-white/50 hover:text-ink"
+          : "border-transparent text-muted hover:bg-surface-secondary/50 hover:text-ink"
       )}
     >
       <Icon
@@ -219,7 +217,7 @@ function NavSections({
 }
 
 function UserSummary({ compact = false }: { compact?: boolean }) {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   if (!user) return null;
 
   return (
@@ -231,7 +229,9 @@ function UserSummary({ compact = false }: { compact?: boolean }) {
         <span className="block truncate text-sm font-medium text-ink">
           {user.full_name || "Student"}
         </span>
-        <span className="block truncate text-xs text-muted">{user.email}</span>
+        <span className="block truncate text-xs text-muted">
+          {isGuest ? "Demo workspace" : user.email}
+        </span>
       </span>
     </div>
   );
@@ -289,19 +289,10 @@ export function DesktopSidebar() {
       </div>
 
       <div className="shrink-0 border-t border-border p-3 bg-surface-secondary">
-        {isAuthenticated ? (
-          <div className="flex items-center justify-between gap-2">
-            <UserSummary compact />
-            <SignOutButton iconOnly className="shrink-0" />
-          </div>
-        ) : (
-          <Link
-            href="/register"
-            className="flex items-center justify-center rounded-md border border-border px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface hover:text-ink"
-          >
-            إنشاء حساب
-          </Link>
-        )}
+        <div className="flex items-center justify-between gap-2">
+          <UserSummary compact />
+          {!isGuest ? <SignOutButton iconOnly className="shrink-0" /> : null}
+        </div>
       </div>
     </aside>
   );
@@ -314,7 +305,7 @@ export function TopBar({
   onOpenDrawer: () => void;
   drawerOpen: boolean;
 }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isGuest } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -340,7 +331,7 @@ export function TopBar({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-white/95 px-4 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-surface/95 px-4 backdrop-blur sm:px-6">
       <button
         type="button"
         onClick={onOpenDrawer}
@@ -380,7 +371,7 @@ export function TopBar({
             {menuOpen ? (
               <div
                 id="account-menu"
-                className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-lg border border-border bg-white shadow-lg dark:bg-surface dark:border-border"
+                className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-lg border border-border bg-surface shadow-lg"
               >
                 <div className="border-b border-border px-4 py-3">
                   <AccountName as="p" className="text-sm font-medium text-ink" />
@@ -397,23 +388,23 @@ export function TopBar({
                     <SettingsIcon size={17} />
                     Settings
                   </Link>
-                  <Link
-                    href="/onboarding"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-muted transition-colors hover:bg-surface hover:text-ink"
-                  >
-                    <UserIcon size={17} />
-                    Getting started
-                  </Link>
-                  <SignOutButton className="w-full" />
+                  {!isGuest ? (
+                    <Link
+                      href="/onboarding"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-muted transition-colors hover:bg-surface hover:text-ink"
+                    >
+                      <UserIcon size={17} />
+                      Getting started
+                    </Link>
+                  ) : null}
+                  {!isGuest ? <SignOutButton className="w-full" /> : null}
                 </div>
               </div>
             ) : null}
           </div>
         ) : (
-          <span className="text-xs text-muted hidden sm:block">
-            ضيف
-          </span>
+          <span className="text-xs text-muted hidden sm:block">Preparing workspace…</span>
         )}
       </div>
     </header>
@@ -441,13 +432,17 @@ function AccountName({
 }
 
 function AccountEmail() {
-  const { user } = useAuth();
-  return <p className="truncate text-xs text-muted">{user?.email}</p>;
+  const { user, isGuest } = useAuth();
+  return (
+    <p className="truncate text-xs text-muted">
+      {isGuest ? "Private demo workspace" : user?.email}
+    </p>
+  );
 }
 
 export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isGuest } = useAuth();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
 
@@ -503,7 +498,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <div className="fixed inset-0 z-50 md:hidden">
       <div
-        className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-overlay backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -551,18 +546,10 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
         </div>
 
         <div className="shrink-0 border-t border-border p-3 bg-surface-secondary">
-          {isAuthenticated ? (
-            <div className="flex items-center justify-between gap-2">
-              <UserSummary compact />
-              <SignOutButton iconOnly className="shrink-0" />
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <span className="flex items-center justify-center rounded-md border border-border px-3 py-2.5 text-sm text-muted transition-colors hover:bg-surface">
-                ضيف
-              </span>
-            </div>
-          )}
+          <div className="flex items-center justify-between gap-2">
+            <UserSummary compact />
+            {!isGuest ? <SignOutButton iconOnly className="shrink-0" /> : null}
+          </div>
         </div>
       </div>
     </div>

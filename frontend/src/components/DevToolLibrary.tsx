@@ -96,7 +96,7 @@ export function DevToolLibrary({ className }: DevToolLibraryProps) {
     return (
       <section
         className={cn(
-          "rounded-xl border border-slate-border bg-white p-5",
+          "rounded-xl border border-border bg-surface p-5",
           className,
         )}
       >
@@ -128,7 +128,7 @@ export function DevToolLibrary({ className }: DevToolLibraryProps) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search tools…"
-              className="w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-slate focus:outline-none focus:ring-2 focus:ring-slate/40"
+              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/40"
             />
           )}
         </Field>
@@ -143,8 +143,8 @@ export function DevToolLibrary({ className }: DevToolLibraryProps) {
               className={cn(
                 "flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
                 selectedLevel === level
-                  ? "bg-slate text-slate-deep border-slate"
-                  : "border-border text-muted bg-white hover:bg-surface-secondary",
+                  ? "bg-slate-deep text-white border-slate-deep"
+                  : "border-border text-muted bg-surface hover:bg-surface-secondary",
               )}
             >
               <SectionIcon id={level} size={14} className="shrink-0" />
@@ -164,8 +164,8 @@ export function DevToolLibrary({ className }: DevToolLibraryProps) {
               className={cn(
                 "flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
                 selectedCategory === category
-                  ? "bg-slate text-slate-deep border-slate"
-                  : "border-border text-muted bg-white hover:bg-surface-secondary",
+                  ? "bg-slate-deep text-white border-slate-deep"
+                  : "border-border text-muted bg-surface hover:bg-surface-secondary",
               )}
             >
               <SectionIcon id={category} size={14} className="shrink-0" />
@@ -191,12 +191,12 @@ export function DevToolLibrary({ className }: DevToolLibraryProps) {
             className={cn(
               "group rounded-xl border p-3 transition-colors",
               tool.available
-                ? "border-border bg-white hover:border-slate-deep/60 hover:shadow-sm"
-                : "border-slate-light/40 bg-orange-light/20",
+                ? "border-border bg-surface hover:border-border-hover hover:shadow-sm"
+                : "border-border bg-orange-light/20",
             )}
           >
             <div className="flex items-start justify-between gap-2 mb-2">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-light text-slate-deep">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-ink">
                 <SectionIcon id={tool.category} size={14} className="text-muted" />
               </div>
               {tool.available ? null : (
@@ -218,7 +218,7 @@ export function DevToolLibrary({ className }: DevToolLibraryProps) {
                   size="sm"
                   onClick={() => {}}
                   aria-label={`Open ${tool.name} details`}
-                  className="h-8 px-2.5 text-xs text-slate-deep hover:bg-surface-secondary"
+                  className="h-8 px-2.5 text-xs text-ink hover:bg-surface-secondary"
                 >
                   Open
                   <CodeIcon size={12} className="ml-1" />

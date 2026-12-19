@@ -96,7 +96,11 @@ def build_student_context(
     if course_id is not None:
         course = (
             db.query(Course)
-            .filter(Course.id == course_id, Course.owner_id == user.id)
+            .filter(Course.id == course_id)
+            .filter(Course.is_archived == False)  # noqa: E712
+            .filter(
+                (Course.owner_id == user.id) | (Course.is_published == True)  # noqa: E712
+            )
             .first()
         )
 

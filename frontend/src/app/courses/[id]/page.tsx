@@ -240,7 +240,7 @@ export default function CourseWorkspacePage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to open this course workspace, its lessons, and track your progress." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -329,7 +329,7 @@ export default function CourseWorkspacePage() {
         />
 
         {/* Progress overview */}
-        <section className="mt-8 rounded-xl border border-border bg-white p-6">
+        <section className="mt-8 rounded-xl border border-border bg-surface p-6">
           <div className="flex items-center justify-between gap-4 mb-4">
             <div>
               <h2 className="font-editorial text-xl font-semibold text-ink">Your progress</h2>
@@ -361,7 +361,7 @@ export default function CourseWorkspacePage() {
               </div>
             </div>
             {modules.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border bg-white px-6 py-12 text-center">
+              <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center">
                 <p className="text-sm font-medium text-ink">No modules yet</p>
                 <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted">
                   Add a module to begin organizing topics and lessons for this course.
@@ -372,7 +372,7 @@ export default function CourseWorkspacePage() {
                 {modules.map((module) => {
                   const moduleNumber = module.order_index + 1;
                   return (
-                    <div key={module.id} className="rounded-xl border border-border bg-white overflow-hidden">
+                    <div key={module.id} className="rounded-xl border border-border bg-surface overflow-hidden">
                       <div className="flex items-center justify-between border-b border-border bg-surface px-5 py-3">
                         <div>
                           <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
@@ -437,7 +437,7 @@ export default function CourseWorkspacePage() {
             </div>
           </div>
           {totalLessons === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-white px-6 py-12 text-center">
+            <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center">
               {course.is_archived ? (
                 <>
                   <p className="text-sm font-medium text-ink">This course is archived.</p>

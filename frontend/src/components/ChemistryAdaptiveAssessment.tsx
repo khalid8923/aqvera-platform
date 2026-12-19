@@ -102,7 +102,7 @@ export function ChemistryAdaptiveAssessment({
         </span>
         <Badge
           tone={bothCompleted ? "neutral" : "outline"}
-          className={cn(bothCompleted ? "bg-chemistry text-white border-chemistry" : "")}
+          className={cn(bothCompleted ? "bg-chemistry-fill text-white border-chemistry" : "")}
         >
           {STAGES.filter((s) => isStageCompleted(s.id)).length} of {STAGES.length} complete
         </Badge>
@@ -110,7 +110,7 @@ export function ChemistryAdaptiveAssessment({
 
       {!isAuthenticated && (
         <Alert tone="info" className="mb-4">
-          Sign in to access the adaptive assessment for{" "}
+          Reconnect to your demo workspace to access the adaptive assessment for{" "}
           {pathId ?? "your selected path"}.
         </Alert>
       )}

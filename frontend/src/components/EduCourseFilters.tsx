@@ -41,7 +41,7 @@ export function EduCourseFilters({
   return (
     <div
       className={cn(
-        "mb-6 flex flex-col gap-3 rounded-xl border border-border bg-white p-4 lg:flex-row lg:items-end",
+        "mb-6 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 lg:flex-row lg:items-end",
         className,
       )}
     >

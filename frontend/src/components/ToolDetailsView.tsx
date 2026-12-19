@@ -27,7 +27,7 @@ interface ToolDetailsViewProps {
 export function ToolDetailsView({ tool, onBack, onRun, className }: ToolDetailsViewProps) {
   return (
     <div className={cn("flex flex-col h-full", className)}>
-      <div className="border-b border-border bg-white px-5 py-4 sm:px-6 sticky top-0 z-10">
+      <div className="border-b border-border bg-surface px-5 py-4 sm:px-6 sticky top-0 z-10">
         <div className="flex items-center justify-between gap-3">
           <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back to tools library" className="h-9 w-9 shrink-0 -ml-1">
             <ChevronLeftIcon size={17} />
@@ -88,7 +88,7 @@ export function ToolDetailsView({ tool, onBack, onRun, className }: ToolDetailsV
                     required={required}
                     type="text"
                     placeholder={`e.g. ${input.name.toLowerCase()}`}
-                    className="w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/40 disabled:cursor-not-allowed"
+                    className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/40 disabled:cursor-not-allowed"
                     disabled
                   />
                 )}
@@ -105,7 +105,7 @@ export function ToolDetailsView({ tool, onBack, onRun, className }: ToolDetailsV
             {tool.outputs.map((output) => (
               <div
                 key={output.name}
-                className="rounded-lg border border-border bg-white p-3"
+                className="rounded-lg border border-border bg-surface p-3"
               >
                 <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
                   {output.name}
@@ -121,7 +121,7 @@ export function ToolDetailsView({ tool, onBack, onRun, className }: ToolDetailsV
           </div>
         </section>
 
-        <section className="rounded-xl border border-border bg-white p-4">
+        <section className="rounded-xl border border-border bg-surface p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted mb-3">
             Example preview
           </p>

@@ -357,7 +357,7 @@ export default function SettingsPage() {
   if (!isAuthenticated || !user) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to manage your account and study preferences." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -377,14 +377,14 @@ export default function SettingsPage() {
           </Alert>
         ) : null}
 
-        <section aria-labelledby="account-heading" className="rounded-xl border border-border bg-white p-6 sm:p-8">
+        <section aria-labelledby="account-heading" className="rounded-xl border border-border bg-surface p-6 sm:p-8">
           <h2 id="account-heading" className="font-editorial text-xl font-semibold text-ink">
             Account
           </h2>
           <div className="mt-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/25 text-ink">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-ink">
                   <UserIcon size={20} />
                 </span>
                 <div className="min-w-0">
@@ -409,7 +409,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section aria-labelledby="profile-heading" className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-8">
+        <section aria-labelledby="profile-heading" className="mt-6 rounded-xl border border-border bg-surface p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="profile-heading" className="font-editorial text-xl font-semibold text-ink">
               Profile
@@ -482,7 +482,7 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <section aria-labelledby="preferences-heading" className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-8">
+        <section aria-labelledby="preferences-heading" className="mt-6 rounded-xl border border-border bg-surface p-6 sm:p-8">
           <h2 id="preferences-heading" className="font-editorial text-xl font-semibold text-ink">
             Preferences
           </h2>
@@ -592,7 +592,7 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <section aria-labelledby="teaching-preferences-heading" className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-8">
+        <section aria-labelledby="teaching-preferences-heading" className="mt-6 rounded-xl border border-border bg-surface p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="teaching-preferences-heading" className="font-editorial text-xl font-semibold text-ink">
               AI tutor preferences
@@ -711,7 +711,7 @@ export default function SettingsPage() {
           </form>
         </section>
 
-        <section aria-labelledby="onboarding-heading" className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-8">
+        <section aria-labelledby="onboarding-heading" className="mt-6 rounded-xl border border-border bg-surface p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="onboarding-heading" className="font-editorial text-xl font-semibold text-ink">
               Getting started
@@ -750,7 +750,7 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <section aria-labelledby="academic-profile-heading" className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-8">
+        <section aria-labelledby="academic-profile-heading" className="mt-6 rounded-xl border border-border bg-surface p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="academic-profile-heading" className="font-editorial text-xl font-semibold text-ink">
               Academic profile
@@ -1020,7 +1020,7 @@ export default function SettingsPage() {
           </p>
         </section>
 
-        <section aria-labelledby="session-heading" className="mt-6 rounded-xl border border-border bg-white p-6 sm:p-8">
+        <section aria-labelledby="session-heading" className="mt-6 rounded-xl border border-border bg-surface p-6 sm:p-8">
           <h2 id="session-heading" className="font-editorial text-xl font-semibold text-ink">
             Session
           </h2>

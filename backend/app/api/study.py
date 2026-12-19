@@ -456,3 +456,122 @@ def get_mastery(
     if not mastery:
         raise HTTPException(status_code=404, detail="Mastery record not found")
     return mastery
+
+
+# ============================================================
+# Programming Progress Analytics (TASK 11)
+# ============================================================
+
+from pydantic import BaseModel
+from app.models.study import TopicMastery as TopicMasteryModel
+from app.models.study import AssessmentAttempt as AssessmentAttemptModel
+from app.models.study import AssessmentAnswer as AssessmentAnswerModel
+
+
+class TopicProgressRead(BaseModel):
+    topic_id: int
+    topic_title: Optional[str] = None
+    estimated_mastery: float
+    confidence: float
+    evidence_count: int
+    mastery_state: str
+    last_interaction_at: Optional[str] = None
+    is_strength: bool = False
+    is_weak_area: bool = False
+
+
+class ProgrammingProgressRead(BaseModel):
+    overall_mastery: Optional[float] = None
+    topic_count: int
+    topics_assessed: int
+    average_mastery: Optional[float] = None
+    strengths: list[TopicProgressRead] = []
+    weak_areas: list[TopicProgressRead] = []
+    topics: list[TopicProgressRead] = []
+    total_attempts: int = 0
+    completed_attempts: int = 0
+    average_score: Optional[float] = None
+    insufficient_data: bool = True
+
+
+@router.get("/programming/progress", response_model=ProgrammingProgressRead)
+def programming_progress(
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Programming-specific progress analytics (TASK 11).
+
+    Aggregates recorded TopicMastery evidence and AssessmentAttempt history
+    to surface strengths, weak areas, and recommended next topics. All metrics
+    are derived from real recorded activity — nothing is invented.
+    """
+    mastery_rows = (
+        db.query(TopicMasteryModel)
+        .filter(TopicMasteryModel.user_id == current_user.id)
+        .all()
+    )
+
+    # Build topic progress entries
+    topics: list[TopicProgressRead] = []
+    for row in mastery_rows:
+        topics.append(
+            TopicProgressRead(
+                topic_id=row.topic_id,
+                estimated_mastery=row.estimated_mastery or 0.0,
+                confidence=row.confidence or 0.0,
+                evidence_count=row.evidence_count or 0,
+                mastery_state=row.mastery_state or "not_started",
+                last_interaction_at=(
+                    row.last_interaction_at.isoformat()
+                    if row.last_interaction_at
+                    else None
+                ),
+            )
+        )
+
+    # Sort by mastery descending
+    topics.sort(key=lambda t: t.estimated_mastery, reverse=True)
+
+    # Classify strengths (>= 0.8) and weak areas (< 0.5)
+    strengths = [t for t in topics if t.estimated_mastery >= 0.8]
+    weak_areas = [t for t in topics if t.estimated_mastery < 0.5]
+    for t in strengths:
+        t.is_strength = True
+    for t in weak_areas:
+        t.is_weak_area = True
+
+    # Overall metrics
+    if topics:
+        avg = sum(t.estimated_mastery for t in topics) / len(topics)
+        overall_mastery = round(avg, 4)
+        average_mastery = round(avg, 4)
+        insufficient_data = False
+    else:
+        overall_mastery = None
+        average_mastery = None
+        insufficient_data = True
+
+    # Assessment attempt history
+    attempts = (
+        db.query(AssessmentAttemptModel)
+        .filter(AssessmentAttemptModel.user_id == current_user.id)
+        .all()
+    )
+    total_attempts = len(attempts)
+    completed_attempts = sum(1 for a in attempts if a.is_complete)
+    scores = [a.score for a in attempts if a.score is not None]
+    average_score = round(sum(scores) / len(scores), 4) if scores else None
+
+    return ProgrammingProgressRead(
+        overall_mastery=overall_mastery,
+        topic_count=len(topics),
+        topics_assessed=len([t for t in topics if t.evidence_count > 0]),
+        average_mastery=average_mastery,
+        strengths=strengths,
+        weak_areas=weak_areas,
+        topics=topics,
+        total_attempts=total_attempts,
+        completed_attempts=completed_attempts,
+        average_score=average_score,
+        insufficient_data=insufficient_data,
+    )

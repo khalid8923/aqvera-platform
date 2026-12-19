@@ -173,7 +173,7 @@ export function AISystemsFormulaLibrary({ className }: AISystemsFormulaLibraryPr
     return (
       <section
         className={cn(
-          "rounded-xl border border-border bg-white p-5",
+          "rounded-xl border border-border bg-surface p-5",
           className,
         )}
       >

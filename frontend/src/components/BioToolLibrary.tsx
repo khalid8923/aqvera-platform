@@ -97,7 +97,7 @@ export function BioToolLibrary({ className }: BioToolLibraryProps) {
     return (
       <section
         className={cn(
-          "rounded-xl border border-border bg-white p-5",
+          "rounded-xl border border-border bg-surface p-5",
           className,
         )}
       >
@@ -129,7 +129,7 @@ export function BioToolLibrary({ className }: BioToolLibraryProps) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search tools…"
-              className="w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-green focus:outline-none focus:ring-2 focus:ring-green/40"
+              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-green focus:outline-none focus:ring-2 focus:ring-green/40"
             />
           )}
         </Field>
@@ -145,7 +145,7 @@ export function BioToolLibrary({ className }: BioToolLibraryProps) {
                 "flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
                 selectedLevel === level
                   ? "bg-green text-green-deep border-green"
-                  : "border-border text-muted bg-white hover:bg-surface-secondary",
+                  : "border-border text-muted bg-surface hover:bg-surface-secondary",
               )}
             >
               <SectionIcon id={level} size={14} className="shrink-0" />
@@ -181,7 +181,7 @@ export function BioToolLibrary({ className }: BioToolLibraryProps) {
                   className={cn(
                     "group rounded-xl border p-3 transition-colors",
                     tool.available
-                      ? "border-border bg-white hover:border-green-deep/60 hover:shadow-sm"
+                      ? "border-border bg-surface hover:border-green-deep/60 hover:shadow-sm"
                       : "border-green-light/40 bg-orange-light/20",
                   )}
                 >

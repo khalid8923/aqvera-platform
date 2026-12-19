@@ -63,13 +63,13 @@ export function DiscoveryCourseCard({
   return (
     <article
       className={cn(
-        "group relative flex flex-col rounded-xl border border-border bg-white p-5 hover:border-blue/50 hover:shadow-sm transition-colors",
+        "group relative flex flex-col rounded-xl border border-border bg-surface p-5 hover:border-blue/50 hover:shadow-sm transition-colors",
         !isAvailable && "opacity-75",
         className,
       )}
     >
       {!isAvailable && (
-        <div className="absolute top-4 right-4 flex h-6 w-6 items-center justify-center rounded-full bg-orange text-orange-deep text-[10px] font-semibold" aria-label="Unavailable">
+        <div className="absolute top-4 right-4 flex h-6 w-6 items-center justify-center rounded-full bg-orange-fill text-white text-[10px] font-semibold" aria-label="Unavailable">
           ?
         </div>
       )}
@@ -133,7 +133,7 @@ export function DiscoveryCourseCard({
       {course.progress != null && course.progress > 0 && (
         <div className="mt-3 h-1.5 w-full rounded-full bg-surface-secondary overflow-hidden">
           <div
-            className="h-full bg-blue-deep transition-all duration-500"
+            className="h-full bg-blue-fill transition-all duration-500"
             style={{ width: `${Math.min(course.progress, 100)}%` }}
           />
         </div>
@@ -175,7 +175,7 @@ export function DomainDiscoveryCard({
   return (
     <article
       className={cn(
-        "group relative flex flex-col rounded-xl border border-border bg-white p-5 hover:border-blue/50 hover:shadow-sm transition-colors",
+        "group relative flex flex-col rounded-xl border border-border bg-surface p-5 hover:border-blue/50 hover:shadow-sm transition-colors",
         className,
       )}
     >

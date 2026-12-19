@@ -109,7 +109,7 @@ export function Dialog({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
         <div
-          className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]"
+          className="absolute inset-0 bg-overlay backdrop-blur-[2px]"
           onClick={() => closeRef.current()}
           aria-hidden="true"
         />
@@ -121,7 +121,7 @@ export function Dialog({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          "relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl border border-border bg-white shadow-xl focus:outline-none sm:rounded-xl",
+          "relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl border border-border bg-surface shadow-xl focus:outline-none sm:rounded-xl",
           SIZE_CLASSES[size]
         )}
       >

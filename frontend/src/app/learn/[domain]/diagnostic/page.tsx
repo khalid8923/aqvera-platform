@@ -144,7 +144,7 @@ export default function DiagnosticPage() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <div className="rounded-xl border border-border bg-white p-5 animate-pulse">
+          <div className="rounded-xl border border-border bg-surface p-5 animate-pulse">
             <div className="h-5 w-1/3 rounded-md bg-surface-secondary" />
             <div className="mt-4 h-4 w-1/2 rounded-md bg-surface-secondary" />
           </div>
@@ -157,13 +157,12 @@ export default function DiagnosticPage() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <PageHeader eyebrow="Diagnostic" title="Sign in to continue" />
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
+          <PageHeader eyebrow="Diagnostic" title="Workspace unavailable" />
+          <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center">
             <CompassIcon size={36} className="mb-4 text-baby-blue-deep" />
-            <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to assess your level</h2>
+            <h2 className="font-editorial text-xl font-semibold text-ink">Your demo workspace could not reconnect</h2>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/register">Create account</LinkButton>
-              <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
+              <LinkButton href="/discover">Browse fields</LinkButton>
             </div>
           </div>
         </PageContainer>
@@ -183,18 +182,18 @@ export default function DiagnosticPage() {
             description="Here is what AQVERA diagnosed about your knowledge."
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-xl border border-border bg-white p-5">
+            <div className="rounded-xl border border-border bg-surface p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Assessed level</p>
               <p className="mt-2 font-editorial text-2xl font-semibold text-ink">{result.level}</p>
               <p className="mt-1 text-xs text-muted">
                 Confidence: {Math.round(result.confidence * 100)}%
               </p>
             </div>
-            <div className="rounded-xl border border-border bg-white p-5">
+            <div className="rounded-xl border border-border bg-surface p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Concepts assessed</p>
               <p className="mt-2 font-editorial text-2xl font-semibold text-ink">{result.assessed_count}</p>
             </div>
-            <div className="rounded-xl border border-border bg-white p-5">
+            <div className="rounded-xl border border-border bg-surface p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Strengths</p>
               <p className="mt-1 text-sm text-muted leading-relaxed">
                 {result.strengths.join(", ") || "—"}
@@ -261,7 +260,7 @@ export default function DiagnosticPage() {
         />
 
         {!sessionId && !question ? (
-          <div className="rounded-xl border border-border bg-white p-10 text-center">
+          <div className="rounded-xl border border-border bg-surface p-10 text-center">
             <CompassIcon size={40} className="mb-4 text-baby-blue-deep" />
             <h2 className="font-editorial text-xl font-semibold text-ink mb-3">Ready to assess {key}?</h2>
             <p className="mb-6 text-sm text-muted max-w-sm mx-auto">
@@ -293,7 +292,7 @@ export default function DiagnosticPage() {
               <p className="mb-4 text-sm text-muted">{message}</p>
             )}
             <form onSubmit={(e) => { e.preventDefault(); void submitAnswer(); }} className="space-y-4">
-              <div className="rounded-xl border border-border bg-white p-6">
+              <div className="rounded-xl border border-border bg-surface p-6">
                 <p className="text-sm font-medium text-ink">{question?.question_text ?? "Loading question…"}</p>
                 {question?.concept_label && (
                   <p className="mt-1 text-xs text-muted">

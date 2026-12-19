@@ -11,8 +11,8 @@ interface CoverageBadgeProps {
 }
 
 const STATUS_CONFIG: Record<CoverageStatus, { bg: string; text: string; dot: string; label: string }> = {
-  ready: { bg: "bg-success-light", text: "text-success", dot: "bg-success", label: "Ready to learn" },
-  partial: { bg: "bg-orange-light", text: "text-orange-deep", dot: "bg-orange-deep", label: "Partially supported" },
+  ready: { bg: "bg-success-light", text: "text-success", dot: "bg-success-fill", label: "Ready to learn" },
+  partial: { bg: "bg-orange-light", text: "text-orange-deep", dot: "bg-orange-fill-hover", label: "Partially supported" },
   unavailable: { bg: "bg-surface-secondary", text: "text-muted", dot: "bg-muted", label: "Not yet available" },
 };
 

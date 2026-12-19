@@ -13,6 +13,16 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     CORS_ORIGINS: List[str] = ["http://localhost:3000"]
 
+    # --- Anonymous demonstration mode ---
+    # AUTH_DISABLED_TEMPORARILY: student-facing routes run under an isolated
+    # demo identity. Registered accounts, admin routes, and the original auth
+    # implementation remain intact and can be re-enabled by the product owner.
+    DEMO_MODE_ENABLED: bool = True
+    DEMO_SESSION_TTL_DAYS: int = 30
+    DEMO_SESSION_RETENTION_DAYS: int = 60
+    DEMO_SESSION_COOKIE_NAME: str = "aqvera_demo_session"
+    DEMO_SESSION_COOKIE_SAMESITE: str = "lax"
+
     # --- Email / SMTP Configuration ---
     SMTP_HOST: Optional[str] = None
     SMTP_PORT: Optional[int] = None

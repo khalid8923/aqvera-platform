@@ -741,14 +741,14 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
   return (
     <div className="fixed inset-0 z-[200] flex flex-col">
       <div
-        className="absolute inset-0 bg-ink/40 backdrop-blur-sm transition-opacity duration-300"
+        className="absolute inset-0 bg-overlay backdrop-blur-sm transition-opacity duration-300"
         onClick={onClose}
         aria-hidden="true"
       />
 
       <div
         ref={bottomRef}
-        className="absolute right-0 top-0 bottom-0 z-[201] w-full sm:w-[520px] flex flex-col border-l border-baby-blue-deep bg-white shadow-2xl transition-transform duration-300 transform translate-x-full sm:translate-x-0"
+        className="absolute right-0 top-0 bottom-0 z-[201] w-full sm:w-[520px] flex flex-col border-l border-baby-blue-deep bg-surface shadow-2xl transition-transform duration-300 transform translate-x-full sm:translate-x-0"
       >
         <div className="flex items-center justify-between border-b border-baby-blue-deep bg-baby-blue/30 px-4 py-3 shrink-0">
           <div className="flex items-center gap-2">
@@ -811,7 +811,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
 
         {lessonTitle ? (
           <div className="px-4 sm:px-6 pt-2 shrink-0">
-            <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white p-2 text-sm">
+            <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-surface p-2 text-sm">
               <div className="flex h-5 w-5 items-center justify-center rounded-full bg-baby-blue text-baby-blue-text shrink-0">
                 <BookIcon size={12} />
               </div>
@@ -840,8 +840,8 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
                     active
                       ? proMax
                         ? "bg-mint-surface text-dark-green border-mint-accent shadow-sm shadow-mint/30"
-                        : "bg-orange text-ink border-orange"
-                      : "bg-white border-border text-ink hover:bg-surface-secondary hover:border-border/40",
+                        : "bg-orange-fill text-white border-orange"
+                      : "bg-surface border-border text-ink hover:bg-surface-secondary hover:border-border/40",
                   )}
                 >
                   <span className="text-ink">{item.label}</span>
@@ -872,8 +872,8 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
                 className={cn(
                   "flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue",
                   mode === item.mode
-                    ? "bg-orange text-ink border-orange"
-                    : "bg-white border-border text-ink hover:bg-surface-secondary hover:border-border/40",
+                    ? "bg-orange-fill text-white border-orange"
+                    : "bg-surface border-border text-ink hover:bg-surface-secondary hover:border-border/40",
                 )}
               >
                 <span className="text-ink">{item.label}</span>
@@ -935,7 +935,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
 
           <div className="flex flex-col gap-4">
             {showWelcome ? (
-              <div className="rounded-lg border border-border bg-white p-4 sm:p-6">
+              <div className="rounded-lg border border-border bg-surface p-4 sm:p-6">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-baby-blue/50 text-ink">
                     <SparkIcon size={20} />
@@ -961,7 +961,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
                           setMode(item.mode);
                           setInput(item.defaultQuestion);
                         }}
-                        className="rounded-md border border-border px-3 py-2 text-left text-xs text-muted transition-colors hover:border-border/40 hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                        className="rounded-md border border-border px-3 py-2 text-left text-xs text-muted transition-colors hover:border-border/40 hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
                       >
                         {item.label}
                       </button>
@@ -986,9 +986,9 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-ink">
                   <SparkIcon size={16} />
                 </span>
-                <div className="rounded-xl rounded-tl-none border border-border bg-white px-4 py-3">
+                <div className="rounded-xl rounded-tl-none border border-border bg-surface px-4 py-3">
                   <div className="flex items-center gap-2 text-xs text-muted">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange motion-reduce:animate-none" />
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-fill motion-reduce:animate-none" />
                     {stopGeneration ? "Stopping…" : aiStatus?.configured ? "Thinking…" : "Saving message…"}
                   </div>
                   {stopGeneration ? (
@@ -1033,7 +1033,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
 
             {adaptive.sessionId && (
               <>
-                <div className="mb-3 rounded-lg border border-border bg-white p-3 text-sm">
+                <div className="mb-3 rounded-lg border border-border bg-surface p-3 text-sm">
                   <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-1">
                     Phase: {adaptive.phase}
                   </p>
@@ -1067,7 +1067,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
 
                 {adaptive.phase === "test" && adaptive.question && (
                   <form onSubmit={handleAdaptiveAnswerSubmit} className="space-y-3">
-                    <div className="rounded-lg border border-border bg-white p-3">
+                    <div className="rounded-lg border border-border bg-surface p-3">
                       <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-2">
                         Comprehension check
                       </p>
@@ -1115,7 +1115,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
                 )}
 
                 {adaptive.diagnosis && (
-                  <div className="mt-3 rounded-lg border border-border bg-white p-3">
+                  <div className="mt-3 rounded-lg border border-border bg-surface p-3">
                     <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-2">
                       Diagnosis
                     </p>
@@ -1140,7 +1140,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
                 )}
 
                 {adaptive.adaptedExplanation && (
-                  <div className="mt-3 rounded-lg border border-border bg-white p-3">
+                  <div className="mt-3 rounded-lg border border-border bg-surface p-3">
                     <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted mb-2">
                       Adapted explanation
                     </p>
@@ -1174,7 +1174,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
                 )}
 
                 {adaptive.phase === "track" && (
-                  <div className="mt-3 rounded-lg border border-border bg-white p-3">
+                  <div className="mt-3 rounded-lg border border-border bg-surface p-3">
                     <p className="text-sm font-medium text-ink">Session complete.</p>
                     <p className="mt-1 text-xs text-muted">
                       Your learning evidence has been recorded. Mastery was updated through validated
@@ -1187,7 +1187,7 @@ export function AiPanel({ open, onClose, courseId, lessonId, lessonTitle }: AiPa
             )}
 
             {!adaptive.sessionId && (
-              <div className="rounded-lg border border-border bg-white p-4 text-center">
+              <div className="rounded-lg border border-border bg-surface p-4 text-center">
                 <p className="text-sm text-muted">Start an adaptive learning session for this course.</p>
                 <Button onClick={startAdaptiveSession} loading={adaptive.loading} disabled={adaptive.loading}>
                   Start adaptive session

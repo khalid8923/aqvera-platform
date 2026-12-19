@@ -61,9 +61,9 @@ export function AgentActionDisplay({
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-baby-blue/50 text-baby-blue-text">
           <SparkIcon size={16} className="animate-spin motion-reduce:animate-none" />
         </div>
-        <div className="rounded-xl rounded-tl-none border border-border bg-white px-4 py-3">
+        <div className="rounded-xl rounded-tl-none border border-border bg-surface px-4 py-3">
           <div className="flex items-center gap-2 text-xs text-muted">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange motion-reduce:animate-none" />
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-fill motion-reduce:animate-none" />
             {description || label}…
           </div>
         </div>
@@ -144,7 +144,7 @@ export function AgentActionDisplay({
                   <span>Details</span>
                   <ChevronRightIcon size={10} className="transition-transform group-open:rotate-90" />
                 </summary>
-                <pre className="mt-2 rounded-md bg-white p-3 text-xs text-ink overflow-auto max-h-40">
+                <pre className="mt-2 rounded-md bg-surface p-3 text-xs text-ink overflow-auto max-h-40">
                   {JSON.stringify(resultData, null, 2)}
                 </pre>
               </details>

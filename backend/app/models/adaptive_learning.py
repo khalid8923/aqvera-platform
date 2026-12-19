@@ -467,3 +467,66 @@ class StudentConceptMastery(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "concept_id", name="uq_student_concept_mastery_user_concept"),
     )
+
+
+# ---------------------------------------------------------------------------
+# Track / Specialization
+# ---------------------------------------------------------------------------
+
+
+class Track(Base):
+    """A track (specialization) within an academic domain.
+
+    Tracks are coherent programs of study within a domain, e.g. "Web Frontend
+    Development" within Programming. They own an ordered set of courses and
+    carry catalog status and visibility metadata.
+
+    Tracks are additive to the existing academic_domains -> subjects -> concepts
+    hierarchy. No existing table or column is modified.
+    """
+
+    __tablename__ = "tracks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    domain_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("academic_domains.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    key: Mapped[str] = mapped_column(String(64), nullable=False)
+    label: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    order_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32), default="published", nullable=False
+    )  # draft | review | approved | published | archived
+    difficulty_level: Mapped[Optional[str]] = mapped_column(
+        String(32), nullable=True
+    )  # beginner | intermediate | advanced
+    estimated_hours: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+
+    created_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    domain: Mapped["AcademicDomain"] = relationship("AcademicDomain", back_populates="tracks")
+
+    courses: Mapped[list["Course"]] = relationship(
+        "Course", back_populates="track", cascade="all, delete-orphan", order_by="Course.title"
+    )
+
+    __table_args__ = (
+        UniqueConstraint("domain_id", "key", name="uq_tracks_domain_key"),
+    )
+
+
+AcademicDomain.tracks: Mapped[list["Track"]] = relationship(
+    "Track", back_populates="domain", cascade="all, delete-orphan", order_by="Track.order_index"
+)

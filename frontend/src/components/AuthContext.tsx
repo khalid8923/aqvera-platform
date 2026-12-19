@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, createContext, useContext, ReactNode } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { extractErrorMessage } from "@/lib/error-utils";
 
 interface User {
   id: number;
@@ -18,6 +16,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   isGuest: boolean;
+  sessionError: string | null;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName?: string) => Promise<void>;
   loginWithGoogle: (credential: string) => Promise<void>;
@@ -29,6 +28,7 @@ interface AuthContextType {
   getOnboarding: () => Promise<{ welcome_seen: boolean; language_selected: boolean; interests_selected: boolean; first_course_created: boolean; first_material_uploaded: boolean; tutor_introduced: boolean; completed: boolean } | null>;
   completeOnboardingStep: (step: string) => Promise<void>;
   apiFetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+  retryDemoSession: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -50,161 +50,207 @@ function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
 
-function getRefreshToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
-}
-
-function setTokens(accessToken: string, refreshToken: string) {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(TOKEN_KEY, accessToken);
-  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-}
-
 function clearTokens() {
   if (typeof window === "undefined") return;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
 }
 
+function withCredentials(init: RequestInit = {}): RequestInit {
+  return { ...init, credentials: init.credentials ?? "include" };
+}
+
+function isDemoSessionRequest(input: RequestInfo | URL): boolean {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+  return url.includes("/api/auth/demo-session") || url.includes("/api/auth/guest-session");
+}
+
 /**
  * AUTH_DISABLED_TEMPORARILY
  * ==========================
- * نظام المصادقة معطل مؤقتًا بناءً على طلب المستخدم.
- * المنصة تعمل الآن في وضع Guest دائم - لا يفرض تسجيل الدخول على أي صفحة.
- * يتم الاحتفاظ بكل كود المصادقة الأصلي معطلاً باستخدام تعليقات AUTH_DISABLED_TEMPORARILY
- * لإمكانية إعادة تفعيله مستقبلًا بسهولة.
+ * The original registered-user authentication implementation is preserved.
+ * Until demonstration mode is switched off, the student experience bootstraps
+ * an isolated anonymous demo session through an HttpOnly cookie instead of
+ * requiring login or account creation.
  *
- * التغييرات الرئيسية:
- * 1. isAuthenticated يعود true دائمًا (الضيف يُعامل كمستخدم مصادق للدخول للصفحات)
- * 2. isGuest يعود true دائمًا ما لم يسجل المستخدم دخولاً حقيقياً
- * 3. تم إزالة كل Route Guard أو Redirect يمنع فتح الصفحات بدون تسجيل دخول
- * 4. الدوال login, register, logout، إلخ، ما زالت موجودة ولكنها معطلة (لا تفعل شيئًا)')
- * 5. apiFetch لا يضيف Authorization header ما لم يكن هناك توكن حقيقي
+ * Important properties:
+ * 1. No shared global guest identity: every browser gets its own cookie-bound
+ *    demo user and can only read its own rows.
+ * 2. The cookie is opaque, HttpOnly, and lasts across refreshes/browser restarts.
+ * 3. Registered-user bearer authentication still works and takes precedence.
+ * 4. Admin and account-management endpoints remain protected on the backend.
  */
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // AUTH_DISABLED_TEMPORARILY:guest هو Guest دائم
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isGuest, setIsGuest] = useState<boolean>(true);
-  const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
-  const pathname = usePathname();
-  const onboardingRedirectDone = useRef(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const demoBootstrapRef = useRef<Promise<User | null> | null>(null);
+  const tokenRef = useRef<string | null>(null);
 
-  // AUTH_DISABLED_TEMPORARILY: apiFetch معطل - لا يضيف توكن مصادقة
-  // التوكن يُ gửi فقط إذا كان موجودًا في localStorage (تسجيل دخول حقيقي)
-  const apiFetch = useCallback(
-    async (input: RequestInfo | URL, init: RequestInit = {}) => {
-      const headers: Record<string, string> = {};
-      if (init.headers) {
-        if (init.headers instanceof Headers) {
-          init.headers.forEach((val, key) => {
-            headers[key] = val;
-          });
-        } else if (Array.isArray(init.headers)) {
-          init.headers.forEach(([k, v]) => {
-            headers[k] = v;
-          });
-        } else {
-          Object.assign(headers, init.headers);
-        }
-      }
-      if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-      }
-      const resolvedInput = typeof input === "string" ? resolveApiUrl(input) : input;
-      return fetch(resolvedInput, { ...init, headers });
-    },
-    [token]
-  );
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
 
-  // AUTH_DISABLED_TEMPORARILY: لا يوجد Redirect إلى Onboarding للضيوف
-  const maybeRedirectToOnboarding = useCallback(async () => {
-    // guests لا يُعاد توجيههم إلى Onboarding
-    if (isGuest) {
-      onboardingRedirectDone.current = true;
-      return;
-    }
-    const exempt = ["/onboarding", "/login", "/register", "/settings"];
-    if (exempt.includes(pathname)) {
-      onboardingRedirectDone.current = true;
-      return;
-    }
-    try {
-      const res = await apiFetch("/api/student/onboarding/status");
-      onboardingRedirectDone.current = true;
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data.onboarding_completed === false) {
-        router.push("/onboarding");
-      }
-    } catch {
-      onboardingRedirectDone.current = true;
-    }
-  }, [apiFetch, pathname, router, isGuest]);
+  const loadDemoSession = useCallback(async (): Promise<User | null> => {
+    if (demoBootstrapRef.current) return demoBootstrapRef.current;
 
-  // AUTH_DISABLED_TEMPORARILY: initAuth لا يفرض مصادقة - يعمل في وضع Guest مباشرة
+    const promise = (async () => {
+      const sessionRes = await fetch(resolveApiUrl("/api/auth/demo-session"), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!sessionRes.ok) {
+        throw new Error(
+          sessionRes.status >= 500
+            ? "The demonstration workspace could not be reached."
+            : "The demonstration session could not be created.",
+        );
+      }
+
+      const profileRes = await fetch(resolveApiUrl("/api/auth/profile"), {
+        credentials: "include",
+      });
+      if (!profileRes.ok) {
+        throw new Error("The demonstration workspace could not be loaded.");
+      }
+      const profile = (await profileRes.json()) as User;
+      tokenRef.current = null;
+      setUser(profile);
+      setToken(null);
+      setIsGuest(true);
+      setSessionError(null);
+      return profile;
+    })().finally(() => {
+      demoBootstrapRef.current = null;
+    });
+
+    demoBootstrapRef.current = promise;
+    return promise;
+  }, []);
+
+  // AUTH_DISABLED_TEMPORARILY: no forced login redirect. The workspace is
+  // prepared automatically before student-facing pages render.
   useEffect(() => {
     let cancelled = false;
+
     async function initAuth() {
       const currentToken = getToken();
-      if (!currentToken) {
-        // لا توكن = Guest دائم، لا يوجد خطأ، لا يوجد Redirect
+      if (currentToken) {
+        try {
+          const res = await fetch(resolveApiUrl("/api/auth/profile"), {
+            credentials: "include",
+            headers: { Authorization: `Bearer ${currentToken}` },
+          });
+          if (res.ok) {
+            const data = (await res.json()) as User;
+            if (!cancelled) {
+              tokenRef.current = currentToken;
+              setUser(data);
+              setToken(currentToken);
+              setIsGuest(false);
+              setSessionError(null);
+              setIsLoading(false);
+            }
+            return;
+          }
+          clearTokens();
+        } catch {
+          // Fall through to the anonymous demonstration workspace.
+        }
+      }
+
+      try {
+        await loadDemoSession();
+        if (!cancelled) setIsLoading(false);
+      } catch (error) {
         if (!cancelled) {
-          setToken(null);
-          setUser(null);
-          setIsGuest(true);
+          setSessionError(
+            error instanceof Error
+              ? error.message
+              : "The demonstration workspace could not be created.",
+          );
+          setIsGuest(false);
           setIsLoading(false);
         }
-        return;
-      }
-      if (!cancelled) {
-        setToken(currentToken);
-        setIsGuest(false);
-      }
-      try {
-        const res = await fetch(resolveApiUrl("/api/auth/profile"), {
-          headers: { Authorization: `Bearer ${currentToken}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (!cancelled) {
-            setUser(data);
-            await maybeRedirectToOnboarding();
-          }
-        } else {
-          clearTokens();
-          if (!cancelled) {
-            setToken(null);
-            setUser(null);
-            setIsGuest(true);
-          }
-        }
-      } catch {
-        if (!cancelled) {
-          setUser(null);
-          setIsGuest(true);
-        }
-      } finally {
-        if (!cancelled) setIsLoading(false);
       }
     }
+
     void initAuth();
     return () => {
       cancelled = true;
     };
-  }, [maybeRedirectToOnboarding]);
+  }, [loadDemoSession]);
+
+  // AUTH_DISABLED_TEMPORARILY: demo workspaces never redirect to onboarding.
+  // The original onboarding redirect remains in the registered-user flow on
+  // the backend; it is intentionally not invoked while demo mode is active.
+
+  const apiFetch = useCallback(
+    async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const buildInit = (authToken: string | null): RequestInit => {
+        const headers = new Headers(init.headers);
+        if (authToken) {
+          headers.set("Authorization", `Bearer ${authToken}`);
+        } else {
+          headers.delete("Authorization");
+        }
+        return withCredentials({ ...init, headers });
+      };
+
+      const resolvedInput = typeof input === "string" ? resolveApiUrl(input) : input;
+      let response = await fetch(resolvedInput, buildInit(tokenRef.current));
+
+      // A demo session can expire after long inactivity. Recover it once and
+      // replay the request instead of showing an account-required screen.
+      if (
+        response.status === 401 &&
+        !tokenRef.current &&
+        !isDemoSessionRequest(input)
+      ) {
+        try {
+          const profile = await loadDemoSession();
+          if (profile) {
+            response = await fetch(resolvedInput, buildInit(null));
+          }
+        } catch {
+          // Keep the original 401 response; the UI reports the failure.
+        }
+      }
+      return response;
+    },
+    [loadDemoSession],
+  );
+
+  const retryDemoSession = useCallback(async () => {
+    setIsLoading(true);
+    setSessionError(null);
+    try {
+      await loadDemoSession();
+      setIsLoading(false);
+    } catch (error) {
+      setSessionError(
+        error instanceof Error ? error.message : "The demonstration workspace could not be created.",
+      );
+      setIsLoading(false);
+    }
+  }, [loadDemoSession]);
 
   const fetchUserProfile = useCallback(async () => {
     const currentToken = getToken();
-    if (!currentToken) return;
+    if (!currentToken) {
+      await retryDemoSession();
+      return;
+    }
     const res = await fetch(resolveApiUrl("/api/auth/profile"), {
+      credentials: "include",
       headers: { Authorization: `Bearer ${currentToken}` },
     });
     if (res.ok) {
-      const data = await res.json();
+      const data = (await res.json()) as User;
       setUser(data);
     } else {
       clearTokens();
@@ -212,85 +258,122 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setIsGuest(true);
     }
-  }, []);
+  }, [retryDemoSession]);
 
-  // AUTH_DISABLED_TEMPORARILY: login معطل - لا يفرض مصادقة
+  // AUTH_DISABLED_TEMPORARILY: login form is not exposed in demo mode.
   const login = useCallback(
     async (_email: string, _password: string) => {
-      // تسجيل الدخول معطل مؤقتًا. يتم الاحتفاظ بالدالة للتوافق المستقبلي.
-      // يمكن إعادة تفعيلها بسهولة بإزالة تعليق AUTH_DISABLED_TEMPORARILY.
-      console.log("[AUTH_DISABLED_TEMPORARILY] Login disabled - guest mode active");
+      console.log("[AUTH_DISABLED_TEMPORARILY] Login form disabled - demo mode active");
       return;
     },
     []
   );
 
-  // AUTH_DISABLED_TEMPORARILY: loginWithGoogle معطل
+  // AUTH_DISABLED_TEMPORARILY: Google sign-in is not exposed in demo mode.
   const loginWithGoogle = useCallback(
     async (_credential: string) => {
-      console.log("[AUTH_DISABLED_TEMPORARILY] Google login disabled - guest mode active");
+      console.log("[AUTH_DISABLED_TEMPORARILY] Google login disabled - demo mode active");
       return;
     },
     []
   );
 
-  // AUTH_DISABLED_TEMPORARILY: register معطل
+  // AUTH_DISABLED_TEMPORARILY: registration is not exposed in demo mode.
   const register = useCallback(
     async (_email: string, _password: string, _fullName?: string) => {
-      console.log("[AUTH_DISABLED_TEMPORARILY] Registration disabled - guest mode active");
+      console.log("[AUTH_DISABLED_TEMPORARILY] Registration disabled - demo mode active");
       return;
     },
     []
   );
 
-  // AUTH_DISABLED_TEMPORARILY: logout معطل (لا يوجد تسجيل دخول للإلغاء)
+  // AUTH_DISABLED_TEMPORARILY: ending a demo workspace starts a new isolated
+  // workspace instead of exposing a sign-in form.
   const logout = useCallback(async () => {
-    console.log("[AUTH_DISABLED_TEMPORARILY] Logout disabled - guest mode active");
+    try {
+      if (isGuest) {
+        await fetch(resolveApiUrl("/api/auth/demo-session"), {
+          method: "DELETE",
+          credentials: "include",
+        });
+      } else {
+        await fetch(resolveApiUrl("/api/auth/logout"), {
+          method: "POST",
+          credentials: "include",
+        });
+      }
+    } catch {
+      // A failed revoke must not strand the visitor on an empty screen.
+    }
     clearTokens();
+    tokenRef.current = null;
     setToken(null);
     setUser(null);
     setIsGuest(true);
-    setIsLoading(false);
-  }, []);
+    setIsLoading(true);
+    await retryDemoSession();
+  }, [isGuest, retryDemoSession]);
 
   const updateProfile = useCallback(
-    async (_data: { full_name?: string; language?: string }) => {
-      console.log("[AUTH_DISABLED_TEMPORARILY] Profile update disabled - guest mode active");
-      return;
+    async (data: { full_name?: string; language?: string }) => {
+      const res = await apiFetch("/api/auth/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        throw new Error("Could not update the demonstration profile.");
+      }
+      const updated = (await res.json()) as User;
+      setUser(updated);
     },
-    []
+    [apiFetch],
   );
 
   const getPreferences = useCallback(async () => {
-    console.log("[AUTH_DISABLED_TEMPORARILY] Get preferences disabled - guest mode active");
-    return null;
-  }, []);
+    const res = await apiFetch("/api/auth/preferences");
+    if (!res.ok) return null;
+    return res.json();
+  }, [apiFetch]);
 
   const updatePreferences = useCallback(
-    async (_data: { language?: string; theme?: string; email_notifications?: boolean; study_reminders?: boolean }) => {
-      console.log("[AUTH_DISABLED_TEMPORARILY] Update preferences disabled - guest mode active");
-      return;
+    async (data: { language?: string; theme?: string; email_notifications?: boolean; study_reminders?: boolean }) => {
+      await apiFetch("/api/auth/preferences", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
     },
-    []
+    [apiFetch],
   );
 
   const getOnboarding = useCallback(async () => {
-    console.log("[AUTH_DISABLED_TEMPORARILY] Get onboarding disabled - guest mode active");
-    return null;
-  }, []);
+    const res = await apiFetch("/api/auth/onboarding");
+    if (!res.ok) return null;
+    const data = await res.json();
+    return {
+      welcome_seen: Boolean(data.welcome_seen),
+      language_selected: Boolean(data.language_selected),
+      interests_selected: Boolean(data.interests_selected),
+      first_course_created: Boolean(data.first_course_created),
+      first_material_uploaded: Boolean(data.first_material_uploaded),
+      tutor_introduced: Boolean(data.tutor_introduced),
+      completed: Boolean(data.completed),
+    };
+  }, [apiFetch]);
 
-  const completeOnboardingStep = useCallback(async (_step: string) => {
-    console.log("[AUTH_DISABLED_TEMPORARILY] Complete onboarding disabled - guest mode active");
-    return;
-  }, []);
+  const completeOnboardingStep = useCallback(async (step: string) => {
+    await apiFetch(`/api/auth/onboarding/${step}`, { method: "POST" });
+  }, [apiFetch]);
 
   const ctx: AuthContextType = {
     user,
     token,
     isLoading,
-    // AUTH_DISABLED_TEMPORARILY:guest يُعامل كمستخدم مصادق للدخول للصفحات
-    isAuthenticated: true,
+    // AUTH_DISABLED_TEMPORARILY: the demo session is a real, isolated identity.
+    isAuthenticated: Boolean(user),
     isGuest,
+    sessionError,
     login,
     register,
     loginWithGoogle,
@@ -302,7 +385,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getOnboarding,
     completeOnboardingStep,
     apiFetch,
+    retryDemoSession,
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-6 text-ink">
+        <div className="w-full max-w-sm text-center" role="status" aria-live="polite">
+          <div className="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-2 border-border border-t-blue motion-reduce:animate-none" />
+          <p className="text-sm font-medium">Preparing your workspace</p>
+          <p className="mt-1 text-xs text-muted">
+            Setting up a private learning space for this browser.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (sessionError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-6 text-ink">
+        <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 text-center">
+          <h1 className="font-editorial text-xl font-semibold">Workspace unavailable</h1>
+          <p className="mt-2 text-sm text-muted">{sessionError}</p>
+          <button
+            type="button"
+            onClick={() => void retryDemoSession()}
+            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-md bg-blue-fill px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <AuthContext.Provider value={ctx}>

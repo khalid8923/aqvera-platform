@@ -34,7 +34,7 @@ export function ToolDomainCard({
         "group block rounded-xl border p-4 transition-colors",
         selected
           ? "bg-orange-light border-orange text-ink"
-          : "border-border bg-white text-ink hover:border-blue-deep/60 hover:shadow-sm",
+          : "border-border bg-surface text-ink hover:border-blue/60 hover:shadow-sm",
       )}
     >
       <div className="flex items-center justify-between gap-3 mb-2">

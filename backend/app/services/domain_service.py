@@ -20,6 +20,7 @@ from app.models.adaptive_learning import (
     Subject,
     Concept,
     ConceptPrerequisite,
+    Track,
 )
 from app.services import academic_registry
 
@@ -87,16 +88,252 @@ _DOMAIN_SEEDS: list[DomainSeed] = [
         label="AI Systems",
         description="AI engineering: foundation models, LLMs, RAG, agents, multimodal AI, and AI application deployment.",
     ),
+    DomainSeed(
+        key="history",
+        label="History",
+        description="World history, civilizations, historical methods, and historiography.",
+    ),
+    DomainSeed(
+        key="philosophy",
+        label="Philosophy",
+        description="Ethics, logic, metaphysics, epistemology, and major philosophical traditions.",
+    ),
+    DomainSeed(
+        key="geography",
+        label="Geography",
+        description="Physical and human geography, cartography, and spatial analysis.",
+    ),
+    DomainSeed(
+        key="psychology",
+        label="Psychology",
+        description="Cognitive, behavioral, developmental, and clinical psychology.",
+    ),
+    DomainSeed(
+        key="sociology",
+        label="Sociology",
+        description="Social institutions, inequality, culture, and social change.",
+    ),
+    DomainSeed(
+        key="political_science",
+        label="Political Science",
+        description="Governance, political theory, international relations, and public policy.",
+    ),
+    DomainSeed(
+        key="law",
+        label="Law",
+        description="Legal systems, jurisprudence, contracts, and constitutional law.",
+    ),
+    DomainSeed(
+        key="medicine",
+        label="Medicine",
+        description="Anatomy, physiology, pathology, pharmacology, and clinical practice.",
+    ),
+    DomainSeed(
+        key="nursing",
+        label="Nursing",
+        description="Patient care, nursing theory, health assessment, and clinical skills.",
+    ),
+    DomainSeed(
+        key="astronomy",
+        label="Astronomy",
+        description="Planetary science, stellar evolution, cosmology, and observational astronomy.",
+    ),
+    DomainSeed(
+        key="music",
+        label="Music",
+        description="Music theory, history, performance, and composition.",
+    ),
 ]
 
 
 _DOMAIN_LABELS = {seed.key: seed.label for seed in _DOMAIN_SEEDS}
 
 
+@dataclass(frozen=True)
+class TrackSeed:
+    domain_key: str
+    key: str
+    label: str
+    description: Optional[str]
+    order_index: int
+    is_active: bool
+    status: str
+    difficulty_level: Optional[str]
+    estimated_hours: Optional[float]
+
+
+_TRACK_SEEDS: list[TrackSeed] = [
+    # Programming domain tracks
+    TrackSeed(
+        domain_key="programming",
+        key="computer-science-fundamentals",
+        label="Computer Science Fundamentals",
+        description="Foundations of computing: algorithms, data structures, and computational thinking.",
+        order_index=1,
+        is_active=True,
+        status="published",
+        difficulty_level="beginner",
+        estimated_hours=120,
+    ),
+    TrackSeed(
+        domain_key="programming",
+        key="web-frontend-development",
+        label="Frontend Development",
+        description="Building user interfaces with HTML, CSS, JavaScript, and modern frameworks.",
+        order_index=2,
+        is_active=True,
+        status="published",
+        difficulty_level="beginner",
+        estimated_hours=100,
+    ),
+    TrackSeed(
+        domain_key="programming",
+        key="web-backend-development",
+        label="Backend Development",
+        description="Server-side development: APIs, databases, authentication, and deployment.",
+        order_index=3,
+        is_active=True,
+        status="published",
+        difficulty_level="intermediate",
+        estimated_hours=120,
+    ),
+    TrackSeed(
+        domain_key="programming",
+        key="database-systems",
+        label="Database Systems",
+        description="Relational and NoSQL databases: design, querying, optimization, and administration.",
+        order_index=4,
+        is_active=True,
+        status="published",
+        difficulty_level="intermediate",
+        estimated_hours=80,
+    ),
+    TrackSeed(
+        domain_key="programming",
+        key="android-development",
+        label="Android Development",
+        description="Native Android application development with Kotlin and the Android SDK.",
+        order_index=5,
+        is_active=True,
+        status="published",
+        difficulty_level="intermediate",
+        estimated_hours=100,
+    ),
+    TrackSeed(
+        domain_key="programming",
+        key="ios-development",
+        label="iOS Development",
+        description="Native iOS application development with Swift and SwiftUI.",
+        order_index=6,
+        is_active=True,
+        status="published",
+        difficulty_level="intermediate",
+        estimated_hours=100,
+    ),
+    TrackSeed(
+        domain_key="programming",
+        key="cross-platform-mobile-development",
+        label="Cross-Platform Mobile Development",
+        description="Mobile applications for multiple platforms with Flutter and related tools.",
+        order_index=7,
+        is_active=True,
+        status="published",
+        difficulty_level="intermediate",
+        estimated_hours=110,
+    ),
+]
+
+
+def seed_track_catalog(db: Session) -> dict[str, int]:
+    """Create missing track catalog entries without overwriting existing ones.
+
+    Idempotent: existing rows are never modified. Returns created/existing counts.
+    """
+    created = 0
+    existing = 0
+    for seed in _TRACK_SEEDS:
+        domain = (
+            db.query(AcademicDomain)
+            .filter(AcademicDomain.key == seed.domain_key)
+            .first()
+        )
+        if domain is None:
+            continue
+        current = (
+            db.query(Track)
+            .filter(Track.domain_id == domain.id, Track.key == seed.key)
+            .first()
+        )
+        if current is not None:
+            existing += 1
+            continue
+        db.add(
+            Track(
+                domain_id=domain.id,
+                key=seed.key,
+                label=seed.label,
+                description=seed.description,
+                order_index=seed.order_index,
+                is_active=seed.is_active,
+                status=seed.status,
+                difficulty_level=seed.difficulty_level,
+                estimated_hours=seed.estimated_hours,
+            )
+        )
+        created += 1
+    db.commit()
+    return {"created": created, "existing": existing, "total": len(_TRACK_SEEDS)}
+
+
+def list_tracks(db: Session, domain_key: str) -> list[Track]:
+    """List all tracks for a domain, ordered by order_index then key."""
+    domain = db.query(AcademicDomain).filter(AcademicDomain.key == domain_key).first()
+    if domain is None:
+        return []
+    return (
+        db.query(Track)
+        .filter(Track.domain_id == domain.id)
+        .order_by(Track.order_index.asc(), Track.key.asc())
+        .all()
+    )
+
+
+def get_track(db: Session, domain_key: str, track_key: str) -> Optional[Track]:
+    """Get a single track by domain key and track key."""
+    domain = db.query(AcademicDomain).filter(AcademicDomain.key == domain_key).first()
+    if domain is None:
+        return None
+    return (
+        db.query(Track)
+        .filter(Track.domain_id == domain.id, Track.key == track_key)
+        .first()
+    )
+
+
+def count_tracks_for_domain(db: Session, domain_key: str) -> dict[str, int]:
+    """Return track counts for a domain: total, active, published."""
+    domain = db.query(AcademicDomain).filter(AcademicDomain.key == domain_key).first()
+    if domain is None:
+        return {"total": 0, "active": 0, "published": 0}
+    total = db.query(Track).filter(Track.domain_id == domain.id).count()
+    active = (
+        db.query(Track)
+        .filter(Track.domain_id == domain.id, Track.is_active.is_(True))
+        .count()
+    )
+    published = (
+        db.query(Track)
+        .filter(Track.domain_id == domain.id, Track.status == "published")
+        .count()
+    )
+    return {"total": total, "active": active, "published": published}
+
+
 def seed_domain_catalog(db: Session) -> dict[str, int]:
     """Create missing domain catalog entries without overwriting existing ones.
 
     Idempotent: existing rows are never modified. Returns created/existing counts.
+    Also seeds the track catalog for domains that have track definitions.
     """
     created = 0
     existing = 0
@@ -120,7 +357,18 @@ def seed_domain_catalog(db: Session) -> dict[str, int]:
         )
         created += 1
     db.commit()
-    return {"created": created, "existing": existing, "total": len(_DOMAIN_SEEDS)}
+
+    # Seed tracks after domains are in place.
+    track_result = seed_track_catalog(db)
+
+    return {
+        "created": created,
+        "existing": existing,
+        "total": len(_DOMAIN_SEEDS),
+        "tracks_created": track_result["created"],
+        "tracks_existing": track_result["existing"],
+        "tracks_total": track_result["total"],
+    }
 
 
 def domain_labels() -> dict[str, str]:

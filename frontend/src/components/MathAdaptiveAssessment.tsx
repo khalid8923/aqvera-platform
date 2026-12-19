@@ -102,7 +102,7 @@ export function MathAdaptiveAssessment({
         </span>
         <Badge
           tone={bothCompleted ? "neutral" : "outline"}
-          className={cn(bothCompleted ? "bg-math text-white border-math" : "")}
+          className={cn(bothCompleted ? "bg-math-fill text-white border-math" : "")}
         >
           {STAGES.filter((s) => isStageCompleted(s.id)).length} of {STAGES.length} complete
         </Badge>
@@ -110,7 +110,7 @@ export function MathAdaptiveAssessment({
 
       {!isAuthenticated && (
         <Alert tone="info" className="mb-4">
-          Sign in to access the adaptive assessment for{" "}
+          Reconnect to your demo workspace to access the adaptive assessment for{" "}
           {pathId ?? "your selected path"}.
         </Alert>
       )}

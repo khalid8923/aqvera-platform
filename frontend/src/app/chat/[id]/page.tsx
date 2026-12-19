@@ -519,17 +519,17 @@ export default function ChatPage() {
     return (
       <Shell>
         <PageContainer width="3xl">
-          <div className="flex flex-col items-center rounded-xl border border-border bg-white px-6 py-16 text-center">
-            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-white text-ink">
+          <div className="flex flex-col items-center rounded-xl border border-border bg-surface px-6 py-16 text-center">
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-lg bg-surface text-ink">
               <MessageIcon size={22} />
             </div>
-            <h1 className="font-editorial text-2xl font-semibold text-ink">Sign in to chat</h1>
+            <h1 className="font-editorial text-2xl font-semibold text-ink">Your demo workspace could not reconnect</h1>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
-              Conversations are private. Sign in to ask questions about your courses and review
-              previous discussions.
+              Reload this page to reconnect to your private demo conversations and continue
+              where you left off.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/login">Sign in</LinkButton>
+              <LinkButton href="/discover">Browse fields</LinkButton>
               <LinkButton href="/dashboard" variant="secondary">
                 Back to dashboard
               </LinkButton>
@@ -544,7 +544,7 @@ export default function ChatPage() {
     return (
       <Shell padded={false}>
         <div className="flex h-[calc(100dvh-4rem)] flex-col">
-          <div className="border-b border-border bg-white px-4 py-4 sm:px-6">
+          <div className="border-b border-border bg-surface px-4 py-4 sm:px-6">
             <Skeleton className="h-5 w-48" />
             <Skeleton className="mt-2 h-3 w-32" />
           </div>
@@ -585,7 +585,7 @@ export default function ChatPage() {
   return (
     <Shell padded={false}>
       <div className="flex h-[calc(100dvh-4rem)] flex-col bg-background">
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-white px-4 py-3 sm:px-6">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/dashboard"
@@ -679,9 +679,9 @@ export default function ChatPage() {
         >
           <div className="mx-auto flex max-w-3xl flex-col gap-5">
             {showWelcome ? (
-              <div className="rounded-xl border border-border bg-white p-6 sm:p-8">
+              <div className="rounded-xl border border-border bg-surface p-6 sm:p-8">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/25 text-ink">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-surface-secondary text-ink">
                     <SparkIcon size={22} />
                   </span>
                   <div>
@@ -702,7 +702,7 @@ export default function ChatPage() {
                       key={suggestion}
                       type="button"
                       onClick={() => setInput(suggestion)}
-                      className="rounded-md border border-border px-3 py-2 text-left text-xs text-muted transition-colors hover:border-border/40 hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+                      className="rounded-md border border-border px-3 py-2 text-left text-xs text-muted transition-colors hover:border-border/40 hover:bg-surface-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
                     >
                       {suggestion}
                     </button>
@@ -723,12 +723,12 @@ export default function ChatPage() {
 
             {sending ? (
               <div className="flex gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/25 text-ink">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-ink">
                   <SparkIcon size={16} />
                 </span>
-                <div className="rounded-xl rounded-tl-none border border-border bg-white px-4 py-3">
+                <div className="rounded-xl rounded-tl-none border border-border bg-surface px-4 py-3">
                   <span className="flex items-center gap-2 text-xs text-muted">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange motion-reduce:animate-none" />
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-fill motion-reduce:animate-none" />
                     {stopGeneration ? "Stopping…" : aiStatus?.configured ? "Thinking…" : "Saving message…"}
                   </span>
                   {stopGeneration ? (

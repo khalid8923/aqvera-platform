@@ -13,7 +13,7 @@ export function MathSolution({ className }: MathSolutionProps) {
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-white p-5",
+        "rounded-xl border border-border bg-surface p-5",
         className,
       )}
     >

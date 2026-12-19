@@ -105,7 +105,7 @@ export default function LearningPage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to see your study overview, recent activity, and mastery snapshot." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -173,7 +173,7 @@ export default function LearningPage() {
         ) : null}
 
         <section aria-labelledby="snapshot-heading" className="grid gap-5 sm:grid-cols-2">
-          <div className="rounded-xl border border-border bg-white p-6">
+          <div className="rounded-xl border border-border bg-surface p-6">
             <h2 id="snapshot-heading" className="font-editorial text-xl font-semibold text-ink">
               Mastery snapshot
             </h2>
@@ -192,7 +192,7 @@ export default function LearningPage() {
                 </p>
                 <div className="mt-4">
                   <div
-                    className="h-2 w-full overflow-hidden rounded-full bg-white"
+                    className="h-2 w-full overflow-hidden rounded-full bg-surface"
                     role="progressbar"
                     aria-valuemin={0}
                     aria-valuemax={100}
@@ -224,7 +224,7 @@ export default function LearningPage() {
             )}
           </div>
 
-          <div className="rounded-xl border border-border/25 bg-white/15 p-6">
+          <div className="rounded-xl border border-border/25 bg-surface-secondary p-6">
             <h2 className="font-editorial text-xl font-semibold text-ink">How mastery is built</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink">
               AQVERA estimates mastery from recorded study evidence, not from predictions alone.
@@ -263,7 +263,7 @@ export default function LearningPage() {
           </ul>
         </section>
 
-        <section aria-labelledby="next-heading" className="mt-10 rounded-xl border border-border bg-white p-6">
+        <section aria-labelledby="next-heading" className="mt-10 rounded-xl border border-border bg-surface p-6">
           <h2 id="next-heading" className="font-editorial text-xl font-semibold text-ink">
             A focused next step
           </h2>
@@ -302,9 +302,9 @@ function LinkCard({
   return (
     <Link
       href={href}
-      className="flex h-full flex-col rounded-xl border border-border bg-white p-5 transition-colors hover:border-border/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
+      className="flex h-full flex-col rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
     >
-      <span className="mb-4 flex h-9 w-9 items-center justify-center rounded-md bg-white text-ink">
+      <span className="mb-4 flex h-9 w-9 items-center justify-center rounded-md bg-surface text-ink">
         {icon}
       </span>
       <span className="font-editorial text-lg font-semibold text-ink">{label}</span>

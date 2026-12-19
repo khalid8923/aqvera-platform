@@ -18,8 +18,8 @@ export function EduDomainHeader({
   className,
 }: EduDomainHeaderProps) {
   const statusConfig: Record<string, { bg: string; text: string; dot: string; label: string }> = {
-    ready: { bg: "bg-success-light", text: "text-success", dot: "bg-success", label: "Ready to learn" },
-    partial: { bg: "bg-orange-light", text: "text-orange-deep", dot: "bg-orange-deep", label: "Partially supported" },
+    ready: { bg: "bg-success-light", text: "text-success", dot: "bg-success-fill", label: "Ready to learn" },
+    partial: { bg: "bg-orange-light", text: "text-orange-deep", dot: "bg-orange-fill-hover", label: "Partially supported" },
     unavailable: { bg: "bg-surface-secondary", text: "text-muted", dot: "bg-muted", label: "Not yet available" },
   };
 
@@ -59,7 +59,7 @@ export function EduDomainHeader({
           )}
           <Link
             href={`/learn/${domain.key}/paths`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface hover:border-blue/40"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface hover:border-blue/40"
           >
             <ArrowRightIcon size={14} className="shrink-0" />
             Learning paths

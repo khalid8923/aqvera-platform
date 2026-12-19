@@ -24,7 +24,7 @@ export default function VideoGeneratorPage() {
           No placeholder or simulated output is shown, per product policy.
         </Alert>
 
-        <section className="rounded-xl border border-border bg-white p-6">
+        <section className="rounded-xl border border-border bg-surface p-6">
           <h2 className="font-editorial text-lg font-semibold text-ink mb-3">Required integration</h2>
           <p className="mb-4 text-sm text-muted leading-relaxed">
             To enable video explanations, TASK 2 (or a later task) would need to wire:

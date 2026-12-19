@@ -18,7 +18,7 @@ export function AISystemsExperiment({
   return (
     <section
       className={cn(
-        "rounded-xl border border-border bg-white p-5 flex flex-col shadow-sm",
+        "rounded-xl border border-border bg-surface p-5 flex flex-col shadow-sm",
         className,
       )}
     >

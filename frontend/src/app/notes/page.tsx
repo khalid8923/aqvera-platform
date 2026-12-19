@@ -217,7 +217,7 @@ export default function NotesPage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to open your notes and keep your coursework organized." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -338,7 +338,7 @@ export default function NotesPage() {
                 {pinned.length > 0 ? "Other notes" : "All notes"}
               </h2>
               {regular.length === 0 ? (
-                <p className="rounded-xl border border-border bg-white px-5 py-6 text-sm text-muted">
+                <p className="rounded-xl border border-border bg-surface px-5 py-6 text-sm text-muted">
                   Every note is pinned. Unpin a note to move it here.
                 </p>
               ) : (
@@ -524,8 +524,8 @@ function NoteCard({
     <li
       className={`relative flex h-full flex-col rounded-xl border p-5 transition-colors ${
         note.is_pinned
-          ? "border-border/25 bg-white"
-          : "border-border bg-white hover:border-border/40"
+          ? "border-border/25 bg-surface"
+          : "border-border bg-surface hover:border-border/40"
       }`}
     >
       <div className="flex items-start justify-between gap-3">
@@ -553,7 +553,7 @@ function NoteCard({
             type="button"
             onClick={onDelete}
             aria-label={`Delete ${note.title}`}
-            className="flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-orange-deep/15 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-orange-fill-hover/15 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
           >
             <TrashIcon size={15} />
           </button>

@@ -178,7 +178,7 @@ def test_domain_coverage_reports_ten_domains_and_honesty():
     response = client.get("/domains", headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["total"] == 10
+    assert body["total"] == 22
     keys = {d["key"] for d in body["domains"]}
     assert {"mathematics", "physics", "programming"} <= keys
     # Every domain reports coverage honestly (complete flag reflects real data).

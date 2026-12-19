@@ -97,18 +97,17 @@ export default function DeveloperStudio() {
         <PageContainer width="7xl">
           <PageHeader
             eyebrow="Developer Studio"
-            title="Sign in to continue"
+            title="Workspace unavailable"
           />
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
-            <CompassIcon size={36} className="mb-4 text-slate-muted" />
-            <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to open the Programming workspace</h2>
+          <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center">
+            <CompassIcon size={36} className="mb-4 text-muted" />
+            <h2 className="font-editorial text-xl font-semibold text-ink">Your demo workspace could not reconnect</h2>
             <p className="mt-2 text-sm text-muted">
               Build software projects, write code, and learn with AQVERA&apos;s
               AI-guided developer tools.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/register">Create account</LinkButton>
-              <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
+              <LinkButton href="/discover">Browse fields</LinkButton>
             </div>
           </div>
         </PageContainer>
@@ -169,40 +168,40 @@ export default function DeveloperStudio() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[70vh]">
           {/* Left: Project explorer */}
           <div className="lg:col-span-3 space-y-4 min-h-0 flex flex-col">
-            <section className="rounded-xl border border-slate-border bg-white flex-1 flex-col shadow-sm">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-border bg-slate-light px-4 py-3">
+            <section className="rounded-xl border border-border bg-surface flex-1 flex-col shadow-sm">
+              <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-secondary px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <LayoutIcon size={16} className="text-slate-deep" />
-                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-deep">Project</span>
+                  <LayoutIcon size={16} className="text-ink" />
+                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">Project</span>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => {}} className="h-8 w-8 shrink-0 text-slate-muted hover:bg-surface-secondary">
+                <Button variant="ghost" size="icon" onClick={() => {}} className="h-8 w-8 shrink-0 text-muted hover:bg-surface-secondary">
                   <GitBranchIcon size={14} />
                 </Button>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1">
-                <div className="flex items-center gap-2 p-1.5 rounded-lg text-sm text-slate-muted hover:bg-surface-secondary cursor-pointer">
+                <div className="flex items-center gap-2 p-1.5 rounded-lg text-sm text-muted hover:bg-surface-secondary cursor-pointer">
                   <CodeIcon size={14} className="shrink-0 text-muted" />
                   <span className="truncate">src/components</span>
                 </div>
-                <div className="flex items-center gap-2 p-1.5 rounded-lg text-sm text-slate-muted hover:bg-surface-secondary cursor-pointer">
+                <div className="flex items-center gap-2 p-1.5 rounded-lg text-sm text-muted hover:bg-surface-secondary cursor-pointer">
                   <CodeIcon size={14} className="shrink-0 text-muted" />
                   <span className="truncate">src/pages</span>
                 </div>
-                <div className="flex items-center gap-2 p-1.5 rounded-lg text-sm text-slate-muted hover:bg-surface-secondary cursor-pointer">
+                <div className="flex items-center gap-2 p-1.5 rounded-lg text-sm text-muted hover:bg-surface-secondary cursor-pointer">
                   <CodeIcon size={14} className="shrink-0 text-muted" />
                   <span className="truncate">package.json</span>
                 </div>
-                <div className="flex items-center gap-2 p-1.5 rounded-lg text-sm text-slate-muted hover:bg-surface-secondary cursor-pointer">
+                <div className="flex items-center gap-2 p-1.5 rounded-lg text-sm text-muted hover:bg-surface-secondary cursor-pointer">
                   <CodeIcon size={14} className="shrink-0 text-muted" />
                   <span className="truncate">tsconfig.json</span>
                 </div>
-                <div className="flex items-center gap-2 p-1.5 rounded-lg text-sm text-slate-muted hover:bg-surface-secondary cursor-pointer">
+                <div className="flex items-center gap-2 p-1.5 rounded-lg text-sm text-muted hover:bg-surface-secondary cursor-pointer">
                   <CodeIcon size={14} className="shrink-0 text-muted" />
                   <span className="truncate">README.md</span>
                 </div>
               </div>
-              <div className="border-t border-slate-border px-4 py-3">
-                <Button variant="ghost" size="sm" onClick={() => {}} className="w-full text-left text-xs text-slate-deep hover:bg-surface-secondary">
+              <div className="border-t border-border px-4 py-3">
+                <Button variant="ghost" size="sm" onClick={() => {}} className="w-full text-left text-xs text-ink hover:bg-surface-secondary">
                   <SparkIcon size={12} className="mr-1.5" />
                   New file
                 </Button>
@@ -212,13 +211,13 @@ export default function DeveloperStudio() {
 
           {/* Center: Editor + Terminal */}
           <div className="lg:col-span-6 space-y-4 flex flex-col min-h-0">
-            <section className="flex-1 min-h-0 flex flex-col rounded-xl border border-slate-border bg-white shadow-sm">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-border bg-slate-light px-4 py-3">
+            <section className="flex-1 min-h-0 flex flex-col rounded-xl border border-border bg-surface shadow-sm">
+              <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-secondary px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <TerminalIcon size={16} className="text-slate-deep" />
-                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-deep">Editor</span>
+                  <TerminalIcon size={16} className="text-ink" />
+                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">Editor</span>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => {}} className="h-8 w-8 shrink-0 text-slate-muted hover:bg-surface-secondary">
+                <Button variant="ghost" size="icon" onClick={() => {}} className="h-8 w-8 shrink-0 text-muted hover:bg-surface-secondary">
                   <CodeIcon size={14} />
                 </Button>
               </div>
@@ -227,11 +226,11 @@ export default function DeveloperStudio() {
               </div>
             </section>
 
-            <section className="h-48 rounded-xl border border-slate-border bg-white shadow-sm">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-border bg-slate-light px-4 py-3">
+            <section className="h-48 rounded-xl border border-border bg-surface shadow-sm">
+              <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-secondary px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <TerminalIcon size={16} className="text-slate-deep" />
-                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-deep">Terminal</span>
+                  <TerminalIcon size={16} className="text-ink" />
+                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">Terminal</span>
                 </div>
               </div>
               <div className="h-full">
@@ -248,11 +247,13 @@ export default function DeveloperStudio() {
               topic={step?.concept_label ?? undefined}
               courseId={undefined}
               lessonId={undefined}
+              trackKey={undefined}
+              featureId="PRG-41"
             />
 
-            <section className="rounded-xl border border-slate-border bg-white p-4 flex-1 min-h-0 flex flex-col shadow-sm">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-border bg-slate-light px-3 py-2.5 mb-3">
-                <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-deep">Chat actions</span>
+            <section className="rounded-xl border border-border bg-surface p-4 flex-1 min-h-0 flex flex-col shadow-sm">
+              <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-secondary px-3 py-2.5 mb-3">
+                <span className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">Chat actions</span>
               </div>
               <ChatActionBar className="flex-1 min-h-0" />
             </section>
@@ -264,11 +265,11 @@ export default function DeveloperStudio() {
         {/* Lesson context bar (below IDE) */}
         <div className="mt-6 grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-12">
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2">
-                  <CodeIcon size={18} className="text-slate-deep" />
-                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-deep">Current topic</span>
+                  <CodeIcon size={18} className="text-ink" />
+                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">Current topic</span>
                 </div>
                 <MasteryBadge state="learning" mastery={0.5} />
               </div>

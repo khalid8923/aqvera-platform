@@ -114,7 +114,7 @@ export default function ContentDashboardPage() {
     return (
       <Shell>
         <AuthRequired
-          description="Sign in to manage your courses and learning content."
+          description="This workspace could not finish loading. Retry to reconnect."
         />
       </Shell>
     );
@@ -191,7 +191,7 @@ export default function ContentDashboardPage() {
               {ownedCourses.map((course) => (
                 <div
                   key={course.id}
-                  className="rounded-xl border border-border bg-white p-5"
+                  className="rounded-xl border border-border bg-surface p-5"
                 >
                   <div className="mb-3">
                     <Link

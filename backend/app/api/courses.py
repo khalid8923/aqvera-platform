@@ -103,6 +103,45 @@ def get_public_course(
 
 
 # ============================================================
+# Catalog discovery by Domain and Track
+# ============================================================
+
+@router.get("/domains/{domain_key}/courses", response_model=List[CourseRead], summary="List published courses in a domain.")
+def list_courses_by_domain(
+    domain_key: str,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+):
+    """List published, non-archived courses classified under an academic domain key."""
+    domain = course_service.get_domain_by_key(db, domain_key)
+    if domain is None:
+        raise HTTPException(status_code=404, detail="Domain not found")
+    return course_service.list_published_courses_by_domain(
+        db, domain_key, skip=skip, limit=limit
+    )
+
+
+@router.get("/tracks/{domain_key}/{track_key}/courses", response_model=List[CourseRead], summary="List published courses in a track.")
+def list_courses_by_track(
+    domain_key: str,
+    track_key: str,
+    db: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+):
+    """List published, non-archived courses belonging to a track within a domain."""
+    track = course_service.get_track_by_key(db, domain_key, track_key)
+    if track is None:
+        raise HTTPException(status_code=404, detail="Track not found")
+    return course_service.list_published_courses_by_track(
+        db, track.id, skip=skip, limit=limit
+    )
+
+
+# ============================================================
 # Publishing (course owners only)
 # ============================================================
 

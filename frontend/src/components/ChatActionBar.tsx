@@ -185,8 +185,8 @@ export function ChatActionBar({
               className={cn(
                 "flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
                 disabled
-                  ? "border-border bg-white text-muted opacity-70 hover:bg-surface-secondary cursor-not-allowed"
-                  : "border-green bg-green-light text-green-deep hover:bg-green hover:text-white",
+                  ? "border-border bg-surface text-muted opacity-70 hover:bg-surface-secondary cursor-not-allowed"
+                  : "border-green bg-green-light text-green-deep hover:bg-success-fill hover:text-success-text",
               )}
             >
               <action.icon size={16} className="shrink-0" />
@@ -204,7 +204,7 @@ export function ChatActionBar({
       {/* Voice interaction panel */}
       {voiceOpen && (
         <div
-          className="rounded-xl border border-border bg-white p-4 shadow-sm"
+          className="rounded-xl border border-border bg-surface p-4 shadow-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Voice interaction"
@@ -234,11 +234,11 @@ export function ChatActionBar({
           aria-hidden="true"
         >
           <div
-            className="absolute inset-0 bg-ink/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-overlay backdrop-blur-sm"
             onClick={() => setUploadOpen(false)}
           />
           <div
-            className="relative w-full max-w-md rounded-xl border border-border bg-white shadow-xl p-6 sm:p-8"
+            className="relative w-full max-w-md rounded-xl border border-border bg-surface shadow-xl p-6 sm:p-8"
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-editorial text-lg font-semibold text-ink">

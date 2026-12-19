@@ -19,7 +19,7 @@ const ROWS = [
 export function AcademicTable({ className }: AcademicTableProps) {
   return (
     <div
-      className={cn("rounded-xl border border-border bg-white overflow-hidden", className)}
+      className={cn("rounded-xl border border-border bg-surface overflow-hidden", className)}
     >
       <div className="flex items-center justify-between gap-2 px-5 py-3 border-b border-border bg-surface-secondary">
         <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted">

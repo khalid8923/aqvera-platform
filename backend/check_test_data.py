@@ -1,0 +1,12 @@
+import sqlite3
+conn = sqlite3.connect('aqvera.db')
+cursor = conn.cursor()
+cursor.execute("SELECT id FROM courses WHERE id = 1")
+print('course_id=1:', cursor.fetchone())
+cursor.execute("SELECT id FROM lessons WHERE id = 164")
+print('lesson_id=164:', cursor.fetchone())
+cursor.execute("SELECT id FROM tracks WHERE domain_key = 'programming'")
+print('programming tracks:', cursor.fetchall())
+cursor.execute("SELECT id FROM lessons WHERE course_id = 1 LIMIT 5")
+print('course_id=1 lessons:', cursor.fetchall())
+conn.close()

@@ -92,17 +92,16 @@ export default function ExperimentalPhysicsLab() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <PageHeader eyebrow="Experimental Physics Lab" title="Sign in to continue" />
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
+          <PageHeader eyebrow="Experimental Physics Lab" title="Workspace unavailable" />
+          <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center">
             <AtomIcon size={36} className="mb-4 text-physics-deep" />
-            <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to open the Physics workspace</h2>
+            <h2 className="font-editorial text-xl font-semibold text-ink">Your demo workspace could not reconnect</h2>
             <p className="mt-2 text-sm text-muted">
               Access learning paths, adaptive assessments, formula library, and
               AI-guided physics tutoring.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/register">Create account</LinkButton>
-              <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
+              <LinkButton href="/discover">Browse fields</LinkButton>
             </div>
           </div>
         </PageContainer>
@@ -184,7 +183,7 @@ export default function ExperimentalPhysicsLab() {
           {/* Left: Lesson context + content */}
           <div className="lg:col-span-8 space-y-6">
             {/* Current context */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2">
                   <AtomIcon size={18} className="text-physics-deep" />
@@ -207,7 +206,7 @@ export default function ExperimentalPhysicsLab() {
             </section>
 
             {/* Lesson content */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <h3 className="font-editorial text-md font-semibold text-ink mb-3">Lesson</h3>
               <div className="prose prose-sm text-sm leading-relaxed text-ink max-w-none">
                 <p>
@@ -229,7 +228,7 @@ export default function ExperimentalPhysicsLab() {
             </section>
 
             {/* Navigation */}
-            <section className="rounded-xl border border-border bg-white p-5">
+            <section className="rounded-xl border border-border bg-surface p-5">
               <div className="flex items-center justify-between gap-4">
                 <Button
                   variant="ghost"
@@ -268,7 +267,7 @@ export default function ExperimentalPhysicsLab() {
             />
 
             {/* Physics learning paths */}
-            <section className="rounded-xl border border-border bg-white p-4 flex-1 min-h-0 flex flex-col shadow-sm">
+            <section className="rounded-xl border border-border bg-surface p-4 flex-1 min-h-0 flex flex-col shadow-sm">
               <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-secondary px-3 py-2.5 mb-3">
                 <AtomIcon size={14} className="text-physics-deep" />
                 <span className="text-xs font-semibold uppercase tracking-[0.12em] text-physics-deep">
@@ -283,7 +282,7 @@ export default function ExperimentalPhysicsLab() {
             </section>
 
             {/* Adaptive assessment flow */}
-            <section className="rounded-xl border border-border bg-white p-4 flex-1 min-h-0 flex flex-col shadow-sm">
+            <section className="rounded-xl border border-border bg-surface p-4 flex-1 min-h-0 flex flex-col shadow-sm">
               <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-secondary px-3 py-2.5 mb-3">
                 <ClipboardIcon size={14} className="text-physics-deep" />
                 <span className="text-xs font-semibold uppercase tracking-[0.12em] text-physics-deep">

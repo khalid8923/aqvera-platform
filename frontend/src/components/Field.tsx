@@ -2,8 +2,8 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 export const inputClasses =
-  "w-full rounded-md border border-border bg-white px-3 py-2.5 text-sm text-ink placeholder:text-muted/80 " +
-  "focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/40 disabled:cursor-not-allowed disabled:bg-white";
+  "w-full rounded-md border border-border bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted/80 " +
+  "focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/40 disabled:cursor-not-allowed disabled:bg-surface-secondary";
 
 export function Field({
   id,
@@ -51,7 +51,7 @@ export function Field({
       ) : null}
       {error ? (
         <p id={errorId} className="text-xs font-medium leading-relaxed text-ink">
-          <span className="mr-1 inline-block rounded bg-orange-deep px-1 py-0.5 text-[10px] font-semibold text-white">
+          <span className="mr-1 inline-block rounded bg-orange-fill-hover px-1 py-0.5 text-[10px] font-semibold text-white">
             Error
           </span>
           {error}

@@ -111,7 +111,7 @@ export function EngineeringAssessmentFlow({
         </span>
         <Badge
           tone={bothCompleted ? "neutral" : "outline"}
-          className={cn(bothCompleted ? "bg-blueprint text-white border-blueprint" : "")}
+          className={cn(bothCompleted ? "bg-blueprint-fill text-white border-blueprint" : "")}
         >
           {STAGES.filter((s) => isStageCompleted(s.id)).length} of {STAGES.length} complete
         </Badge>
@@ -119,7 +119,7 @@ export function EngineeringAssessmentFlow({
 
       {!isAuthenticated && (
         <Alert tone="info" className="mb-4">
-          Sign in to access the assessment flow for {specializationId ?? "your specialization"}.
+          Reconnect to your demo workspace to access the assessment flow for {specializationId ?? "your specialization"}.
         </Alert>
       )}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/cn";
@@ -8,8 +8,9 @@ import { cn } from "@/lib/cn";
 export type Theme = "light" | "dark" | "system";
 
 export function ThemeToggle({ className }: { className?: string }) {
-  const { theme, setTheme } = useTheme();
+  const { preference, theme, setTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const themes: Array<{ value: Theme; label: string; icon: React.ReactNode }> = [
     { value: "light", label: "Light", icon: <SunIcon size={16} /> },
@@ -17,16 +18,36 @@ export function ThemeToggle({ className }: { className?: string }) {
     { value: "system", label: "System", icon: <MonitorIcon size={16} /> },
   ];
 
-  const active = themes.find((t) => t.value === theme);
+  const active = themes.find((t) => t.value === preference);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handlePointerDown(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   return (
-    <div className="relative inline-block">
+    <div className="relative inline-block" ref={containerRef}>
       <Button
         variant="ghost"
         size="sm"
         onClick={() => setMenuOpen((open) => !open)}
-        aria-label="Theme settings"
+        aria-label={`Theme settings. Current preference: ${active?.label ?? "System"}. Active appearance: ${theme}.`}
         aria-expanded={menuOpen}
+        aria-haspopup="menu"
+        aria-controls="theme-menu"
         className={cn("flex items-center gap-2", className)}
       >
         {active?.icon}
@@ -40,15 +61,18 @@ export function ThemeToggle({ className }: { className?: string }) {
 
       {menuOpen && (
         <div
-          className="absolute right-0 top-full z-40 mt-2 w-48 overflow-hidden rounded-lg border border-border bg-white shadow-lg dark:bg-surface dark:border-border"
+          id="theme-menu"
+          className="absolute right-0 top-full z-40 mt-2 w-48 overflow-hidden rounded-lg border border-border bg-surface shadow-lg"
           role="menu"
+          aria-label="Theme preference"
         >
           {themes.map((t) => {
-            const active = t.value === theme;
+            const isActive = t.value === preference;
             return (
               <button
                 key={t.value}
-                role="menuitem"
+                role="menuitemradio"
+                aria-checked={isActive}
                 type="button"
                 onClick={() => {
                   setTheme(t.value);
@@ -56,14 +80,14 @@ export function ThemeToggle({ className }: { className?: string }) {
                 }}
                 className={cn(
                   "flex w-full items-center gap-3 px-4 py-2.5 text-sm transition-colors",
-                  active
+                  isActive
                     ? "bg-blue-light text-blue-deep"
-                    : "text-ink hover:bg-surface dark:text-ink dark:hover:bg-surface-secondary",
+                    : "text-ink hover:bg-surface-secondary",
                 )}
               >
                 {t.icon}
                 <span>{t.label}</span>
-                {active && (
+                {isActive && (
                   <span className="ml-auto shrink-0">
                     <CheckIcon size={14} />
                   </span>

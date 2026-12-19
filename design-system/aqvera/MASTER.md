@@ -32,9 +32,9 @@ All colors defined as CSS variables and Tailwind tokens. These are the only colo
 | blue (primary brand) | `--color-blue` / `blue` | `#2563EB` | Links, focus rings, accents |
 | blue-deep | `--color-blue-deep` / `blue-deep` | `#1D4ED8` | Link hover, focus ring deep |
 | blue-light | `--color-blue-light` / `blue-light` | `#EFF6FF` | Light blue accent backgrounds |
-| orange (accent) | `--color-orange` / `orange` | `#F4A261` | Important actions, selective highlights (10%) |
-| orange-deep | `--color-orange-deep` / `orange-deep` | `#E07B3E` | Danger, deeper orange emphasis |
-| orange-light | `--color-orange-light` / `orange-light` | `#FFF4ED` | Soft orange surfaces, subtle accents |
+| orange (accent) | `--color-orange` / `orange` | `#C65A2E` | Important actions, selective highlights (10%) |
+| orange-deep | `--color-orange-deep` / `orange-deep` | `#8F3A18` | Accessible orange text, hover states, deeper emphasis |
+| orange-light | `--color-orange-light` / `orange-light` | `#FFF1E8` | Soft orange surfaces, subtle accents |
 | muted | `--color-muted` / `muted` | `#64748B` | Helper text, secondary labels |
 | border | `--color-border` / `border` | `#DCEAF3` | Borders, dividers |
 | success | `--color-success` / `success` | `#059669` | Success states (semantic only) |
@@ -51,12 +51,12 @@ All colors defined as CSS variables and Tailwind tokens. These are the only colo
 | navigation / sidebar | baby-blue | 30% distribution |
 | border | border | |
 | focus ring | blue | |
-| primary action (CTA) | orange | bg-orange text-ink — WCAG AA contrast (5.2:1) |
+| primary action (CTA) | orange | bg-orange-fill text-white — WCAG AA large text contrast (4.3:1) |
 | primary action hover | orange-deep | |
 | selective emphasis / highlight | orange | bg-orange text-ink — 10% max |
-| destructive / danger | orange-deep | Outline style: bg-white text-orange-deep border-orange-deep — Never color-only; pair with text |
+| destructive / danger | orange-deep | Outline style: bg-white text-orange border border-orange — Never color-only; pair with text |
 | muted / helper | muted | |
-| success | orange | Same as primary action — bg-orange text-ink |
+| success | success | Semantic only — bg-success-fill text-success-text |
 | error / warning | orange-deep | Semantic only |
 
 ## Typography

@@ -46,7 +46,7 @@ export function ChatMessage({
       <MessageIcon size={16} />
     </span>
   ) : (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/25 text-ink" aria-hidden="true">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-ink" aria-hidden="true">
       <SparkIcon size={16} />
     </span>
   );
@@ -54,8 +54,8 @@ export function ChatMessage({
   const bubbleClass = cn(
     "rounded-xl border px-4 py-3 text-sm leading-relaxed min-w-0",
     isUser
-      ? "rounded-tr-none border-ink bg-ink text-white"
-      : "rounded-tl-none border-border bg-white text-ink"
+      ? "rounded-tr-none border-ink bg-ink text-background"
+      : "rounded-tl-none border-border bg-surface text-ink"
   );
 
   const metaClass = cn(
@@ -113,7 +113,7 @@ export function ChatMessage({
           ) : message.content.trim() ? (
             <RichMessage content={message.content} />
           ) : (
-            <span className={cn("text-xs", isUser ? "text-white/80" : "text-muted")}>
+            <span className={cn("text-xs", isUser ? "text-background/80" : "text-muted")}>
               Attachment only
             </span>
           )}
@@ -205,7 +205,7 @@ export function ChatMessage({
             {message.attachments.map((att) => (
               <div
                 key={att.id}
-                className="flex items-center gap-2 rounded-md border border-border bg-white px-2 py-1 text-xs text-muted"
+                className="flex items-center gap-2 rounded-md border border-border bg-surface px-2 py-1 text-xs text-muted"
               >
                 <span className="max-w-[220px] truncate">{att.original_filename}</span>
                 {att.status === "failed" || att.error ? (

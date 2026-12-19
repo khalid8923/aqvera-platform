@@ -112,7 +112,7 @@ export function EngineeringSpecializations({
                   ? "border-blueprint bg-blueprint-light/30"
                   : isHovered
                   ? "border-blueprint/50 hover:border-blueprint-deep"
-                  : "border-border bg-white hover:border-blueprint/60 hover:shadow-sm",
+                  : "border-border bg-surface hover:border-blueprint/60 hover:shadow-sm",
               )}
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
@@ -129,7 +129,7 @@ export function EngineeringSpecializations({
               <div className="mt-3 flex items-center justify-between gap-2 w-full">
                 <Badge
                   tone={isSelected ? "neutral" : "outline"}
-                  className={cn(isSelected ? "bg-blueprint text-white border-blueprint" : "")}
+                  className={cn(isSelected ? "bg-blueprint-fill text-white border-blueprint" : "")}
                 >
                   {spec.toolCount}
                 </Badge>

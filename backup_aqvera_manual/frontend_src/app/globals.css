@@ -1,0 +1,364 @@
+@import "tailwindcss";
+
+/*
+ * AQVERA semantic color system.
+ *
+ * Every surface, text, border, brand, and status color resolves through the
+ * tokens below. Components use semantic utilities (bg-surface, text-ink,
+ * border-border, text-muted, bg-blue-fill, ...) so light and dark modes share
+ * one visual language instead of separate per-page palettes.
+ *
+ * Brand identity: Primary Blue #2563EB and Accent Orange #C65A2E. Filled
+ * controls use the AA-safe fill tokens so white labels keep sufficient
+ * contrast in both modes.
+ */
+@theme {
+  /* ===== Surfaces and text (light) ===== */
+  --color-background: #ffffff;
+  --color-white: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f8fafc;
+  --color-surface-tertiary: #f1f5f9;
+  --color-ink: #0f172a;
+  --color-ink-secondary: #334155;
+  --color-muted: #64748b;
+  --color-muted-secondary: #94a3b8;
+  --color-border: #e2e8f0;
+  --color-border-hover: #cbd5e1;
+  --color-overlay: rgba(15, 23, 42, 0.45);
+
+  /* ===== Brand ===== */
+  --color-blue: #2563eb;
+  --color-blue-deep: #1d4ed8;
+  --color-blue-light: #eff6ff;
+  --color-blue-text: #1e40af;
+  --color-blue-fill: #2563eb;
+  --color-blue-fill-hover: #1d4ed8;
+  --color-on-blue: #ffffff;
+
+  --color-orange: #C65A2E;
+  --color-orange-deep: #8f3a18;
+  --color-orange-light: #fff1e8;
+  --color-orange-fill: #C65A2E;
+  --color-orange-fill-hover: #8f3a18;
+  --color-on-orange: #ffffff;
+
+  /* ===== Status ===== */
+  --color-success: #047857;
+  --color-success-deep: #065f46;
+  --color-success-light: #ecfdf5;
+  --color-success-fill: #10b981;
+  --color-success-text: #022c22;
+  --color-danger: #b91c1c;
+  --color-danger-light: #fef2f2;
+  --color-danger-fill: #dc2626;
+  --color-danger-text: #ffffff;
+  --color-warning: #b45309;
+  --color-warning-light: #fffbeb;
+  --color-warning-text: #451a03;
+  --color-info: #1d4ed8;
+  --color-info-light: #eff6ff;
+
+  /* ===== Supporting identity ===== */
+  --color-baby-blue: #eff6ff;
+  --color-baby-blue-deep: #1d4ed8;
+  --color-baby-blue-text: #1e40af;
+  --color-navy: #0f172a;
+  --color-slate: #0f172a;
+  --color-slate-deep: #020617;
+  --color-slate-panel: #0f172a;
+  --color-slate-border: #1e293b;
+  --color-slate-muted: #64748b;
+  --color-slate-text: #cbd5e1;
+  --color-slate-light: #e2e8f0;
+
+  --color-green: #059669;
+  --color-green-deep: #065f46;
+  --color-green-light: #ecfdf5;
+  --color-purple: #7c3aed;
+  --color-purple-deep: #6b21a8;
+  --color-purple-light: #faf5ff;
+  --color-violet: #8b5cf6;
+  --color-violet-fill: #6d28d9;
+  --color-violet-deep: #7c3aed;
+  --color-violet-light: #f5f3ff;
+
+  /* ===== Domain accents ===== */
+  --color-blueprint: #1d4ed8;
+  --color-blueprint-fill: #1d4ed8;
+  --color-blueprint-deep: #1e3a8a;
+  --color-blueprint-light: #eff6ff;
+  --color-blueprint-grid: #bfdbfe;
+  --color-blueprint-muted: #60a5fa;
+  --color-measurement: #ef4444;
+  --color-measurement-light: #fee2e2;
+  --color-schematic: #10b981;
+  --color-schematic-light: #d1fae5;
+  --color-math: #7c3aed;
+  --color-math-fill: #6d28d9;
+  --color-math-deep: #6b21a8;
+  --color-math-light: #faf5ff;
+  --color-math-grid: #e9d5ff;
+  --color-math-muted: #a78bfa;
+  --color-analytics: #0891b2;
+  --color-analytics-fill: #0e7490;
+  --color-analytics-deep: #0c4a6e;
+  --color-analytics-light: #f0f9ff;
+  --color-analytics-grid: #bae6fd;
+  --color-analytics-muted: #67e8f9;
+  --color-heatmap: #f43f5e;
+  --color-heatmap-light: #fef2f2;
+  --color-physics: #22d3ee;
+  --color-physics-fill: #0e7490;
+  --color-physics-deep: #0891b2;
+  --color-physics-light: #f0f9ff;
+  --color-physics-grid: #bae6fd;
+  --color-physics-muted: #67e8f9;
+  --color-vector: #06b6d4;
+  --color-vector-light: #e0f7fe;
+  --color-chemistry: #0891b2;
+  --color-chemistry-fill: #0e7490;
+  --color-chemistry-deep: #0c4a6e;
+  --color-chemistry-light: #f0f9ff;
+  --color-chemistry-grid: #bae6fd;
+  --color-chemistry-muted: #67e8f9;
+  --color-molecule: #0e7490;
+  --color-molecule-light: #e0f2fe;
+  --color-ai: #7c3aed;
+  --color-ai-fill: #6d28d9;
+  --color-ai-deep: #5b21b6;
+  --color-ai-light: #f3e8ff;
+  --color-ai-grid: #e9d5ff;
+  --color-ai-muted: #a78bfa;
+  --color-neural: #a855f7;
+  --color-neural-light: #faf7ff;
+
+  /* Mint-green identity for the AQVERA AI launcher only. */
+  --color-mint-surface: #ddf8e7;
+  --color-mint-surface-hover: #c4f6ce;
+  --color-mint-hover: #c4f6ce;
+  --color-mint-accent: #8ad7a5;
+  --color-mint: #8ad7a5;
+  --color-dark-green: #17633d;
+
+  --color-focus: #2563eb;
+  --color-shadow: rgba(0, 0, 0, 0.08);
+
+  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-editorial: "Crimson Text", ui-serif, Georgia, serif;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-ink);
+  font-family: var(--font-inter);
+  margin: 0;
+  min-width: 320px;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-blue-light);
+  color: var(--color-ink);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+summary,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* RTL support */
+[dir="rtl"] {
+  direction: rtl;
+}
+
+[dir="rtl"] .flex {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .flex-col {
+  flex-direction: column;
+}
+
+/* Logical property helpers for RTL */
+.ps-4 { padding-inline-start: 1rem; }
+.pe-4 { padding-inline-end: 1rem; }
+.ms-4 { margin-inline-start: 1rem; }
+.me-4 { margin-inline-end: 1rem; }
+
+/* ===== Dark mode ===== */
+.dark {
+  --color-background: #090b0f;
+  --color-surface: #11151b;
+  --color-surface-secondary: #171d25;
+  --color-surface-tertiary: #1d2530;
+  --color-ink: #f4f6fa;
+  --color-ink-secondary: #e4e7eb;
+  --color-muted: #aab4c2;
+  --color-muted-secondary: #7c8794;
+  --color-border: #293241;
+  --color-border-hover: #3a4555;
+  --color-overlay: rgba(0, 0, 0, 0.62);
+
+  --color-blue: #60a5fa;
+  --color-blue-deep: #93c5fd;
+  --color-blue-light: #1e3a5f;
+  --color-blue-text: #bfdbfe;
+  --color-blue-fill: #2563eb;
+  --color-blue-fill-hover: #1d4ed8;
+  --color-on-blue: #ffffff;
+
+  --color-orange: #C65A2E;
+  --color-orange-deep: #fbbf8a;
+  --color-orange-light: #3e2723;
+  --color-orange-fill: #C65A2E;
+  --color-orange-fill-hover: #8f3a18;
+  --color-on-orange: #ffffff;
+
+  --color-success: #34d399;
+  --color-success-deep: #6ee7b7;
+  --color-success-light: #064e3b;
+  --color-success-fill: #10b981;
+  --color-success-text: #022c22;
+  --color-danger: #f87171;
+  --color-danger-light: #450a0a;
+  --color-danger-fill: #dc2626;
+  --color-danger-text: #ffffff;
+  --color-warning: #fbbf24;
+  --color-warning-light: #451a03;
+  --color-warning-text: #451a03;
+  --color-info: #93c5fd;
+  --color-info-light: #1e3a5f;
+
+  --color-baby-blue: #1e3a5f;
+  --color-baby-blue-deep: #93c5fd;
+  --color-baby-blue-text: #bfdbfe;
+  --color-navy: #60a5fa;
+  --color-slate: #0f172a;
+  --color-slate-deep: #020617;
+  --color-slate-panel: #0f172a;
+  --color-slate-border: #1e293b;
+  --color-slate-muted: #94a3b8;
+  --color-slate-text: #e2e8f0;
+  --color-slate-light: #1e293b;
+
+  --color-green: #34d399;
+  --color-green-deep: #6ee7b7;
+  --color-green-light: #064e3b;
+  --color-purple: #a78bfa;
+  --color-purple-deep: #c4b5fd;
+  --color-purple-light: #2e1065;
+  --color-violet: #a78bfa;
+  --color-violet-deep: #c4b5fd;
+  --color-violet-light: #2e1065;
+
+  --color-blueprint-light: #172554;
+  --color-blueprint-grid: #1e3a8a;
+  --color-blueprint-muted: #93c5fd;
+  --color-measurement-light: #450a0a;
+  --color-schematic-light: #064e3b;
+  --color-math-light: #2e1065;
+  --color-math-grid: #4c1d95;
+  --color-math-muted: #c4b5fd;
+  --color-analytics-light: #164e63;
+  --color-analytics-grid: #155e75;
+  --color-analytics-muted: #a5f3fc;
+  --color-heatmap-light: #4c0519;
+  --color-physics-light: #164e63;
+  --color-physics-grid: #155e75;
+  --color-physics-muted: #a5f3fc;
+  --color-vector-light: #164e63;
+  --color-chemistry-light: #164e63;
+  --color-chemistry-grid: #155e75;
+  --color-chemistry-muted: #a5f3fc;
+  --color-molecule-light: #0c4a6e;
+  --color-ai-light: #3b0764;
+  --color-ai-grid: #4c1d95;
+  --color-ai-muted: #c4b5fd;
+  --color-neural-light: #3b0764;
+
+  --color-mint-surface: #1b4332;
+  --color-mint-surface-hover: #2d6a4f;
+  --color-mint-hover: #2d6a4f;
+  --color-mint-accent: #40916c;
+  --color-mint: #40916c;
+  --color-dark-green: #74c69d;
+
+  --color-focus: #93c5fd;
+  --color-shadow: rgba(0, 0, 0, 0.5);
+}
+
+.dark ::selection {
+  background: #1e3a5f;
+  color: #f4f6fa;
+}
+
+/* Native controls follow the active mode. */
+.dark input,
+.dark textarea,
+.dark select {
+  color-scheme: dark;
+}
+
+/* Keep scrollbars legible on dark surfaces without changing layout. */
+.dark * {
+  scrollbar-color: #3a4555 transparent;
+}

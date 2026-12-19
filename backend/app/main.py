@@ -54,6 +54,18 @@ if settings.APP_ENV != "production":
     finally:
         db.close()
 
+# Apply the anonymous demo-session retention policy at startup. Expired demo
+# identities are deactivated, not deleted, so demonstration data remains
+# available for operational review without being reachable by a browser.
+if settings.DEMO_MODE_ENABLED:
+    db = SessionLocal()
+    try:
+        from app.services import demo_session as demo_session_service
+
+        demo_session_service.deactivate_stale_demo_users(db)
+    finally:
+        db.close()
+
 app = FastAPI(title=settings.APP_NAME, debug=settings.DEBUG)
 
 # Start the persistent background processing worker (DB-backed, survives restarts).

@@ -32,7 +32,7 @@ export function ErrorState({
         variant === "page" ? "text-center p-8 sm:p-12" : "flex items-start gap-3",
       )}
     >
-      <div className={cn("shrink-0 mt-0.5", variant === "page" ? "mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-orange-deep text-white" : "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded bg-orange-deep text-white")}>
+      <div className={cn("shrink-0 mt-0.5", variant === "page" ? "mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-orange-fill-hover text-white" : "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded bg-orange-fill-hover text-white")}>
         {icon ?? <AlertIcon size={variant === "page" ? 24 : 14} />}
       </div>
       <div className={cn("min-w-0 flex-1", variant === "page" ? "mx-auto max-w-sm" : "min-w-0")}>

@@ -84,13 +84,12 @@ export default function LearningPathDetailsPage() {
     return (
       <Shell>
         <PageContainer width="7xl">
-          <PageHeader eyebrow="Learning path" title="Sign in to continue" />
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
+          <PageHeader eyebrow="Learning path" title="Workspace unavailable" />
+          <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center">
             <GraduationIcon size={36} className="mb-4 text-baby-blue-deep" />
-            <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to view your learning path</h2>
+            <h2 className="font-editorial text-xl font-semibold text-ink">Your demo workspace could not reconnect</h2>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/register">Create account</LinkButton>
-              <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
+              <LinkButton href="/discover">Browse fields</LinkButton>
             </div>
           </div>
         </PageContainer>
@@ -128,7 +127,7 @@ export default function LearningPathDetailsPage() {
         />
 
         {/* Path header */}
-        <section className="mb-10 rounded-xl border border-border bg-white p-6">
+        <section className="mb-10 rounded-xl border border-border bg-surface p-6">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="min-w-0">
               <div className="flex items-center gap-2 mb-2">
@@ -163,19 +162,19 @@ export default function LearningPathDetailsPage() {
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg border border-border bg-white p-4">
+            <div className="rounded-lg border border-border bg-surface p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Assessed level</p>
               <p className="mt-1 font-editorial text-lg font-semibold text-ink">{path.starting_level.charAt(0).toUpperCase() + path.starting_level.slice(1)}</p>
             </div>
-            <div className="rounded-lg border border-border bg-white p-4">
+            <div className="rounded-lg border border-border bg-surface p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Total steps</p>
               <p className="mt-1 font-editorial text-lg font-semibold text-ink">{totalSteps}</p>
             </div>
-            <div className="rounded-lg border border-border bg-white p-4">
+            <div className="rounded-lg border border-border bg-surface p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Completed</p>
               <p className="mt-1 font-editorial text-lg font-semibold text-ink">{completedSteps}</p>
             </div>
-            <div className="rounded-lg border border-border bg-white p-4">
+            <div className="rounded-lg border border-border bg-surface p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Prerequisite gaps</p>
               <p className="mt-1 text-sm text-muted">{path.prerequisite_gaps.length} gap{path.prerequisite_gaps.length === 1 ? "" : "s"}</p>
             </div>
@@ -210,7 +209,7 @@ export default function LearningPathDetailsPage() {
                       "group rounded-xl border p-4 transition-colors",
                       isCompleted
                         ? "border-success bg-success-light/30"
-                        : "border-border bg-white hover:border-blue/50 hover:shadow-sm",
+                        : "border-border bg-surface hover:border-blue/50 hover:shadow-sm",
                     )}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -226,7 +225,7 @@ export default function LearningPathDetailsPage() {
                             className={cn(
                               "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium",
                               isCompleted
-                                ? "bg-success text-success-text border border-success/40"
+                                ? "bg-success-fill text-success-text border border-success/40"
                                 : "bg-surface text-muted border border-border",
                             )}
                           >

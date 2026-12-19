@@ -175,7 +175,7 @@ export default function ResourcesPage() {
   if (!isAuthenticated) {
     return (
       <Shell>
-        <AuthRequired description="Sign in to upload and manage the source materials behind your courses." />
+        <AuthRequired description="This workspace could not finish loading. Retry to reconnect." />
       </Shell>
     );
   }
@@ -211,7 +211,7 @@ export default function ResourcesPage() {
           </Alert>
         ) : null}
 
-        <section aria-labelledby="upload-heading" className="rounded-xl border border-border bg-white p-6">
+        <section aria-labelledby="upload-heading" className="rounded-xl border border-border bg-surface p-6">
           <h2 id="upload-heading" className="font-editorial text-xl font-semibold text-ink">
             Upload a file
           </h2>
@@ -242,7 +242,7 @@ export default function ResourcesPage() {
                     setFile(event.target.files?.[0] ?? null);
                     setUploadError("");
                   }}
-                  className="w-full cursor-pointer rounded-md border border-border bg-white px-3 py-2.5 text-sm text-ink file:mr-3 file:rounded-md file:border file:border-border file:bg-surface-secondary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink hover:file:border-blue/40 focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/30"
+                  className="w-full cursor-pointer rounded-md border border-border bg-surface px-3 py-2.5 text-sm text-ink file:mr-3 file:rounded-md file:border file:border-border file:bg-surface-secondary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink hover:file:border-blue/40 focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/30"
                 />
               )}
             </Field>
@@ -280,7 +280,7 @@ export default function ResourcesPage() {
               }
             />
           ) : (
-            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-white">
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
               {materials.map((material) => (
                 <li key={material.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-start gap-3">

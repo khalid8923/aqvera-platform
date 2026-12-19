@@ -16,7 +16,7 @@ export function BioCellVisual({ className }: BioCellVisualProps) {
     >
       {/* Outer cell membrane */}
       <div
-        className="absolute inset-0 rounded-2xl border-2 border-green/40 bg-white/60 blur-md"
+        className="absolute inset-0 rounded-2xl border-2 border-green/40 bg-surface/60 blur-md"
         aria-hidden="true"
       />
       {/* Nucleus */}

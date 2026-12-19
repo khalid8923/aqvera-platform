@@ -58,35 +58,15 @@ export default function MyLearningPage() {
   }, [api, apiFetch, isAuthenticated]);
 
   useEffect(() => {
-    if (isAuthenticated) void load();
-  }, [isAuthenticated, load]);
+    const id = setTimeout(() => void load(), 0);
+    return () => clearTimeout(id);
+  }, [load]);
 
   if (isLoading) {
     return (
       <Shell>
         <PageContainer width="7xl">
           <ListSkeleton count={4} />
-        </PageContainer>
-      </Shell>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <Shell>
-        <PageContainer width="7xl">
-          <PageHeader eyebrow="My Learning" title="Sign in to continue" />
-          <div className="rounded-xl border border-dashed border-border bg-white px-6 py-14 text-center">
-            <CompassIcon size={36} className="mb-4 text-baby-blue-deep" />
-            <h2 className="font-editorial text-xl font-semibold text-ink">Sign in to see your learning</h2>
-            <p className="mt-2 text-sm text-muted">
-              Your active paths, progress, and mastery appear here once you're signed in.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/register">Create account</LinkButton>
-              <LinkButton variant="secondary" href="/login">Sign in</LinkButton>
-            </div>
-          </div>
         </PageContainer>
       </Shell>
     );
@@ -117,7 +97,7 @@ export default function MyLearningPage() {
             <LinkButton href="/discover">Explore more fields</LinkButton>
           </div>
 
-          <div className="rounded-xl border border-dashed border-border bg-white p-8 text-center">
+          <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
             <CompassIcon size={36} className="mb-4 text-muted/40" />
             <h3 className="font-editorial text-md font-semibold text-ink">No active paths yet</h3>
             <p className="mt-2 text-sm text-muted max-w-sm mx-auto">
@@ -149,7 +129,7 @@ export default function MyLearningPage() {
               {mastery.slice(0, 8).map((item) => (
                 <div
                   key={item.concept_key}
-                  className="rounded-xl border border-border bg-white p-4"
+                  className="rounded-xl border border-border bg-surface p-4"
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <h4 className="font-semibold text-ink truncate">
@@ -163,7 +143,7 @@ export default function MyLearningPage() {
                   <p className="text-xs text-muted">{item.difficulty_level}</p>
                   <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
                     <div
-                      className="h-full rounded-full bg-orange"
+                      className="h-full rounded-full bg-orange-fill"
                       style={{ width: `${Math.round(item.estimated_mastery * 100)}%` }}
                       role="progressbar"
                       aria-valuenow={Math.round(item.estimated_mastery * 100)}

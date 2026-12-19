@@ -28,6 +28,19 @@ def create_access_token(email: str) -> str:
     return jwt.encode(data, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
+def create_guest_access_token(email: str, expires_minutes: int = 60) -> str:
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(minutes=expires_minutes)
+    data = {
+        "sub": email,
+        "iat": now,
+        "exp": expire,
+        "type": "access",
+        "guest": True,
+    }
+    return jwt.encode(data, settings.SECRET_KEY, algorithm=ALGORITHM)
+
+
 def create_refresh_token(email: str) -> str:
     now = datetime.now(timezone.utc)
     expire = now + timedelta(days=7)

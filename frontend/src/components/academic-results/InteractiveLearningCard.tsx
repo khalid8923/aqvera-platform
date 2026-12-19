@@ -19,7 +19,7 @@ export function InteractiveLearningCard({ className }: InteractiveLearningCardPr
 
   return (
     <div
-      className={cn("rounded-xl border border-border bg-white p-5", className)}
+      className={cn("rounded-xl border border-border bg-surface p-5", className)}
     >
       <div className="flex items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted">
@@ -43,7 +43,7 @@ export function InteractiveLearningCard({ className }: InteractiveLearningCardPr
               key={option.label}
               type="button"
               disabled
-              className="flex items-center justify-between rounded-md border border-border bg-white px-3 py-2.5 text-sm text-left text-ink transition-colors hover:bg-surface-secondary disabled:opacity-100"
+              className="flex items-center justify-between rounded-md border border-border bg-surface px-3 py-2.5 text-sm text-left text-ink transition-colors hover:bg-surface-secondary disabled:opacity-100"
             >
               <span>{option.text}</span>
               <span className="text-[10px] font-semibold text-muted">{option.label}</span>

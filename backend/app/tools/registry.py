@@ -42,7 +42,12 @@ def register(
     if level not in LEVELS:
         raise ValueError(f"Invalid level for {tool_id}: {level}")
     if tool_id in _TOOLS:
-        raise ValueError(f"Duplicate tool id: {tool_id}")
+        # Already registered (e.g., module loaded twice due to package/module shadowing).
+        # Return a decorator that passes the function through unchanged.
+        def decorator(func: Callable[[dict], dict]) -> Callable[[dict], dict]:
+            return func
+
+        return decorator
 
     def decorator(func: Callable[[dict], dict]) -> Callable[[dict], dict]:
         _TOOLS[tool_id] = ToolDefinition(

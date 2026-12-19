@@ -33,7 +33,7 @@ interface StepByStepExplanationProps {
 
 export function StepByStepExplanation({ className }: StepByStepExplanationProps) {
   return (
-    <div className={cn("rounded-xl border border-border bg-white p-5", className)}>
+    <div className={cn("rounded-xl border border-border bg-surface p-5", className)}>
       <div className="flex items-center justify-between gap-2 mb-4">
         <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Academic explanation
@@ -45,7 +45,7 @@ export function StepByStepExplanation({ className }: StepByStepExplanationProps)
         {STEPS.map((step, index) => (
           <>
             <div key={index} className="flex gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue text-white text-xs font-bold">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-fill text-white text-xs font-bold">
                 {index + 1}
               </div>
               <div className="flex-1">
@@ -53,7 +53,7 @@ export function StepByStepExplanation({ className }: StepByStepExplanationProps)
                 <p className="mt-0.5 text-sm leading-relaxed text-muted">{step.explanation}</p>
                 {step.keyConcept ? (
                   <p className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold text-blue-deep">
-                    <span className="w-1 h-1 rounded-full bg-blue-deep" aria-hidden="true" />
+                    <span className="w-1 h-1 rounded-full bg-blue-fill" aria-hidden="true" />
                     Key concept: {step.keyConcept}
                   </p>
                 ) : null}

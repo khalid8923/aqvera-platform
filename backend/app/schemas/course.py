@@ -29,6 +29,8 @@ class CourseBase(BaseModel):
     description: Optional[str] = None
     primary_language: Optional[str] = "en"
     subject_domain: Optional[str] = None
+    track_id: Optional[int] = None
+    domain_key: Optional[str] = None
     difficulty_level: Optional[str] = None
     estimated_hours: Optional[float] = None
     prerequisites: Optional[str] = None
@@ -39,7 +41,7 @@ class CourseBase(BaseModel):
 
 
 class CourseCreate(CourseBase):
-    pass
+    is_archived: Optional[bool] = None
 
 
 class CourseUpdate(BaseModel):
@@ -51,6 +53,8 @@ class CourseUpdate(BaseModel):
     description: Optional[str] = None
     primary_language: Optional[str] = None
     subject_domain: Optional[str] = None
+    track_id: Optional[int] = None
+    domain_key: Optional[str] = None
     difficulty_level: Optional[str] = None
     estimated_hours: Optional[float] = None
     prerequisites: Optional[str] = None

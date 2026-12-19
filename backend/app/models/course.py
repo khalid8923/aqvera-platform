@@ -3,7 +3,6 @@ from sqlalchemy import String, Boolean, Text, ForeignKey, Integer, UniqueConstra
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 
-
 class User(Base):
     __tablename__ = "users"
 
@@ -45,6 +44,16 @@ class Course(Base):
 
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
     owner: Mapped["User"] = relationship("User", back_populates="courses")
+
+    # Academic catalog classification (ADR-06): track relationship + denormalized domain key.
+    # Both are additive and nullable; existing courses keep working without classification.
+    track_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("tracks.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    domain_key: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+
+    track: Mapped[Optional["Track"]] = relationship("Track", back_populates="courses")
+
     enrollments: Mapped[list["Enrollment"]] = relationship(
         "Enrollment", back_populates="course", cascade="all, delete-orphan"
     )

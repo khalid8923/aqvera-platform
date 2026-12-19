@@ -26,6 +26,8 @@ interface AiTutorPaneProps {
   topic?: string | null;
   courseId?: number | null;
   lessonId?: number | null;
+  trackKey?: string | null;
+  featureId?: string | null;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
@@ -105,6 +107,8 @@ export function AiTutorPane({
         courseId ?? null,
         lessonId ?? null,
         "standard",
+        trackKey ?? null,
+        featureId ?? null,
       );
       setMessages((prev) => [
         ...prev.filter((m) => m.id !== optimistic.id),
@@ -119,7 +123,7 @@ export function AiTutorPane({
       setSending(false);
       scrollToBottom();
     }
-  }, [api, conversation, input, sending, courseId, lessonId, scrollToBottom]);
+  }, [api, conversation, input, sending, courseId, lessonId, trackKey, featureId, scrollToBottom]);
 
   const renderMath = (part: string, i: number) => {
     const isMath = part.startsWith("$") && part.endsWith("$") && part.length > 2;
@@ -134,10 +138,10 @@ export function AiTutorPane({
 
   if (!isAuthenticated) {
     return (
-      <div className="rounded-xl border border-dashed border-border bg-white p-6 text-center">
+      <div className="rounded-xl border border-dashed border-border bg-surface p-6 text-center">
         <MessageIcon size={32} className="mb-3 text-muted" />
-        <h3 className="font-editorial text-md font-semibold text-ink">Sign in to chat with the tutor</h3>
-        <p className="mt-1 text-sm text-muted">Create an account to ask questions and receive grounded explanations.</p>
+        <h3 className="font-editorial text-md font-semibold text-ink">Tutor unavailable</h3>
+        <p className="mt-1 text-sm text-muted">Reload this page to reconnect to your private demo tutor.</p>
       </div>
     );
   }
@@ -197,12 +201,12 @@ export function AiTutorPane({
               )}
             >
               {message.role === "user" ? (
-                <div className="max-w-[80%] rounded-lg bg-orange text-ink p-3 shadow-sm">
+                <div className="max-w-[80%] rounded-lg bg-orange-fill text-white p-3 shadow-sm">
                   {message.content}
                 </div>
               ) : (
                 <>
-                  <div className="max-w-[80%] rounded-lg border border-border bg-white p-3 shadow-sm">
+                  <div className="max-w-[80%] rounded-lg border border-border bg-surface p-3 shadow-sm">
                     <div className="prose prose-sm text-sm leading-relaxed text-ink whitespace-pre-wrap break-words">
                       {message.content.split(/(?=\$.*?\$)/g).map(renderMath)}
                     </div>
@@ -240,7 +244,7 @@ export function AiTutorPane({
         )}
       </div>
 
-      <div className="border-t border-border p-3 bg-white">
+      <div className="border-t border-border p-3 bg-surface">
         <form
           onSubmit={(e) => {
             e.preventDefault();

@@ -18,7 +18,7 @@ export function EduLearningProgress({ value, label, className }: EduLearningProg
       </div>
       <div className="h-2 w-full rounded-full bg-surface-secondary overflow-hidden">
         <div
-          className="h-full bg-blue-deep transition-all duration-500"
+          className="h-full bg-blue-fill transition-all duration-500"
           style={{ width: `${Math.min(Math.max(value, 0), 100)}%` }}
         />
       </div>
@@ -38,7 +38,7 @@ export function EduProgressBadge({ value, className }: EduProgressBadgeProps) {
       tone={tone}
       className={cn(
         "px-2.5 py-1 text-xs font-medium",
-        value >= 100 ? "bg-success text-success-text" : "",
+        value >= 100 ? "bg-success-fill text-success-text" : "",
         className,
       )}
     >

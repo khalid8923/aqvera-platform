@@ -19,6 +19,7 @@ from app.schemas.domain import (
     DomainDetail,
     SubjectRead,
     ConceptRead,
+    TrackRead,
 )
 from app.services import domain_service
 
@@ -53,6 +54,63 @@ def get_domain_detail(
     if entry is None:
         raise HTTPException(status_code=404, detail="Domain not found")
     return DomainDetail(**entry.__dict__)
+
+
+@router.get("/{domain_key}/tracks", response_model=List[TrackRead], summary="List tracks within a domain.")
+def list_domain_tracks(
+    domain_key: str,
+    db: Session = Depends(get_db_session),
+    _: User = Depends(get_current_user),
+):
+    domain_service.seed_domain_catalog(db)
+    domain = domain_service.get_domain(db, domain_key)
+    if domain is None:
+        raise HTTPException(status_code=404, detail="Domain not found")
+    tracks = domain_service.list_tracks(db, domain_key)
+    return [
+        TrackRead(
+            id=t.id,
+            domain_id=t.domain_id,
+            key=t.key,
+            label=t.label,
+            description=t.description,
+            order_index=t.order_index,
+            is_active=t.is_active,
+            status=t.status,
+            difficulty_level=t.difficulty_level,
+            estimated_hours=t.estimated_hours,
+            created_at=str(t.created_at),
+            updated_at=str(t.updated_at),
+        )
+        for t in tracks
+    ]
+
+
+@router.get("/{domain_key}/tracks/{track_key}", response_model=TrackRead, summary="Get one track within a domain.")
+def get_domain_track(
+    domain_key: str,
+    track_key: str,
+    db: Session = Depends(get_db_session),
+    _: User = Depends(get_current_user),
+):
+    domain_service.seed_domain_catalog(db)
+    track = domain_service.get_track(db, domain_key, track_key)
+    if track is None:
+        raise HTTPException(status_code=404, detail="Track not found")
+    return TrackRead(
+        id=track.id,
+        domain_id=track.domain_id,
+        key=track.key,
+        label=track.label,
+        description=track.description,
+        order_index=track.order_index,
+        is_active=track.is_active,
+        status=track.status,
+        difficulty_level=track.difficulty_level,
+        estimated_hours=track.estimated_hours,
+        created_at=str(track.created_at),
+        updated_at=str(track.updated_at),
+    )
 
 
 @router.get("/{domain_key}/subjects", response_model=List[SubjectRead], summary="List subjects within a domain.")

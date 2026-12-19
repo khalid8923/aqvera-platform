@@ -1,0 +1,79 @@
+{
+  "name": "default",
+  "description": "Initial golden evaluation cases. Labeled reviewed=false because no human academic reviewer has signed them off yet.",
+  "reviewed": false,
+  "cases": [
+    {
+      "case_id": "eval-math-001",
+      "domain": "mathematics",
+      "concept": "algebraic linear equations",
+      "question": "Solve 2x + 6 = 14 for x.",
+      "expected_keywords": ["x", "4"],
+      "expected_citation": false,
+      "difficulty": "beginner",
+      "learning_objective": "Solve a one-variable linear equation.",
+      "rubric": {"component": "diagnostic_grading"},
+      "reviewed": false
+    },
+    {
+      "case_id": "eval-physics-001",
+      "domain": "physics",
+      "concept": "Newton's second law",
+      "question": "A 5 kg mass accelerates at 3 m/s^2. What is the net force?",
+      "expected_keywords": ["15", "N"],
+      "expected_citation": false,
+      "difficulty": "beginner",
+      "learning_objective": "Apply F = ma.",
+      "rubric": {"component": "diagnostic_grading"},
+      "reviewed": false
+    },
+    {
+      "case_id": "eval-stats-001",
+      "domain": "statistics",
+      "concept": "mean",
+      "question": "Find the mean of 2, 4, 6, 8, 10.",
+      "expected_keywords": ["6"],
+      "expected_citation": false,
+      "difficulty": "beginner",
+      "learning_objective": "Compute an arithmetic mean.",
+      "rubric": {"component": "diagnostic_grading"},
+      "reviewed": false
+    },
+    {
+      "case_id": "eval-chemistry-001",
+      "domain": "chemistry",
+      "concept": "molar mass of water",
+      "question": "What is the molar mass of H2O (approximately)?",
+      "expected_keywords": ["18", "g/mol"],
+      "expected_citation": false,
+      "difficulty": "beginner",
+      "learning_objective": "Calculate molar mass from atomic masses.",
+      "rubric": {"component": "diagnostic_grading"},
+      "reviewed": false
+    },
+    {
+      "case_id": "eval-programming-001",
+      "domain": "programming",
+      "concept": "binary search",
+      "question": "What is the worst-case time complexity of binary search on a sorted array of n elements?",
+      "expected_keywords": ["log", "n", "O(log n)"],
+      "expected_citation": false,
+      "difficulty": "intermediate",
+      "learning_objective": "State binary search complexity.",
+      "rubric": {"component": "diagnostic_grading"},
+      "reviewed": false
+    },
+    {
+      "case_id": "eval-tutor-citation-001",
+      "domain": "physics",
+      "concept": "conservation of energy",
+      "question": "Explain conservation of energy and cite the supporting reference.",
+      "expected_keywords": ["energy", "conserved"],
+      "expected_citation": true,
+      "difficulty": "intermediate",
+      "learning_objective": "Explain energy conservation with citation.",
+      "rubric": {"component": "citation_check"},
+      "reviewed": false
+    }
+  ]
+}
