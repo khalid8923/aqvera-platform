@@ -61,91 +61,91 @@ export function DiscoveryCourseCard({
     course.is_published !== false && course.is_archived !== true;
 
   return (
-    <article
-      className={cn(
-        "group relative flex flex-col rounded-xl border border-border bg-surface p-5 hover:border-blue/50 hover:shadow-sm transition-colors",
-        !isAvailable && "opacity-75",
-        className,
-      )}
+    <Link
+      href={`/courses/${course.id}`}
+      className="block min-w-0"
     >
-      {!isAvailable && (
-        <div className="absolute top-4 right-4 flex h-6 w-6 items-center justify-center rounded-full bg-orange-fill text-white text-[10px] font-semibold" aria-label="Unavailable">
-          ?
-        </div>
-      )}
-      <div className="flex-1 min-w-0">
-        <Link
-          href={`/courses/${course.id}`}
-          className="inline-block min-w-0"
-        >
+      <article
+        className={cn(
+          "group relative flex flex-col rounded-xl border border-border bg-surface p-5 hover:border-blue/50 hover:shadow-sm transition-colors cursor-pointer",
+          !isAvailable && "opacity-75",
+          className,
+        )}
+      >
+        {!isAvailable && (
+          <div className="absolute top-4 right-4 flex h-6 w-6 items-center justify-center rounded-full bg-orange-fill text-white text-[10px] font-semibold" aria-label="Unavailable">
+            ?
+          </div>
+        )}
+        <div className="flex-1 min-w-0">
           <h3 className="font-editorial text-lg font-semibold text-ink leading-snug group-hover:text-blue-deep">
             {course.title}
           </h3>
-        </Link>
-        {course.course_code && (
-          <p className="mt-1 text-xs text-muted">{course.course_code}</p>
-        )}
-        {course.subject_domain && (
-          <p className="mt-1 text-xs font-medium text-blue-deep">
-            {course.subject_domain.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
-          </p>
-        )}
-        {course.pathLabel && (
-          <p className="mt-1 text-xs text-muted">
-            Path: {course.pathLabel}
-          </p>
-        )}
-        {course.description && (
-          <p className="mt-2 text-sm leading-relaxed text-muted line-clamp-2">
-            {course.description}
-          </p>
-        )}
-      </div>
+          {course.course_code && (
+            <p className="mt-1 text-xs text-muted">{course.course_code}</p>
+          )}
+          {course.subject_domain && (
+            <p className="mt-1 text-xs font-medium text-blue-deep">
+              {course.subject_domain.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+            </p>
+          )}
+          {course.pathLabel && (
+            <p className="mt-1 text-xs text-muted">
+              Path: {course.pathLabel}
+            </p>
+          )}
+          {course.description && (
+            <p className="mt-2 text-sm leading-relaxed text-muted line-clamp-2">
+              {course.description}
+            </p>
+          )}
+        </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-        <div className="flex items-center gap-1">
-          <BookIcon size={12} />
-          <span>
-            {course.moduleCount ?? 0} module{course.moduleCount === 1 ? "" : "s"}
-          </span>
-        </div>
-        <div className="flex items-center gap-1">
-          <ClockIcon size={12} />
-          <span>
-            {course.estimated_hours != null
-              ? `${course.estimated_hours} hrs`
-              : "Not set"}
-          </span>
-        </div>
-        <Badge
-          tone="neutral"
-          className={cn("px-2 py-1", levelTone)}
-        >
-          {levelLabel}
-        </Badge>
-        {!isAvailable && (
-          <Badge tone="warm" className="px-2 py-1">
-            Unavailable
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+          <div className="flex items-center gap-1">
+            <BookIcon size={12} />
+            <span>
+              {course.moduleCount ?? 0} module{course.moduleCount === 1 ? "" : "s"}
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
+            <ClockIcon size={12} />
+            <span>
+              {course.estimated_hours != null
+                ? `${course.estimated_hours} hrs`
+                : "Not set"}
+            </span>
+          </div>
+          <Badge
+            tone="neutral"
+            className={cn("px-2 py-1", levelTone)}
+          >
+            {levelLabel}
           </Badge>
-        )}
-      </div>
-
-      {course.progress != null && course.progress > 0 && (
-        <div className="mt-3 h-1.5 w-full rounded-full bg-surface-secondary overflow-hidden">
-          <div
-            className="h-full bg-blue-fill transition-all duration-500"
-            style={{ width: `${Math.min(course.progress, 100)}%` }}
-          />
+          {!isAvailable && (
+            <Badge tone="warm" className="px-2 py-1">
+              Unavailable
+            </Badge>
+          )}
         </div>
-      )}
 
-      <div className="mt-4 flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-tighter text-muted">
-          {isAvailable ? "Open course" : "Coming soon"}
-        </span>
-        <ChevronRightIcon size={14} className="shrink-0 text-muted group-hover:text-blue-deep" />
-      </div>
-    </article>
+        {course.progress != null && course.progress > 0 && (
+          <div className="mt-3 h-1.5 w-full rounded-full bg-surface-secondary overflow-hidden">
+            <div
+              className="h-full bg-blue-fill transition-all duration-500"
+              style={{ width: `${Math.min(course.progress, 100)}%` }}
+            />
+          </div>
+        )}
+
+        <div className="mt-4 flex items-center justify-between">
+          <span className="text-[10px] uppercase tracking-tighter text-muted">
+            {isAvailable ? "Open course" : "Coming soon"}
+          </span>
+          <ChevronRightIcon size={14} className="shrink-0 text-muted group-hover:text-blue-deep" />
+        </div>
+      </article>
+    </Link>
   );
 }
 

@@ -10,6 +10,7 @@ No provider credentials or secrets are ever sent to the frontend.
 */
 
 import type { TrackRead, Course } from "@/lib/types";
+import type { IDEContext } from "@/lib/ide";
 
 export type DomainCoverage = {
   key: string;
@@ -284,6 +285,9 @@ export interface AdaptiveLearningApi {
     courseId?: number | null,
     lessonId?: number | null,
     mode?: string,
+    trackKey?: string | null,
+    featureId?: string | null,
+    ideContext?: IDEContext | null,
   ): Promise<ChatMessage>;
   getAiStatus(): Promise<AiStatus>;
 
@@ -336,6 +340,89 @@ export interface AdaptiveLearningApi {
 
   /* Voice (STT/TTS) */
   getVoiceStatus(): Promise<VoiceStatus>;
+
+  /* Programming execution (TASK 15) */
+  getExecutionCapabilities(): Promise<{
+    languages: Array<{
+      id: string;
+      name: string;
+      available: boolean;
+      isExecutable: boolean;
+      extensions: string[];
+      entry_files: string[];
+      compile_available: boolean;
+      version_pinned_image: string | null;
+      reason_unavailable: string | null;
+    }>;
+    sandbox_backend: string;
+    sandbox_hardened: boolean;
+    limitations: string[];
+  }>;
+  submitExecution(
+    language: string,
+    entryFile: string,
+    files: Array<{ path: string; content: string }>,
+    workspaceId?: string | null,
+    idempotencyKey?: string | null,
+  ): Promise<{
+    executionId: string;
+    status: string;
+    message: string;
+  }>;
+  getExecution(executionId: string): Promise<{
+    id: string;
+    ownerId: number;
+    language: string;
+    entryFile: string;
+    status: string;
+    createdAt: string;
+    startedAt: string | null;
+    finishedAt: string | null;
+    exitCode: number | null;
+    stdout: string | null;
+    stderr: string | null;
+    diagnostics: Array<{
+      id: string;
+      filePath: string;
+      line: number;
+      column: number;
+      endLine: number;
+      endColumn: number;
+      severity: string;
+      code: string | null;
+      message: string;
+      source: string | null;
+    }>;
+    resourceUsage: {
+      cpuSeconds: number | null;
+      memoryMaxBytes: number | null;
+      maxRssBytes: number | null;
+    } | null;
+    errorMessage: string | null;
+  }>;
+  getExecutionOutput(executionId: string): Promise<{
+    executionId: string;
+    stdout: string;
+    stderr: string;
+    exitCode: number | null;
+    status: string;
+  }>;
+  getExecutionDiagnostics(executionId: string): Promise<Array<{
+    id: string;
+    filePath: string;
+    line: number;
+    column: number;
+    endLine: number;
+    endColumn: number;
+    severity: string;
+    code: string | null;
+    message: string;
+    source: string | null;
+  }>>;
+  cancelExecution(executionId: string): Promise<{
+    executionId: string;
+    status: string;
+  }>;
 }
 
 export function makeAdaptiveLearningApi(
@@ -490,7 +577,7 @@ export function makeAdaptiveLearningApi(
       if (!res.ok) throw new Error("Could not create a tutoring conversation.");
       return json<ConversationRead>(res);
     },
-    async tutorAsk(conversationId, question, courseId, lessonId, mode = "standard", trackKey, featureId) {
+    async tutorAsk(conversationId, question, courseId, lessonId, mode = "standard", trackKey, featureId, ideContext = null) {
       const res = await apiFetch("/ai/tutor/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -503,6 +590,7 @@ export function makeAdaptiveLearningApi(
           track_key: trackKey ?? null,
           feature_id: featureId ?? null,
           material_ids: [],
+          ide_context: ideContext ?? null,
         }),
       });
       if (!res.ok) throw new Error("The tutor could not respond right now.");
@@ -562,6 +650,55 @@ export function makeAdaptiveLearningApi(
       const res = await apiFetch("/api/voice/status");
       if (!res.ok) return { stt: false, tts: false };
       return json<VoiceStatus>(res);
+    },
+
+    /* Programming execution (TASK 15) */
+    async getExecutionCapabilities() {
+      const res = await apiFetch("/api/executions/capabilities");
+      if (!res.ok) throw new Error("Could not load execution capabilities.");
+      return json(res);
+    },
+    async submitExecution(language, entryFile, files, workspaceId = null, idempotencyKey = null) {
+      const res = await apiFetch("/api/executions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language,
+          entry_file: entryFile,
+          files,
+          workspace_id: workspaceId,
+          idempotency_key: idempotencyKey,
+        }),
+      });
+      if (!res.ok) throw new Error("Could not submit execution.");
+      return json(res);
+    },
+    async getExecution(executionId) {
+      const res = await apiFetch(`/api/executions/${encodeURIComponent(executionId)}`);
+      if (!res.ok) throw new Error("Could not load execution status.");
+      return json(res);
+    },
+    async getExecutionOutput(executionId) {
+      const res = await apiFetch(
+        `/api/executions/${encodeURIComponent(executionId)}/output`,
+      );
+      if (!res.ok) throw new Error("Could not load execution output.");
+      return json(res);
+    },
+    async getExecutionDiagnostics(executionId) {
+      const res = await apiFetch(
+        `/api/executions/${encodeURIComponent(executionId)}/diagnostics`,
+      );
+      if (!res.ok) throw new Error("Could not load diagnostics.");
+      return json(res);
+    },
+    async cancelExecution(executionId) {
+      const res = await apiFetch(
+        `/api/executions/${encodeURIComponent(executionId)}/cancel`,
+        { method: "POST" },
+      );
+      if (!res.ok) throw new Error("Could not cancel execution.");
+      return json(res);
     },
   };
 }

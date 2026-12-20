@@ -30,7 +30,7 @@ const STEP_LABELS: Record<string, string> = {
 };
 
 export default function LearningPathPage() {
-  const { key } = useParams() as { key: string };
+  const { domain: key } = useParams() as { domain: string };
   const router = useRouter();
   const { isAuthenticated, isLoading } = useAuth();
   const api = useAdaptiveLearningApi();

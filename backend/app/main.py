@@ -27,6 +27,7 @@ from app.api import learning_paths
 from app.api import admin_content
 from app.api import media
 from app.api import providers
+from app.api import execution
 from app.api.materials import ensure_worker
 from app.db.session import SessionLocal, engine
 from app.db.schema_compat import ensure_schema_compat
@@ -108,6 +109,7 @@ app.include_router(learning_paths.router)
 app.include_router(admin_content.router)
 app.include_router(media.router)
 app.include_router(providers.router)
+app.include_router(execution.router)
 
 
 @app.get("/health")

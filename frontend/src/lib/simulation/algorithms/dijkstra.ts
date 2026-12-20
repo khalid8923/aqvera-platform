@@ -128,7 +128,6 @@ export const dijkstraSim: SimDefinition<DijkstraState> = {
       });
     }
     step += 1;
-    const unreachable = nodes.filter((n) => distances[n] === Infinity && n !== source);
     frames.push({
       step,
       operation: `Dijkstra complete. Shortest distances from ${source}: ${formatDistances(distances)}`,

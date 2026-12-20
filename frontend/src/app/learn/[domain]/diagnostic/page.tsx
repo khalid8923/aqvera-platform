@@ -27,7 +27,7 @@ interface DiagnosticState {
 }
 
 export default function DiagnosticPage() {
-  const { key } = useParams() as { key: string };
+  const { domain: key } = useParams() as { domain: string };
   const router = useRouter();
   const { isAuthenticated, isLoading } = useAuth();
   const api = useAdaptiveLearningApi();

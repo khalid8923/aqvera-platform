@@ -21,7 +21,7 @@ import type { DomainDetail } from "@/lib/api";
 import type { LearningPathResponse, PathStepResponse } from "@/lib/api";
 
 export default function LearningPathDetailsPage() {
-  const { key, pathId } = useParams() as { key: string; pathId: string };
+  const { domain: key, pathId } = useParams() as { domain: string; pathId: string };
   const router = useRouter();
   const { isAuthenticated, isLoading } = useAuth();
   const api = useAdaptiveLearningApi();

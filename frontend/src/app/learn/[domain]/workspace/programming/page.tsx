@@ -7,7 +7,7 @@ import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/Button";
 import { LinkButton } from "@/components/Button";
 import { Alert } from "@/components/Alert";
-import { CompassIcon, SparkIcon, BookIcon } from "@/components/Icons";
+import { CompassIcon, SparkIcon, BookIcon, CodeIcon } from "@/components/Icons";
 import { useAuth } from "@/components/AuthContext";
 import { useAdaptiveLearningApi } from "@/lib/api";
 import type { DomainDetail, TrackRead } from "@/lib/api";
@@ -254,6 +254,21 @@ export default function ProgrammingDomainPage() {
               </div>
               <p className="text-sm text-muted leading-relaxed">
                 Explore interactive data structure and algorithm visualizations.
+              </p>
+            </Link>
+            <Link
+              href="./ide"
+              className="group block p-6 bg-card border border-border rounded-xl hover:border-baby-blue/50 hover:shadow-sm transition-colors"
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-lg bg-orange-light/20 flex items-center justify-center group-hover:bg-orange-light/30 transition-colors">
+                  <CodeIcon size={20} />
+                </div>
+                <span className="text-ink font-semibold">IDE / Code Editor</span>
+              </div>
+              <p className="text-sm text-muted leading-relaxed">
+                Write and edit code in a multi-file in-browser workspace with AI
+                Tutor context.
               </p>
             </Link>
           </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
@@ -32,10 +32,14 @@ import { EduEmptyState } from "@/components/EduEmptyState";
 import type { Course } from "@/lib/types";
 
 export default function DomainLandingPage() {
-  const { key } = useParams() as { key: string };
+  const { domain: key } = useParams() as { domain: string };
   const router = useRouter();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, apiFetch } = useAuth();
   const api = useAdaptiveLearningApi();
+  const apiRef = useRef(api);
+  useEffect(() => {
+    apiRef.current = api;
+  }, [api]);
   const [domain, setDomain] = useState<DomainDetail | null>(null);
   const [result, setResult] = useState<{
     level: string;
@@ -51,34 +55,38 @@ export default function DomainLandingPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  void (async () => {
-    if (!isAuthenticated) return;
-    try {
-      setLoading(true);
-      const [domRes, resRes, coursesRes, tracksRes] = await Promise.all([
-        api.getDomain(key),
-        api.getLatestDiagnosticResult(key).catch(() => null),
-        apiFetchCourses(key),
-        api.listDomainTracks(key).catch(() => [] as TrackRead[]),
-      ]);
-      setDomain(domRes);
-      if (resRes) setResult(resRes);
-      if (coursesRes.ok) setCourses((await coursesRes.json()) as Course[]);
-      setTracks(tracksRes);
-    } catch (loadError) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Could not load this field of study.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  })();
-
-  async function apiFetchCourses(domainKey: string) {
-    return fetch(`/api/courses?subject_domain=${encodeURIComponent(domainKey)}&limit=50`);
-  }
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      if (!isAuthenticated) return;
+      try {
+        setLoading(true);
+        const [domRes, resRes, coursesRes, tracksRes] = await Promise.all([
+          apiRef.current.getDomain(key),
+          apiRef.current.getLatestDiagnosticResult(key).catch(() => null),
+          apiFetch(`/api/courses?subject_domain=${encodeURIComponent(key)}&limit=50`),
+          apiRef.current.listDomainTracks(key).catch(() => [] as TrackRead[]),
+        ]);
+        if (!mounted) return;
+        setDomain(domRes);
+        if (resRes) setResult(resRes);
+        if (coursesRes.ok) setCourses((await coursesRes.json()) as Course[]);
+        setTracks(tracksRes);
+      } catch (loadError) {
+        if (!mounted) return;
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Could not load this field of study.",
+        );
+      } finally {
+        if (!mounted) setLoading(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [apiFetch, isAuthenticated, key]);
 
   const hasContent = (domain?.total_concepts ?? 0) > 0 || (domain?.verified_sources ?? 0) > 0;
   const status: "ready" | "partial" | "unavailable" = domain?.is_complete

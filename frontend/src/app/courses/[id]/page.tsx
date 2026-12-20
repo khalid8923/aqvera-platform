@@ -29,6 +29,7 @@ import { ModuleFormDialog } from "@/components/ModuleFormDialog";
 import { EduCourseDetailsHeader } from "@/components/EduCourseDetailsHeader";
 import { EduModuleAccordion } from "@/components/EduModuleAccordion";
 import { EduLearningProgress } from "@/components/EduLearningProgress";
+import { AiTutorPane } from "@/components/AiTutorPane";
 
 export default function CourseWorkspacePage() {
   const params = useParams();
@@ -481,6 +482,26 @@ export default function CourseWorkspacePage() {
               ))}
             </div>
           )}
+        </section>
+
+        {/* AI Tutor — course context */}
+        <section aria-labelledby="ai-tutor-heading" className="mt-10">
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <h2 id="ai-tutor-heading" className="font-editorial text-xl font-semibold text-ink">
+                AI Tutor
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Ask about this course. The tutor knows your course, domain, and learning context.
+              </p>
+            </div>
+          </div>
+          <AiTutorPane
+            courseId={course.id}
+            domainKey={course.subject_domain ?? "general"}
+            domainLabel={section?.label ?? course.subject_domain ?? "General"}
+            topic={course.title}
+          />
         </section>
 
         {courseFormOpen ? (

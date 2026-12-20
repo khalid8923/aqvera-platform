@@ -23,9 +23,7 @@ export function ArrayViewer({ state, frame }: ArrayViewerProps) {
   const comparing = typed?.comparing ?? null;
   const swapping = typed?.swapping ?? null;
   const foundIndex = typed?.foundIndex ?? null;
-  const checkedIndex = typed?.checkedIndex ?? null;
   const highlights = frame?.highlights ?? [];
-  const focus = frame?.focus ?? null;
 
   if (values.length === 0) {
     return (

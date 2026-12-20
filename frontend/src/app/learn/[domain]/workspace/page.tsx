@@ -37,7 +37,7 @@ import AISystemsStudio from "./AISystemsStudio";
 // Biology uses Bio Discovery Studio, Programming uses Developer Studio,
 // Engineering uses Engineering Blueprint; other domains keep the standard layout.
 export default function WorkspacePage() {
-  const { key } = useParams() as { key: string };
+  const { domain: key } = useParams() as { domain: string };
   const router = useRouter();
   const { apiFetch, isAuthenticated, isLoading } = useAuth();
   const api = useAdaptiveLearningApi();

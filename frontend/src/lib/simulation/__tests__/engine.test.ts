@@ -1,4 +1,4 @@
-import { test, assert, assertEquals, assertNotEquals, assertThrows } from "./harness.ts";
+import { test, assert, assertEquals } from "./harness.ts";
 import { createEngine, DEFAULT_SPEED_MS } from "../engine.ts";
 import { arraySim } from "../data-structures/arrays.ts";
 

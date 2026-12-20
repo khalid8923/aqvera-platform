@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Shell } from "@/components/Shell";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Field } from "@/components/Field";
@@ -60,6 +60,10 @@ const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 export default function DiscoverPage() {
   const { isLoading, isGuest } = useAuth();
   const api = useAdaptiveLearningApi();
+  const apiRef = useRef(api);
+  useEffect(() => {
+    apiRef.current = api;
+  }, [api]);
   const [domains, setDomains] = useState<DomainItem[]>([]);
   const [tracks, setTracks] = useState<TrackItem[]>([]);
   const [courses, setCourses] = useState<CourseItem[]>([]);
@@ -75,8 +79,8 @@ export default function DiscoverPage() {
     let cancelled = false;
     void (async () => {
       try {
-        const domData = await api.listDomains();
-        const coursesRes = await api.listPublicCourses({ skip: 0, limit: 500 });
+        const domData = await apiRef.current.listDomains();
+        const coursesRes = await apiRef.current.listPublicCourses({ skip: 0, limit: 500 });
         if (!cancelled) {
           setDomains(
             domData.domains.map((d: DomainItem) => ({
@@ -104,7 +108,7 @@ export default function DiscoverPage() {
     return () => {
       cancelled = true;
     };
-  }, [api]);
+  }, []);
 
   const loadTracksForDomain = useCallback(async (domainKey: string) => {
     void (async () => {
@@ -113,13 +117,13 @@ export default function DiscoverPage() {
         return;
       }
       try {
-        const trackData = await api.listDomainTracks(domainKey);
+        const trackData = await apiRef.current.listDomainTracks(domainKey);
         setTracks(trackData);
       } catch {
         setTracks([]);
       }
     })();
-  }, [api]);
+  }, []);
 
   useEffect(() => {
     void loadData();

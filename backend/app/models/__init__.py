@@ -35,6 +35,7 @@ from app.models.study import (  # noqa: F401
     TopicMastery,
 )
 from app.models.tool import ToolResult  # noqa: F401
+from app.models.execution import ExecutionJob  # noqa: F401
 from app.models.content import (  # noqa: F401
     LessonVersion,
     LearningObjective,
@@ -102,6 +103,7 @@ __all__ = [
     "StudyRecommendation",
     "ProviderUsage",
     "ToolResult",
+    "ExecutionJob",
     "LessonVersion",
     "LearningObjective",
     "LessonPrerequisite",

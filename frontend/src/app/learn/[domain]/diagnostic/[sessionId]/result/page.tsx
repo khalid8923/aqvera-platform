@@ -14,7 +14,7 @@ import { useAdaptiveLearningApi } from "@/lib/api";
 import type { DiagnosticResultResponse } from "@/lib/api";
 
 export default function DiagnosticResultPage() {
-  const { key, sessionId } = useParams() as { key: string; sessionId: string };
+  const { domain: key, sessionId } = useParams() as { domain: string; sessionId: string };
   const router = useRouter();
   const { isAuthenticated, isLoading } = useAuth();
   const api = useAdaptiveLearningApi();
